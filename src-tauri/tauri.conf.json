@@ -1,0 +1,36 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Jithub",
+  "version": "0.2.1",
+  "identifier": "app.jithub.desktop",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://127.0.0.1:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Jithub",
+        "label": "main",
+        "width": 1220,
+        "height": 830,
+        "minWidth": 740,
+        "minHeight": 540,
+        "center": true,
+        "decorations": true,
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; img-src 'self' asset: data: https://raw.githubusercontent.com https://user-images.githubusercontent.com https://github.com https://github.com/user-attachments/ https://private-user-images.githubusercontent.com https://objects.githubusercontent.com; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-src 'none'; base-uri 'none'",
+      "capabilities": [{"identifier":"desktop", "windows":["main"], "permissions":["core:event:allow-listen", "core:event:allow-unlisten"]}]
+    }
+  },
+  "bundle": {
+    "active": false,
+    "category": "Utility",
+    "icon": ["icons/icon.ico", "icons/icon.png"]
+  }
+}

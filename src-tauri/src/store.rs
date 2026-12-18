@@ -1,0 +1,303 @@
+use rusqlite::{params, Connection};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::collections::HashSet;
+use std::sync::Mutex;
+
+pub type Result<T> = std::result::Result<T, String>;
+pub const SEED: &str = include_str!("../../data/catalog.json");
+pub const ADDITIONS: &str = include_str!("../../data/windows.json");
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Catalog {
+    pub generated_at: String,
+    pub apps: Vec<Value>,
+}
+
+pub fn valid_repo(id: &str) -> bool {
+    let Some((owner, name)) = id.split_once('/') else {
+        return false;
+    };
+    [owner, name].iter().all(|s| {
+        !s.is_empty()
+            && s.len() <= 120
+            && !s.starts_with('.')
+            && s.bytes()
+                .all(|ch| ch.is_ascii_alphanumeric() || b"-_.".contains(&ch))
+    })
+}
+
+fn valid_timestamp(value: &str) -> bool {
+    // Only fixed-width UTC values sort chronologically as text.
+    value.len() == 24
+        && value.ends_with('Z')
+        && value.as_bytes()[10] == b'T'
+        && time::OffsetDateTime::parse(value, &time::format_description::well_known::Rfc3339)
+            .is_ok()
+}
+
+pub fn parse(data: &str) -> Result<Catalog> {
+    let mut catalog: Catalog = serde_json::from_str(data).map_err(|_| "目录格式无效")?;
+    let mut seen = HashSet::new();
+    catalog.apps.retain(|a| {
+        let Some(id) = a["fullName"].as_str() else {
+            return false;
+        };
+        let Some((owner, name)) = id.split_once('/') else {
+            return false;
+        };
+        let w = &a["downloads"]["windows"];
+        valid_repo(id)
+            && a["owner"] == owner
+            && a["name"] == name
+            && a["stars"].is_u64()
+            && a["license"].is_string()
+            && a["description"].is_string()
+            && a["pushedAt"].is_string()
+            && ["language", "icon", "version"]
+                .iter()
+                .all(|&key| a[key].is_null() || a[key].is_string())
+            && (a["screenshots"].is_null()
+                || a["screenshots"]
+                    .as_array()
+                    .is_some_and(|images| images.iter().all(Value::is_string)))
+            && a["topics"]
+                .as_array()
+                .is_some_and(|ts| ts.iter().all(Value::is_string))
+            && w["file"] == true
+            && w["size"].is_u64()
+            && w["name"].is_string()
+            && w["url"].as_str().is_some_and(|url| {
+                url.starts_with(&format!("https://github.com/{id}/releases/download/"))
+            })
+            && seen.insert(id.to_ascii_lowercase())
+    });
+    if catalog.apps.is_empty() || !valid_timestamp(&catalog.generated_at) {
+        return Err("未找到有效的 Windows 目录".into());
+    }
+    Ok(catalog)
+}
+
+// Only the bundled list may identify an independent Scoop entry. Remote fields cannot grant that status.
+fn merged(mut catalog: Catalog) -> Result<Catalog> {
+    let mut index = std::collections::HashMap::new();
+    for (i, a) in catalog.apps.iter_mut().enumerate() {
+        if let Some(fields) = a.as_object_mut() {
+            for field in ["manifest", "title", "summary", "localCategory"] {
+                fields.remove(field);
+            }
+        }
+        index.insert(a["fullName"].as_str().unwrap().to_ascii_lowercase(), i);
+    }
+    for mut app in parse(ADDITIONS)?.apps {
+        let id = app["fullName"].as_str().unwrap().to_ascii_lowercase();
+        app["localCategory"] = app["categories"][0].clone();
+        if let Some(&i) = index.get(&id) {
+            for field in ["title", "summary", "localCategory"] {
+                catalog.apps[i][field] = app[field].clone();
+            }
+        } else {
+            catalog.apps.push(app);
+        }
+    }
+    Ok(catalog)
+}
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct Transfer {
+    pub id: i64,
+    pub repo: String,
+    pub name: String,
+    pub size: u64,
+    pub done: u64,
+    pub status: String,
+    pub message: String,
+    pub created: i64,
+    pub digest: String,
+}
+
+pub struct Storage {
+    pub db: Connection,
+    pub catalog: Catalog,
+}
+
+impl Storage {
+    pub fn new(db: Connection) -> Result<Self> {
+        db.execute_batch("PRAGMA busy_timeout=3000;
+          CREATE TABLE IF NOT EXISTS saved(repo TEXT PRIMARY KEY, added INTEGER NOT NULL DEFAULT (unixepoch()));
+          CREATE TABLE IF NOT EXISTS cache(id INTEGER PRIMARY KEY, payload TEXT NOT NULL);
+          CREATE TABLE IF NOT EXISTS readmes(repo TEXT PRIMARY KEY,body TEXT NOT NULL,path TEXT NOT NULL,clipped INTEGER NOT NULL,stamp INTEGER NOT NULL);
+          CREATE TABLE IF NOT EXISTS transfers(id INTEGER PRIMARY KEY AUTOINCREMENT, repo TEXT NOT NULL, name TEXT NOT NULL,
+            size INTEGER NOT NULL, done INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL, message TEXT NOT NULL DEFAULT '',
+            created INTEGER NOT NULL DEFAULT (unixepoch()), digest TEXT NOT NULL DEFAULT '', path TEXT);
+          UPDATE transfers SET status='failed',message='上次下载已中断，请重试' WHERE status IN ('queued','downloading');")
+            .map_err(|e|e.to_string())?;
+        let seed = parse(SEED)?;
+        let stored = db
+            .query_row("SELECT payload FROM cache WHERE id=1", [], |row| {
+                row.get::<_, String>(0)
+            })
+            .ok();
+        let catalog = stored
+            .and_then(|s| parse(&s).ok())
+            .filter(|c| c.generated_at >= seed.generated_at)
+            .unwrap_or(seed);
+        Ok(Self {
+            db,
+            catalog: merged(catalog)?,
+        })
+    }
+
+    pub fn save_catalog(&mut self, data: &str) -> Result<Catalog> {
+        let next = merged(parse(data)?)?;
+        if next.generated_at < self.catalog.generated_at {
+            return Err("远端目录时间较早，已保留本地版本".into());
+        }
+        self.db
+            .execute(
+                "INSERT OR REPLACE INTO cache(id,payload) VALUES(1,?1)",
+                [data],
+            )
+            .map_err(|e| e.to_string())?;
+        self.catalog = next.clone();
+        Ok(next)
+    }
+
+    pub fn require(&self, repo: &str) -> Result<()> {
+        if !valid_repo(repo) || !self.catalog.apps.iter().any(|a| a["fullName"] == repo) {
+            return Err("目录中没有该项目".into());
+        }
+        Ok(())
+    }
+
+    pub fn saved(&self) -> Result<Vec<String>> {
+        let mut stmt = self
+            .db
+            .prepare("SELECT repo FROM saved ORDER BY added DESC, rowid DESC")
+            .map_err(|e| e.to_string())?;
+        let rows = stmt
+            .query_map([], |r| r.get(0))
+            .map_err(|e| e.to_string())?;
+        rows.collect::<rusqlite::Result<_>>()
+            .map_err(|e| e.to_string())
+    }
+    pub fn favorite(&self, repo: &str, value: bool) -> Result<Vec<String>> {
+        if value {
+            self.require(repo)?;
+        }
+        let sql = if value {
+            "INSERT OR IGNORE INTO saved(repo) VALUES(?1)"
+        } else {
+            "DELETE FROM saved WHERE repo=?1"
+        };
+        self.db.execute(sql, [repo]).map_err(|e| e.to_string())?;
+        self.saved()
+    }
+    pub fn history(&self) -> Result<Vec<Transfer>> {
+        let mut stmt=self.db.prepare("SELECT id,repo,name,size,done,status,message,created,digest FROM transfers ORDER BY id DESC").map_err(|e|e.to_string())?;
+        let rows = stmt
+            .query_map([], |r| {
+                Ok(Transfer {
+                    id: r.get(0)?,
+                    repo: r.get(1)?,
+                    name: r.get(2)?,
+                    size: r.get(3)?,
+                    done: r.get(4)?,
+                    status: r.get(5)?,
+                    message: r.get(6)?,
+                    created: r.get(7)?,
+                    digest: r.get(8)?,
+                })
+            })
+            .map_err(|e| e.to_string())?;
+        rows.collect::<rusqlite::Result<_>>()
+            .map_err(|e| e.to_string())
+    }
+    pub fn add(&self, repo: &str, name: &str, size: u64) -> Result<Transfer> {
+        if repo != crate::update::ID {
+            self.require(repo)?;
+        }
+        if self.db.query_row("SELECT EXISTS(SELECT 1 FROM transfers WHERE repo=?1 AND status IN ('downloading','queued'))", [repo],|r|r.get::<_,bool>(0)).map_err(|e|e.to_string())? { return Err("已在下载队列中".into()); }
+        self.db
+            .execute(
+                "INSERT INTO transfers(repo,name,size,status) VALUES(?1,?2,?3,'queued')",
+                params![repo, name, size],
+            )
+            .map_err(|e| e.to_string())?;
+        self.history()?
+            .into_iter()
+            .next()
+            .ok_or("无法建立任务".into())
+    }
+    pub fn update(&self, t: &Transfer, path: Option<&str>) -> Result<()> {
+        self.db
+            .execute(
+                "UPDATE transfers SET status=?1,done=?2,message=?3,digest=?4,path=?5,name=?7 WHERE id=?6",
+                params![t.status, t.done, t.message, t.digest, path, t.id, t.name],
+            )
+            .map_err(|e| e.to_string())?;
+        Ok(())
+    }
+}
+
+pub type Store = Mutex<Storage>;
+pub fn lock<T>(m: &Mutex<T>) -> Result<std::sync::MutexGuard<'_, T>> {
+    m.lock().map_err(|_| "数据暂时不可用".into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn curated_directory_and_rollback() {
+        let mut s = Storage::new(Connection::open_in_memory().unwrap()).unwrap();
+        assert_eq!(parse(SEED).unwrap().apps.len(), 253);
+        let total = 253 + parse(ADDITIONS).unwrap().apps.len();
+        assert_eq!(s.catalog.apps.len(), total);
+        assert!(s.require("localsend/localsend").is_ok());
+        assert_eq!(s.save_catalog(SEED).unwrap().apps.len(), total);
+        let again = merged(s.catalog.clone()).unwrap();
+        assert_eq!(again.apps.len(), total);
+        let mut newer = parse(SEED).unwrap();
+        let mut entry = parse(ADDITIONS).unwrap().apps.remove(0);
+        entry["fullName"] = Value::String(entry["fullName"].as_str().unwrap().to_ascii_uppercase());
+        newer.apps.push(entry);
+        let merged = merged(newer).unwrap();
+        assert_eq!(merged.apps.len(), total);
+        assert!(merged.apps[253]["manifest"].is_null());
+        assert!(s
+            .save_catalog(r#"{"apps":[],"generatedAt":"2026-01-01"}"#)
+            .is_err());
+        assert!(s.require("microsoft/PowerToys").is_ok());
+        assert!(s.require("microsoft/../evil").is_err());
+        assert!(s.require("not/an-entry").is_err());
+    }
+    #[test]
+    fn bad_metadata_never_reaches_the_ui() {
+        let mut catalog = parse(SEED).unwrap();
+        catalog.apps.truncate(1);
+        for field in ["screenshots", "language", "icon", "version"] {
+            let mut invalid = catalog.clone();
+            invalid.apps[0][field] = serde_json::json!({"broken": true});
+            assert!(parse(&serde_json::to_string(&invalid).unwrap()).is_err());
+        }
+        assert!(!valid_timestamp("2026-02-29T00:00:00.000Z"));
+        assert!(!valid_timestamp("9999-12-31T99:99:99.999Z"));
+        assert!(valid_timestamp("2024-02-29T00:00:00.000Z"));
+    }
+    #[test]
+    fn persistent_library_and_interrupted_transfer() {
+        let s = Storage::new(Connection::open_in_memory().unwrap()).unwrap();
+        let id = "Genymobile/scrcpy";
+        s.favorite(id, true).unwrap();
+        s.favorite(id, true).unwrap();
+        s.add(id, "a.zip", 81).unwrap();
+        assert!(s.add(id, "a.zip", 81).is_err());
+        let s = Storage::new(s.db).unwrap();
+        assert_eq!(s.history().unwrap()[0].status, "failed");
+        assert_eq!(s.saved().unwrap(), [id]);
+        assert!(s.favorite(id, false).unwrap().is_empty());
+    }
+}

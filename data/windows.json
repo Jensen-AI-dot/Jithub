@@ -1,0 +1,5916 @@
+{
+ "generatedAt": "2026-12-18T09:30:19.414Z",
+ "apps": [
+  {
+   "license": "MPL-2.0",
+   "version": "0.14.4",
+   "title": "ActivityWatch",
+   "summary": "在本地统计应用和窗口使用时间",
+   "categories": [
+    "productivity"
+   ],
+   "manifest": "Extras/activitywatch.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/ActivityWatch/activitywatch/releases/download/v0.14.4/activitywatch-v0.14.4-windows-x86_64.zip",
+     "name": "activitywatch-v0.14.4-windows-x86_64.zip",
+     "file": true,
+     "digest": "sha256:d852e29e9b14b2e995b795f33540db992557b65b7b20fcdac4eb00a481860667",
+     "size": 110801352
+    }
+   },
+   "fullName": "ActivityWatch/activitywatch",
+   "name": "activitywatch",
+   "owner": "ActivityWatch",
+   "description": "The best free and open-source automated time tracker. Cross-platform, extensible, privacy-focused.",
+   "stars": 20125,
+   "forks": 1124,
+   "language": "Python",
+   "topics": [
+    "activitywatch",
+    "afk",
+    "analytics",
+    "app",
+    "cross-platform",
+    "dashboard",
+    "productivity",
+    "quantified-self",
+    "time-tracker",
+    "time-tracking",
+    "timetracker",
+    "timetracking"
+   ],
+   "pushedAt": "2026-12-17T15:49:04Z",
+   "avatar": "https://avatars.githubusercontent.com/u/18249061?v=4",
+   "url": "https://github.com/ActivityWatch/activitywatch",
+   "homepage": "https://activitywatch.net/"
+  },
+  {
+   "license": "MIT",
+   "version": "2.6.1",
+   "title": "Motrix",
+   "summary": "管理网页、磁力链接与种子下载任务",
+   "categories": [
+    "network"
+   ],
+   "manifest": "Extras/motrix.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/agalwood/Motrix/releases/download/v2.6.1/Motrix-2.6.1-win.zip",
+     "name": "Motrix-2.6.1-win.zip",
+     "file": true,
+     "digest": "sha256:74a69e2b2f7242c74acaea09595978ce4557dceec318bf0cd759b11a78636c45",
+     "size": 167916784
+    }
+   },
+   "fullName": "agalwood/Motrix",
+   "name": "Motrix",
+   "owner": "agalwood",
+   "description": "A full-featured download manager.",
+   "stars": 59778,
+   "forks": 5240,
+   "language": "TypeScript",
+   "topics": [
+    "aria2",
+    "bt",
+    "download",
+    "electron",
+    "linux",
+    "mac",
+    "macos",
+    "magnet",
+    "motrix",
+    "torrent",
+    "windows"
+   ],
+   "pushedAt": "2026-12-17T13:55:29Z",
+   "avatar": "https://avatars.githubusercontent.com/u/1032175?v=4",
+   "url": "https://github.com/agalwood/Motrix",
+   "homepage": "https://motrix.app"
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "2.0.0",
+   "title": "Sioyek",
+   "summary": "为论文和技术文档设计的 PDF 阅读器",
+   "categories": [
+    "reading"
+   ],
+   "manifest": "Extras/sioyek.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/ahrm/sioyek/releases/download/v2.0.0/sioyek-release-windows-portable.zip",
+     "name": "sioyek-release-windows-portable.zip",
+     "file": true,
+     "digest": "sha256:1f4fedbb38c0dc46bbba4bb95d0d6fab39fcf3525092ac26d92c891684d2bf8d",
+     "size": 77225291
+    }
+   },
+   "fullName": "ahrm/sioyek",
+   "name": "sioyek",
+   "owner": "ahrm",
+   "description": "Sioyek is a PDF viewer with a focus on textbooks and research papers",
+   "stars": 10099,
+   "forks": 412,
+   "language": "C",
+   "topics": [
+    "pdf",
+    "pdf-viewer",
+    "research-paper"
+   ],
+   "pushedAt": "2026-12-17T07:10:51Z",
+   "avatar": "https://avatars.githubusercontent.com/u/6392321?v=4",
+   "url": "https://github.com/ahrm/sioyek",
+   "homepage": "https://sioyek.info/"
+  },
+  {
+   "license": "MIT",
+   "version": "0.11.0",
+   "title": "zoxide",
+   "summary": "根据使用频率快速跳转目录",
+   "categories": [
+    "developer"
+   ],
+   "manifest": "Main/zoxide.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/ajeetdsouza/zoxide/releases/download/v0.11.0/zoxide-0.11.0-x86_64-pc-windows-msvc.zip",
+     "name": "zoxide-0.11.0-x86_64-pc-windows-msvc.zip",
+     "file": true,
+     "digest": "sha256:cfc6e70f4daa794502023f90eb810756e678e90c7c98d8b95e55c26daa25c6e8",
+     "size": 578744
+    }
+   },
+   "fullName": "ajeetdsouza/zoxide",
+   "name": "zoxide",
+   "owner": "ajeetdsouza",
+   "description": "A smarter cd command. Supports all major shells.",
+   "stars": 41095,
+   "forks": 1058,
+   "language": "Rust",
+   "topics": [
+    "autojump",
+    "bash",
+    "cli",
+    "command-line",
+    "command-line-tool",
+    "elvish",
+    "fasd",
+    "fish",
+    "fish-shell",
+    "fzf",
+    "hacktoberfest",
+    "jump",
+    "nushell",
+    "powershell",
+    "rust",
+    "shell",
+    "xonsh",
+    "xontrib",
+    "z",
+    "zsh"
+   ],
+   "pushedAt": "2026-12-03T10:33:45Z",
+   "avatar": "https://avatars.githubusercontent.com/u/1777663?v=4",
+   "url": "https://github.com/ajeetdsouza/zoxide",
+   "homepage": "https://crates.io/crates/zoxide"
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "0.8.2",
+   "title": "Spek",
+   "summary": "用频谱图查看音频文件的频率分布",
+   "categories": [
+    "media"
+   ],
+   "manifest": "Extras/spek.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/alexkay/spek/releases/download/v0.8.2/spek-0.8.2.zip",
+     "name": "spek-0.8.2.zip",
+     "file": true,
+     "digest": "sha256:bd667bc119bff4e889835c26b93b79e0bf3c19beff1cc7a1f3689a4e2e1331df",
+     "size": 8756199
+    }
+   },
+   "fullName": "alexkay/spek",
+   "name": "spek",
+   "owner": "alexkay",
+   "description": "Acoustic spectrum analyser",
+   "stars": 3519,
+   "forks": 299,
+   "language": "C++",
+   "topics": [],
+   "pushedAt": "2024-07-28T17:05:08Z",
+   "avatar": "https://avatars.githubusercontent.com/u/49100?v=4",
+   "url": "https://github.com/alexkay/spek",
+   "homepage": "http://spek.cc"
+  },
+  {
+   "license": "AGPL-3.0-only",
+   "version": "26.11",
+   "title": "Anki",
+   "summary": "用间隔重复的记忆卡片复习知识",
+   "categories": [
+    "productivity"
+   ],
+   "manifest": "Extras/anki.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/ankitects/anki/releases/download/26.11/anki-26.11-win-x64.msi",
+     "name": "anki-26.11-win-x64.msi",
+     "file": true,
+     "digest": "sha256:198418d3356e232533d7bb80c3881fb1b82c20bffc1abe26afcadc17eb5f08d8",
+     "size": 202170368
+    }
+   },
+   "fullName": "ankitects/anki",
+   "name": "anki",
+   "owner": "ankitects",
+   "description": "Anki is a smart spaced repetition flashcard program",
+   "stars": 33575,
+   "forks": 3508,
+   "language": "Rust",
+   "topics": [],
+   "pushedAt": "2026-12-17T13:37:19Z",
+   "avatar": "https://avatars.githubusercontent.com/u/42564322?v=4",
+   "url": "https://github.com/ankitects/anki",
+   "homepage": "https://apps.ankiweb.net"
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "3.6.2",
+   "title": "AntiMicroX",
+   "summary": "把手柄按钮映射为键盘和鼠标操作",
+   "categories": [
+    "games"
+   ],
+   "manifest": "Extras/antimicrox.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/AntiMicroX/antimicrox/releases/download/3.6.2/antimicrox-3.6.2-PortableWindows-AMD64.zip",
+     "name": "antimicrox-3.6.2-PortableWindows-AMD64.zip",
+     "file": true,
+     "digest": "sha256:41b83631492c3cd2af6a47094314dbeb725182c4e3338528954e6c0e071f30cc",
+     "size": 20501258
+    }
+   },
+   "fullName": "AntiMicroX/antimicrox",
+   "name": "antimicrox",
+   "owner": "AntiMicroX",
+   "description": "Graphical program used to map keyboard buttons and mouse controls to a gamepad. Useful for playing games with no gamepad support.",
+   "stars": 4192,
+   "forks": 270,
+   "language": "C++",
+   "topics": [
+    "controller",
+    "gamepad",
+    "gamepad-api",
+    "games",
+    "gaming",
+    "keyboard-emulation"
+   ],
+   "pushedAt": "2026-12-12T15:51:27Z",
+   "avatar": "https://avatars.githubusercontent.com/u/70163110?v=4",
+   "url": "https://github.com/AntiMicroX/antimicrox",
+   "homepage": ""
+  },
+  {
+   "license": "MIT",
+   "version": "1.14.0",
+   "title": "安读",
+   "summary": "管理、阅读和批注电子书",
+   "categories": [
+    "reading"
+   ],
+   "manifest": "Extras/anx-reader.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/Anxcye/anx-reader/releases/download/v1.14.0/Anx-Reader-windows-1.14.0.zip",
+     "name": "Anx-Reader-windows-1.14.0.zip",
+     "file": true,
+     "digest": "sha256:052bc63717f912b6962f3b98f11f86eea3337223d54ca9a18b48be7aa0051c86",
+     "size": 32976388
+    }
+   },
+   "fullName": "Anxcye/anx-reader",
+   "name": "anx-reader",
+   "owner": "Anxcye",
+   "description": "Featuring powerful AI capabilities and supporting various e-book formats, it makes reading smarter and more focused. ",
+   "stars": 9427,
+   "forks": 700,
+   "language": "Dart",
+   "topics": [
+    "dart",
+    "ebook-reader",
+    "flutter"
+   ],
+   "pushedAt": "2026-10-17T12:57:09Z",
+   "avatar": "https://avatars.githubusercontent.com/u/91717732?v=4",
+   "url": "https://github.com/Anxcye/anx-reader",
+   "homepage": "https://anx.anxcye.com"
+  },
+  {
+   "license": "AGPL-3.0",
+   "version": "0.15.3",
+   "title": "AppFlowy",
+   "summary": "用文档、表格和看板协作管理项目",
+   "categories": [
+    "productivity"
+   ],
+   "manifest": "Extras/appflowy.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/AppFlowy-IO/AppFlowy/releases/download/0.15.3/AppFlowy-0.15.3-windows-x86_64.zip",
+     "name": "AppFlowy-0.15.3-windows-x86_64.zip",
+     "file": true,
+     "digest": "sha256:e4f309ac4496fd5c41fc9d458263b0edfa3fd7f712d0fb905eaf50cfcde3e44f",
+     "size": 139272932
+    }
+   },
+   "fullName": "AppFlowy-IO/AppFlowy",
+   "name": "AppFlowy",
+   "owner": "AppFlowy-IO",
+   "description": "Bring projects, wikis, and teams together with AI. AppFlowy is the AI collaborative workspace where you achieve more without losing control of your data. The leading open source Notion alternative.",
+   "stars": 80612,
+   "forks": 6506,
+   "language": "Dart",
+   "topics": [
+    "blog",
+    "confluence-alternative",
+    "content-management",
+    "content-services",
+    "documentation",
+    "flutter",
+    "note-taking",
+    "notion-alternative",
+    "project-management",
+    "task-management",
+    "team-collaboration",
+    "wiki"
+   ],
+   "pushedAt": "2026-12-11T08:25:22Z",
+   "avatar": "https://avatars.githubusercontent.com/u/86002201?v=4",
+   "url": "https://github.com/AppFlowy-IO/AppFlowy",
+   "homepage": "https://appflowy.com"
+  },
+  {
+   "license": "AGPL-3.0-only",
+   "version": "1.28.5",
+   "title": "MuPDF",
+   "summary": "轻量阅读 PDF 和电子书",
+   "categories": [
+    "reading"
+   ],
+   "manifest": "Extras/mupdf.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/ArtifexSoftware/mupdf-downloads/releases/download/1.28.5/mupdf-1.28.5-windows.zip",
+     "name": "mupdf-1.28.5-windows.zip",
+     "file": true,
+     "digest": "sha256:13476a53e84f5527983158acb6442c7853b3cdc022f3b24880780dcfba1fcc99",
+     "size": 94292330
+    }
+   },
+   "fullName": "ArtifexSoftware/mupdf-downloads",
+   "name": "mupdf-downloads",
+   "owner": "ArtifexSoftware",
+   "description": "This is purely for downloads, please check the website for full information ",
+   "stars": 10,
+   "forks": 0,
+   "language": null,
+   "topics": [],
+   "pushedAt": "2026-11-28T00:36:17Z",
+   "avatar": "https://avatars.githubusercontent.com/u/13031723?v=4",
+   "url": "https://github.com/ArtifexSoftware/mupdf-downloads",
+   "homepage": "https://mupdf.com/"
+  },
+  {
+   "license": "Apache-2.0|MIT",
+   "version": "0.14.0",
+   "title": "uv",
+   "summary": "管理 Python 版本、虚拟环境和项目依赖",
+   "categories": [
+    "developer"
+   ],
+   "manifest": "Main/uv.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-pc-windows-msvc.zip",
+     "name": "uv-x86_64-pc-windows-msvc.zip",
+     "file": true,
+     "digest": "sha256:4599e5fcab7f4eb1c1524c2ead0a95f825971b5d32015cdc22477193b4b7e27f",
+     "size": 15809813
+    }
+   },
+   "fullName": "astral-sh/uv",
+   "name": "uv",
+   "owner": "astral-sh",
+   "description": "An extremely fast Python package and project manager, written in Rust.",
+   "stars": 93414,
+   "forks": 4000,
+   "language": "Rust",
+   "topics": [
+    "packaging",
+    "python",
+    "resolver",
+    "uv"
+   ],
+   "pushedAt": "2026-12-18T03:48:39Z",
+   "avatar": "https://avatars.githubusercontent.com/u/115962839?v=4",
+   "url": "https://github.com/astral-sh/uv",
+   "homepage": "https://docs.astral.sh/uv"
+  },
+  {
+   "license": "GPL-2.0-or-later",
+   "version": "7.5.0",
+   "title": "SoundSwitch",
+   "summary": "用快捷键切换音频输入与输出设备",
+   "categories": [
+    "system"
+   ],
+   "manifest": "Extras/soundswitch.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/Belphemur/SoundSwitch/releases/download/v7.5.0/SoundSwitch_v7.5.0.0_Release_Installer.exe",
+     "name": "SoundSwitch_v7.5.0.0_Release_Installer.exe",
+     "file": true,
+     "digest": "sha256:5d760a5b7d03ab225803c3ca2733245b2198eb9a42b15ec2cfc473af7cad3c13",
+     "size": 52503296
+    }
+   },
+   "fullName": "Belphemur/SoundSwitch",
+   "name": "SoundSwitch",
+   "owner": "Belphemur",
+   "description": "C# application to switch default playing device. Download: https://soundswitch.aaflalo.me/",
+   "stars": 3599,
+   "forks": 241,
+   "language": "C#",
+   "topics": [
+    "audio",
+    "notifications",
+    "playback-devices",
+    "sound",
+    "switch",
+    "windows"
+   ],
+   "pushedAt": "2026-12-17T22:00:55Z",
+   "avatar": "https://avatars.githubusercontent.com/u/197810?v=4",
+   "url": "https://github.com/Belphemur/SoundSwitch",
+   "homepage": "https://soundswitch.aaflalo.me/"
+  },
+  {
+   "license": "GPL-3.0",
+   "version": "0.13.0",
+   "title": "Magpie",
+   "summary": "实时放大窗口画面，改善低分辨率显示",
+   "categories": [
+    "system"
+   ],
+   "manifest": "Extras/magpie.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/Blinue/Magpie/releases/download/v0.13.0/Magpie-v0.13.0-x64.zip",
+     "name": "Magpie-v0.13.0-x64.zip",
+     "file": true,
+     "digest": "sha256:a3f774dce9d2e050fb0934c362d51d8db459a2e79e6f937bdb86852312899a9e",
+     "size": 10102378
+    }
+   },
+   "fullName": "Blinue/Magpie",
+   "name": "Magpie",
+   "owner": "Blinue",
+   "description": "A general-purpose window upscaler for Windows 10/11.",
+   "stars": 16934,
+   "forks": 857,
+   "language": "HLSL",
+   "topics": [
+    "anime4k",
+    "capture",
+    "cppwinrt",
+    "fluent-design",
+    "fsr",
+    "hlsl",
+    "magnifier",
+    "magpie",
+    "super-resolution",
+    "windows",
+    "xaml-islands"
+   ],
+   "pushedAt": "2026-12-18T01:43:28Z",
+   "avatar": "https://avatars.githubusercontent.com/u/34770031?v=4",
+   "url": "https://github.com/Blinue/Magpie",
+   "homepage": ""
+  },
+  {
+   "license": "Apache-2.0",
+   "version": "1.2.8",
+   "title": "dust",
+   "summary": "用树状列表分析目录空间占用",
+   "categories": [
+    "system"
+   ],
+   "manifest": "Main/dust.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/bootandy/dust/releases/download/v1.2.8/dust-v1.2.8-x86_64-pc-windows-msvc.zip",
+     "name": "dust-v1.2.8-x86_64-pc-windows-msvc.zip",
+     "file": true,
+     "digest": "sha256:adfbdab0765c72e5e3a8c43ae9e92f4076cdb30c6364b68817301fb85fe44ecd",
+     "size": 1098572
+    }
+   },
+   "fullName": "bootandy/dust",
+   "name": "dust",
+   "owner": "bootandy",
+   "description": "A more intuitive version of du in rust",
+   "stars": 12837,
+   "forks": 339,
+   "language": "Rust",
+   "topics": [],
+   "pushedAt": "2026-11-25T16:01:45Z",
+   "avatar": "https://avatars.githubusercontent.com/u/311785?v=4",
+   "url": "https://github.com/bootandy/dust",
+   "homepage": ""
+  },
+  {
+   "license": "MIT",
+   "version": "16.0.0",
+   "title": "ripgrep",
+   "summary": "在代码仓库中快速搜索文本",
+   "categories": [
+    "developer"
+   ],
+   "manifest": "Main/ripgrep.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-pc-windows-msvc.zip",
+     "name": "ripgrep-16.0.0-x86_64-pc-windows-msvc.zip",
+     "file": true,
+     "digest": "sha256:f418ae83e63046a94a7b5f3a44bf3a169f66e689164856ecee02547131c73931",
+     "size": 1782487
+    }
+   },
+   "fullName": "BurntSushi/ripgrep",
+   "name": "ripgrep",
+   "owner": "BurntSushi",
+   "description": "ripgrep recursively searches directories for a regex pattern while respecting your gitignore",
+   "stars": 71092,
+   "forks": 3147,
+   "language": "Rust",
+   "topics": [
+    "cli",
+    "command-line",
+    "command-line-tool",
+    "gitignore",
+    "grep",
+    "recursively-search",
+    "regex",
+    "ripgrep",
+    "rust",
+    "search"
+   ],
+   "pushedAt": "2026-11-24T14:57:01Z",
+   "avatar": "https://avatars.githubusercontent.com/u/456674?v=4",
+   "url": "https://github.com/BurntSushi/ripgrep",
+   "homepage": ""
+  },
+  {
+   "license": "CC0-1.0",
+   "version": "1.59.0",
+   "title": "just",
+   "summary": "按项目集中定义和执行常用命令",
+   "categories": [
+    "developer"
+   ],
+   "manifest": "Main/just.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/casey/just/releases/download/1.59.0/just-1.59.0-x86_64-pc-windows-msvc.zip",
+     "name": "just-1.59.0-x86_64-pc-windows-msvc.zip",
+     "file": true,
+     "digest": "sha256:9c5463e2d0974e31bee71346aa5cbf19167de1585a4abc1bae7b3b04604ea9c0",
+     "size": 2292448
+    }
+   },
+   "fullName": "casey/just",
+   "name": "just",
+   "owner": "casey",
+   "description": "🤖 Just a command runner",
+   "stars": 37130,
+   "forks": 974,
+   "language": "Rust",
+   "topics": [],
+   "pushedAt": "2026-12-16T21:34:03Z",
+   "avatar": "https://avatars.githubusercontent.com/u/1945?v=4",
+   "url": "https://github.com/casey/just",
+   "homepage": "https://just.systems"
+  },
+  {
+   "license": "Apache-2.0",
+   "version": "2.2.8",
+   "title": "Cherry Studio",
+   "summary": "在桌面上使用多个大模型服务与知识库",
+   "categories": [
+    "ai"
+   ],
+   "manifest": "Extras/cherry-studio.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/CherryHQ/cherry-studio/releases/download/v2.2.8/Cherry-Studio-2.2.8-win-x64-portable.exe",
+     "name": "Cherry-Studio-2.2.8-win-x64-portable.exe",
+     "file": true,
+     "digest": "sha256:7fa80c01e054c008e66c6ec8411beb9a7f711eedfd040881e9197f87e43e8b82",
+     "size": 349918424
+    }
+   },
+   "fullName": "CherryHQ/cherry-studio",
+   "name": "cherry-studio",
+   "owner": "CherryHQ",
+   "description": "Your AI workspace for models, agents, and productivity.",
+   "stars": 54527,
+   "forks": 5410,
+   "language": "TypeScript",
+   "topics": [
+    "agent-skills",
+    "agent-workspace",
+    "agentic-workspace",
+    "ai-agents",
+    "ai-models",
+    "ai-productivity",
+    "ai-workspace",
+    "computer-use",
+    "llm",
+    "mcp",
+    "mcp-client",
+    "ollama",
+    "rag"
+   ],
+   "pushedAt": "2026-12-18T09:21:29Z",
+   "avatar": "https://avatars.githubusercontent.com/u/187777663?v=4",
+   "url": "https://github.com/CherryHQ/cherry-studio",
+   "homepage": "https://cherryai.com"
+  },
+  {
+   "license": "MIT",
+   "version": "0.15.0",
+   "title": "bottom",
+   "summary": "在终端实时查看进程与硬件状态",
+   "categories": [
+    "system"
+   ],
+   "manifest": "Main/bottom.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/ClementTsang/bottom/releases/download/0.15.0/bottom_x86_64-pc-windows-msvc.zip",
+     "name": "bottom_x86_64-pc-windows-msvc.zip",
+     "file": true,
+     "digest": "sha256:aeff72e355116516d2583f34348e31f60c5899e394a08eeda79a2bdb361e27bd",
+     "size": 1931891
+    }
+   },
+   "fullName": "ClementTsang/bottom",
+   "name": "bottom",
+   "owner": "ClementTsang",
+   "description": "Yet another cross-platform graphical process/system monitor.",
+   "stars": 14424,
+   "forks": 415,
+   "language": "Rust",
+   "topics": [
+    "bottom",
+    "btm",
+    "cli",
+    "cross-platform",
+    "monitoring",
+    "rust",
+    "terminal",
+    "top",
+    "tui"
+   ],
+   "pushedAt": "2026-12-18T07:01:10Z",
+   "avatar": "https://avatars.githubusercontent.com/u/34804052?v=4",
+   "url": "https://github.com/ClementTsang/bottom",
+   "homepage": "https://bottom.pages.dev"
+  },
+  {
+   "license": "MIT",
+   "version": "2.108.0",
+   "title": "GitHub CLI",
+   "summary": "在终端管理 GitHub 仓库、议题和合并请求",
+   "categories": [
+    "developer"
+   ],
+   "manifest": "Main/gh.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_windows_amd64.zip",
+     "name": "gh_2.108.0_windows_amd64.zip",
+     "file": true,
+     "digest": "sha256:fbf16c540c4c167fd0b55da15e52cd62ee47a36bdb54e3092583699eff301ef7",
+     "size": 15420133
+    }
+   },
+   "fullName": "cli/cli",
+   "name": "cli",
+   "owner": "cli",
+   "description": "GitHub’s official command line tool",
+   "stars": 47607,
+   "forks": 9529,
+   "language": "Go",
+   "topics": [
+    "cli",
+    "git",
+    "github-api-v4",
+    "golang"
+   ],
+   "pushedAt": "2026-12-18T03:29:12Z",
+   "avatar": "https://avatars.githubusercontent.com/u/59704711?v=4",
+   "url": "https://github.com/cli/cli",
+   "homepage": "https://cli.github.com"
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "2.8.7",
+   "title": "MPC-HC",
+   "summary": "轻量的 Windows 本地视频播放器",
+   "categories": [
+    "media"
+   ],
+   "manifest": "Extras/mpc-hc-fork.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/clsid2/mpc-hc/releases/download/2.8.7/MPC-HC.2.8.7.x64.zip",
+     "name": "MPC-HC.2.8.7.x64.zip",
+     "file": true,
+     "digest": "sha256:4b4cc555caefa144e051f0f2a76bad4e54175c522354fcba62834536fc33dbcb",
+     "size": 29816433
+    }
+   },
+   "fullName": "clsid2/mpc-hc",
+   "name": "mpc-hc",
+   "owner": "clsid2",
+   "description": "Media Player Classic",
+   "stars": 16436,
+   "forks": 691,
+   "language": "C++",
+   "topics": [],
+   "pushedAt": "2026-12-17T22:32:43Z",
+   "avatar": "https://avatars.githubusercontent.com/u/4704996?v=4",
+   "url": "https://github.com/clsid2/mpc-hc",
+   "homepage": ""
+  },
+  {
+   "license": "GPL-3.0-or-later",
+   "version": "2025.07",
+   "title": "MeshLab",
+   "summary": "检查、清理和处理三维网格",
+   "categories": [
+    "graphics"
+   ],
+   "manifest": "Extras/meshlab.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/cnr-isti-vclab/meshlab/releases/download/MeshLab-2025.07/MeshLab2025.07-windows_x86_64.zip",
+     "name": "MeshLab2025.07-windows_x86_64.zip",
+     "file": true,
+     "digest": "sha256:29d2108b57189a7bb8cda1138255f3e24017ee9beb1fcc5a821d0936574769d0",
+     "size": 79635812
+    }
+   },
+   "fullName": "cnr-isti-vclab/meshlab",
+   "name": "meshlab",
+   "owner": "cnr-isti-vclab",
+   "description": "The open source mesh processing system",
+   "stars": 5976,
+   "forks": 923,
+   "language": "C++",
+   "topics": [
+    "3d",
+    "3d-models",
+    "3d-printing",
+    "3d-reconstruction",
+    "3d-scanning",
+    "mesh",
+    "mesh-editing",
+    "mesh-generation",
+    "mesh-processing",
+    "mesh-simplification",
+    "point-cloud",
+    "triangle-mesh"
+   ],
+   "pushedAt": "2026-11-02T18:56:42Z",
+   "avatar": "https://avatars.githubusercontent.com/u/13378289?v=4",
+   "url": "https://github.com/cnr-isti-vclab/meshlab",
+   "homepage": "http://www.meshlab.net"
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "1.19.7",
+   "title": "Cryptomator",
+   "summary": "在文件同步到云盘之前进行加密",
+   "categories": [
+    "privacy"
+   ],
+   "manifest": "Extras/cryptomator.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/cryptomator/cryptomator/releases/download/1.19.7/Cryptomator-1.19.7-x64.msi",
+     "name": "Cryptomator-1.19.7-x64.msi",
+     "file": true,
+     "digest": "sha256:e8079987c521549ed32ca37db2480417f31824ef847771428590f01c9e2442f5",
+     "size": 53231616
+    }
+   },
+   "fullName": "cryptomator/cryptomator",
+   "name": "cryptomator",
+   "owner": "cryptomator",
+   "description": "Cryptomator for Windows, macOS, and Linux: Secure client-side encryption for your cloud storage, ensuring privacy and control over your data.",
+   "stars": 16724,
+   "forks": 1441,
+   "language": "Java",
+   "topics": [
+    "cloud-storage",
+    "crypto",
+    "cryptography",
+    "cryptomator",
+    "encryption",
+    "java",
+    "privacy",
+    "security"
+   ],
+   "pushedAt": "2026-12-17T12:34:38Z",
+   "avatar": "https://avatars.githubusercontent.com/u/11850518?v=4",
+   "url": "https://github.com/cryptomator/cryptomator",
+   "homepage": "https://cryptomator.org"
+  },
+  {
+   "license": "GPL-2.0-only",
+   "version": "8.6.1",
+   "title": "NAPS2",
+   "summary": "扫描纸质文档，识别文字并导出 PDF",
+   "categories": [
+    "productivity"
+   ],
+   "manifest": "Extras/naps2.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/cyanfish/naps2/releases/download/v8.6.1/naps2-8.6.1-win-x64.zip",
+     "name": "naps2-8.6.1-win-x64.zip",
+     "file": true,
+     "digest": "sha256:62edd2b2a833dc097a0c8395de37757702ed19be2ade95921749a804a68927ae",
+     "size": 67353616
+    }
+   },
+   "fullName": "cyanfish/naps2",
+   "name": "naps2",
+   "owner": "cyanfish",
+   "description": "Scan documents to PDF and more, as simply as possible.",
+   "stars": 4940,
+   "forks": 510,
+   "language": "C#",
+   "topics": [
+    "csharp",
+    "dotnet",
+    "escl",
+    "linux",
+    "macos",
+    "ocr",
+    "pdf",
+    "sane",
+    "scanner",
+    "twain",
+    "wia",
+    "windows"
+   ],
+   "pushedAt": "2026-12-06T01:10:15Z",
+   "avatar": "https://avatars.githubusercontent.com/u/3195342?v=4",
+   "url": "https://github.com/cyanfish/naps2",
+   "homepage": "https://www.naps2.com"
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "10.0.6.906",
+   "title": "ImageGlass",
+   "summary": "在 Windows 上快速浏览多种图片格式",
+   "categories": [
+    "graphics"
+   ],
+   "manifest": "Extras/imageglass.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/d2phap/ImageGlass/releases/download/10.0.6.906/ImageGlass_10.0.6.906_win-x64.zip",
+     "name": "ImageGlass_10.0.6.906_win-x64.zip",
+     "file": true,
+     "digest": "sha256:3fffebdd7842b9aa9b38411a1daf93d49ddd27e388ab55ec410307c73ef2fc1b",
+     "size": 43934433
+    }
+   },
+   "fullName": "d2phap/ImageGlass",
+   "name": "ImageGlass",
+   "owner": "d2phap",
+   "description": "🏞 A fast, open-source, modern image viewer for 90+ formats – including WEBP, GIF, SVG, AVIF, JXL, HEIC and more – built for smooth browsing across Windows, macOS, and Linux.",
+   "stars": 15324,
+   "forks": 784,
+   "language": "C#",
+   "topics": [
+    "appimage",
+    "avalonia",
+    "avif",
+    "cross-platform",
+    "csharp",
+    "dotnet",
+    "flatpak",
+    "heic",
+    "image-viewer",
+    "imageglass",
+    "jpeg-xl",
+    "jxl",
+    "linux",
+    "linux-app",
+    "macos",
+    "macos-app",
+    "photo-viewer",
+    "picture-viewer",
+    "raw-image",
+    "winforms"
+   ],
+   "pushedAt": "2026-12-18T03:25:47Z",
+   "avatar": "https://avatars.githubusercontent.com/u/3154213?v=4",
+   "url": "https://github.com/d2phap/ImageGlass",
+   "homepage": "https://imageglass.org"
+  },
+  {
+   "license": "MIT",
+   "version": "0.24.0",
+   "title": "delta",
+   "summary": "在终端高亮显示文件差异与 Git 变更",
+   "categories": [
+    "developer"
+   ],
+   "manifest": "Main/delta.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/dandavison/delta/releases/download/0.24.0/delta-0.24.0-x86_64-pc-windows-msvc.zip",
+     "name": "delta-0.24.0-x86_64-pc-windows-msvc.zip",
+     "file": true,
+     "digest": "sha256:d3eabed6232111769fc1fbe344ff09fd676b350d7ca93ebe876123590dc83b73",
+     "size": 7966541
+    }
+   },
+   "fullName": "dandavison/delta",
+   "name": "delta",
+   "owner": "dandavison",
+   "description": "An interface for git, diff, blame, grep/ripgrep, and local code review",
+   "stars": 33086,
+   "forks": 745,
+   "language": "Rust",
+   "topics": [
+    "color-themes",
+    "delta",
+    "diff",
+    "git",
+    "git-delta",
+    "pager",
+    "rust",
+    "syntax-highlighter",
+    "tui"
+   ],
+   "pushedAt": "2026-12-18T09:04:12Z",
+   "avatar": "https://avatars.githubusercontent.com/u/52205?v=4",
+   "url": "https://github.com/dandavison/delta",
+   "homepage": "https://dandavison.github.io/delta/"
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "5.6.2",
+   "title": "darktable",
+   "summary": "管理摄影素材并非破坏性处理 RAW 照片",
+   "categories": [
+    "graphics"
+   ],
+   "manifest": "Extras/darktable.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/darktable-org/darktable/releases/download/release-5.6.2/darktable-5.6.2-win64.exe",
+     "name": "darktable-5.6.2-win64.exe",
+     "file": true,
+     "digest": "sha256:7f7a1eabcd0a1b548dcfacac842c8203fc85a4175697fb09f90bb891c8931edd",
+     "size": 138844821
+    }
+   },
+   "fullName": "darktable-org/darktable",
+   "name": "darktable",
+   "owner": "darktable-org",
+   "description": "darktable is an open source photography workflow application and raw developer",
+   "stars": 13644,
+   "forks": 1549,
+   "language": "C",
+   "topics": [],
+   "pushedAt": "2026-12-18T07:25:45Z",
+   "avatar": "https://avatars.githubusercontent.com/u/1561544?v=4",
+   "url": "https://github.com/darktable-org/darktable",
+   "homepage": "https://www.darktable.org"
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "5.1.15.0",
+   "title": "dnGrep",
+   "summary": "跨文件夹和压缩包搜索文本",
+   "categories": [
+    "system"
+   ],
+   "manifest": "Extras/dngrep.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/dnGrep/dnGrep/releases/download/v5.1.15.0/dnGREP.5.1.15.x64.msi",
+     "name": "dnGREP.5.1.15.x64.msi",
+     "file": true,
+     "digest": "sha256:980b17d5bcea2dfb045325116daac7df832d23187c4b9b24073b4742a5c132f6",
+     "size": 72470528
+    }
+   },
+   "fullName": "dnGrep/dnGrep",
+   "name": "dnGrep",
+   "owner": "dnGrep",
+   "description": "Graphical GREP tool for Windows",
+   "stars": 2265,
+   "forks": 179,
+   "language": "C#",
+   "topics": [],
+   "pushedAt": "2026-12-12T22:51:32Z",
+   "avatar": "https://avatars.githubusercontent.com/u/9083244?v=4",
+   "url": "https://github.com/dnGrep/dnGrep",
+   "homepage": "https://dngrep.github.io/"
+  },
+  {
+   "license": "GPL-2.0-or-later",
+   "version": "0.83.1",
+   "title": "DOSBox Staging",
+   "summary": "为经典 DOS 软件和游戏提供运行环境",
+   "categories": [
+    "games"
+   ],
+   "manifest": "Extras/dosbox-staging.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/dosbox-staging/dosbox-staging/releases/download/v0.83.1/dosbox-staging-windows-x64-v0.83.1.zip",
+     "name": "dosbox-staging-windows-x64-v0.83.1.zip",
+     "file": true,
+     "digest": "sha256:22026101687c74f6d7b5443a114a3236f419d3651b20d09aec973031e8a1aec0",
+     "size": 37668364
+    }
+   },
+   "fullName": "dosbox-staging/dosbox-staging",
+   "name": "dosbox-staging",
+   "owner": "dosbox-staging",
+   "description": "DOSBox Staging is a modern continuation of DOSBox with advanced features and current development practices.",
+   "stars": 1857,
+   "forks": 273,
+   "language": "C++",
+   "topics": [
+    "arm",
+    "c",
+    "cpp",
+    "dos",
+    "dosbox",
+    "dosbox-staging",
+    "emulator",
+    "games",
+    "linux",
+    "macos",
+    "ms-dos",
+    "retrocomputing",
+    "retrogaming",
+    "windows",
+    "x86"
+   ],
+   "pushedAt": "2026-12-18T08:09:58Z",
+   "avatar": "https://avatars.githubusercontent.com/u/62981643?v=4",
+   "url": "https://github.com/dosbox-staging/dosbox-staging",
+   "homepage": "https://www.dosbox-staging.org/"
+  },
+  {
+   "license": "MIT",
+   "version": "2.4.1.2_stable_2026-11-30",
+   "title": "Duplicati",
+   "summary": "定期将文件加密备份到本地或云端",
+   "categories": [
+    "privacy"
+   ],
+   "manifest": "Extras/duplicati.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/duplicati/duplicati/releases/download/v2.4.1.2_stable_2026-11-30/duplicati-2.4.1.2_stable_2026-11-30-win-x64-gui.zip",
+     "name": "duplicati-2.4.1.2_stable_2026-11-30-win-x64-gui.zip",
+     "file": true,
+     "digest": "sha256:4f0f9932ba6d2638c548b9dcb4ac7ab2fd14d244955391aebf168f5f3f88e641",
+     "size": 108391561
+    }
+   },
+   "fullName": "duplicati/duplicati",
+   "name": "duplicati",
+   "owner": "duplicati",
+   "description": "Store securely encrypted backups in the cloud!",
+   "stars": 15351,
+   "forks": 1111,
+   "language": "C#",
+   "topics": [
+    "backup",
+    "c-sharp",
+    "client-only-backup",
+    "cloud-backup",
+    "cloud-storage-services",
+    "duplicati",
+    "encryption",
+    "sftp",
+    "tno-backup",
+    "trust-no-one-backup",
+    "webdav"
+   ],
+   "pushedAt": "2026-12-18T09:24:46Z",
+   "avatar": "https://avatars.githubusercontent.com/u/8270231?v=4",
+   "url": "https://github.com/duplicati/duplicati",
+   "homepage": ""
+  },
+  {
+   "license": "GPL-2.0-only",
+   "version": "1.1.7",
+   "title": "fre:ac",
+   "summary": "抓取音频 CD 并批量转换音频格式",
+   "categories": [
+    "media"
+   ],
+   "manifest": "Extras/freac.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/enzo1982/freac/releases/download/v1.1.7/freac-1.1.7-windows-x64.zip",
+     "name": "freac-1.1.7-windows-x64.zip",
+     "file": true,
+     "digest": "sha256:ef45665aae6c1c0eb4c0ecd8ecc6bed24f02f3cddf6cfd72d8e5c9bc858bf110",
+     "size": 22135545
+    }
+   },
+   "fullName": "enzo1982/freac",
+   "name": "freac",
+   "owner": "enzo1982",
+   "description": "The fre:ac audio converter project",
+   "stars": 2045,
+   "forks": 100,
+   "language": "C++",
+   "topics": [
+    "aac",
+    "alac",
+    "audio",
+    "c-plus-plus",
+    "cd-ripper",
+    "converter",
+    "flac",
+    "freebsd",
+    "linux",
+    "macos",
+    "mp3",
+    "multi-platform",
+    "opus",
+    "portable",
+    "speex",
+    "unix",
+    "vorbis",
+    "windows"
+   ],
+   "pushedAt": "2026-12-17T23:41:34Z",
+   "avatar": "https://avatars.githubusercontent.com/u/7796713?v=4",
+   "url": "https://github.com/enzo1982/freac",
+   "homepage": "https://www.freac.org/"
+  },
+  {
+   "license": "GPL-3.0-or-later",
+   "version": "0.15.2.9",
+   "title": "Converseen",
+   "summary": "批量缩放图片和转换图片格式",
+   "categories": [
+    "graphics"
+   ],
+   "manifest": "Extras/converseen.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/Faster3ck/Converseen/releases/download/v0.15.2.9/converseen-0.15.2.9-1-win32-portable.zip",
+     "name": "converseen-0.15.2.9-1-win32-portable.zip",
+     "file": true,
+     "digest": "sha256:238d11723ef3856122d989d2b2db8fadc94c39908c374def0da994a38668cf5c",
+     "size": 30009468
+    }
+   },
+   "fullName": "Faster3ck/Converseen",
+   "name": "Converseen",
+   "owner": "Faster3ck",
+   "description": "Converseen is a batch image converter and resizer",
+   "stars": 1214,
+   "forks": 91,
+   "language": "C++",
+   "topics": [
+    "batch-image-processor",
+    "image",
+    "image-converter",
+    "image-processing",
+    "image-resizer"
+   ],
+   "pushedAt": "2026-11-17T21:34:39Z",
+   "avatar": "https://avatars.githubusercontent.com/u/865207?v=4",
+   "url": "https://github.com/Faster3ck/Converseen",
+   "homepage": "https://converseen.fasterland.net/"
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "15.0.0",
+   "title": "Flameshot",
+   "summary": "框选截图并添加箭头、文字和模糊效果",
+   "categories": [
+    "productivity"
+   ],
+   "manifest": "Extras/flameshot.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/flameshot-org/flameshot/releases/download/v15.0.0/flameshot-15.0.0-win64.zip",
+     "name": "flameshot-15.0.0-win64.zip",
+     "file": true,
+     "digest": "sha256:c07506aafb5a4af6a31177b9e4d001f6d14abbb112dd43a21ff7e636f9958a95",
+     "size": 55691917
+    }
+   },
+   "fullName": "flameshot-org/flameshot",
+   "name": "flameshot",
+   "owner": "flameshot-org",
+   "description": "Powerful yet simple to use screenshot software :desktop_computer: :camera_flash:",
+   "stars": 31936,
+   "forks": 2184,
+   "language": "C++",
+   "topics": [
+    "capture",
+    "cross-platform",
+    "free-software",
+    "gnu-linux",
+    "gui",
+    "hacktoberfest",
+    "image-editing",
+    "qt",
+    "screenshot"
+   ],
+   "pushedAt": "2026-12-16T11:32:40Z",
+   "avatar": "https://avatars.githubusercontent.com/u/36951528?v=4",
+   "url": "https://github.com/flameshot-org/flameshot",
+   "homepage": "https://flameshot.org"
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "0.14.2",
+   "title": "Rnote",
+   "summary": "在画布上手写、绘图和批注",
+   "categories": [
+    "productivity"
+   ],
+   "manifest": "Extras/rnote.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/flxzt/rnote/releases/download/v0.14.2/rnote-win-installer-0.14.2-x86_64.exe",
+     "name": "rnote-win-installer-0.14.2-x86_64.exe",
+     "file": true,
+     "digest": "sha256:fc91a686a7cd1f85040b0d7b06343386bbda0101bcf6bec15a22bc8c31fd26cd",
+     "size": 75917508
+    }
+   },
+   "fullName": "flxzt/rnote",
+   "name": "rnote",
+   "owner": "flxzt",
+   "description": "Sketch and take handwritten notes.",
+   "stars": 11991,
+   "forks": 555,
+   "language": "Rust",
+   "topics": [
+    "drawing",
+    "gtk",
+    "gtk-rs",
+    "gtk4",
+    "gtk4-rs",
+    "hacktoberfest",
+    "handwriting",
+    "infinite-canvas",
+    "notes",
+    "notes-app",
+    "pdf",
+    "rust",
+    "wacom-tablet"
+   ],
+   "pushedAt": "2026-12-17T19:29:27Z",
+   "avatar": "https://avatars.githubusercontent.com/u/19841886?v=4",
+   "url": "https://github.com/flxzt/rnote",
+   "homepage": "https://rnote.flxzt.net"
+  },
+  {
+   "license": "GPL-3.0-or-later",
+   "version": "20251009",
+   "title": "FontForge",
+   "summary": "绘制字形、编辑和生成字体",
+   "categories": [
+    "graphics"
+   ],
+   "manifest": "Extras/fontforge.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/fontforge/fontforge/releases/download/20251009/FontForge-2025-10-09-Windows-x64.exe",
+     "name": "FontForge-2025-10-09-Windows-x64.exe",
+     "file": true,
+     "digest": "sha256:548523f08834e344bda69abb759e30c0f84a1a5ef9a5e965eb946d86a11118a3",
+     "size": 31722882
+    }
+   },
+   "fullName": "fontforge/fontforge",
+   "name": "fontforge",
+   "owner": "fontforge",
+   "description": "Free (libre) font editor for Windows, Mac OS X and GNU+Linux",
+   "stars": 8157,
+   "forks": 827,
+   "language": "C",
+   "topics": [],
+   "pushedAt": "2026-12-16T12:31:41Z",
+   "avatar": "https://avatars.githubusercontent.com/u/2048660?v=4",
+   "url": "https://github.com/fontforge/fontforge",
+   "homepage": "http://fontforge.github.io/"
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "7.2.1.7",
+   "title": "Git Extensions",
+   "summary": "在图形界面浏览提交与处理 Git 仓库",
+   "categories": [
+    "developer"
+   ],
+   "manifest": "Extras/gitextensions.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/gitextensions/gitextensions/releases/download/v7.2.1/GitExtensions-Portable-x64-7.2.1.7-0aea2d6df.zip",
+     "name": "GitExtensions-Portable-x64-7.2.1.7-0aea2d6df.zip",
+     "file": true,
+     "digest": "sha256:b3958a9d2c83392d2c3a64e6ef1ba4d76df09c781673500c4f8ce47a6b337eb5",
+     "size": 20498046
+    }
+   },
+   "fullName": "gitextensions/gitextensions",
+   "name": "gitextensions",
+   "owner": "gitextensions",
+   "description": "Git Extensions is a standalone UI tool for managing git repositories. It also integrates with Windows Explorer and Microsoft Visual Studio (2015/2017/2019).",
+   "stars": 8659,
+   "forks": 2244,
+   "language": "C#",
+   "topics": [
+    "git",
+    "git-client",
+    "git-gui",
+    "gitextensions",
+    "hacktoberfest"
+   ],
+   "pushedAt": "2026-12-17T19:45:36Z",
+   "avatar": "https://avatars.githubusercontent.com/u/1700077?v=4",
+   "url": "https://github.com/gitextensions/gitextensions",
+   "homepage": "https://gitextensions.github.io/"
+  },
+  {
+   "license": "GPL-2.0-or-later",
+   "version": "5.17",
+   "title": "GnuCash",
+   "summary": "用复式记账管理个人与小型企业账目",
+   "categories": [
+    "productivity"
+   ],
+   "manifest": "Extras/gnucash.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/Gnucash/gnucash/releases/download/5.17/gnucash-5.17.setup.exe",
+     "name": "gnucash-5.17.setup.exe",
+     "file": true,
+     "digest": "sha256:a3e8049755e536f647640762a483ebe1b6c79cc50cc81a746fa64a404e98d271",
+     "size": 184629453
+    }
+   },
+   "fullName": "Gnucash/gnucash",
+   "name": "gnucash",
+   "owner": "Gnucash",
+   "description": "GnuCash Double-Entry Accounting Program.",
+   "stars": 4455,
+   "forks": 1018,
+   "language": "C",
+   "topics": [],
+   "pushedAt": "2026-12-16T14:42:57Z",
+   "avatar": "https://avatars.githubusercontent.com/u/544952?v=4",
+   "url": "https://github.com/Gnucash/gnucash",
+   "homepage": "http://code.gnucash.org/website/"
+  },
+  {
+   "license": "MIT",
+   "version": "4.8",
+   "title": "Godot Engine",
+   "summary": "制作、调试和导出二维及三维游戏",
+   "categories": [
+    "games"
+   ],
+   "manifest": "Extras/godot.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_win64.exe.zip",
+     "name": "Godot_v4.8-stable_win64.exe.zip",
+     "file": true,
+     "digest": "sha512:77434f7784af1cdec189904028a8ba1fe491c101d95eed480f9fe09d960eb33c06bd1115b03f5ad70a644315973b869296eb1cc9b8be45940b0acce4a0dd9b7a",
+     "size": 70001334
+    }
+   },
+   "fullName": "godotengine/godot",
+   "name": "godot",
+   "owner": "godotengine",
+   "description": "Godot Engine – Multi-platform 2D and 3D game engine",
+   "stars": 122397,
+   "forks": 28009,
+   "language": "C++",
+   "topics": [
+    "game-development",
+    "game-engine",
+    "gamedev",
+    "godot",
+    "godotengine",
+    "multi-platform",
+    "open-source"
+   ],
+   "pushedAt": "2026-12-17T16:23:46Z",
+   "avatar": "https://avatars.githubusercontent.com/u/6318500?v=4",
+   "url": "https://github.com/godotengine/godot",
+   "homepage": "https://godotengine.org"
+  },
+  {
+   "license": "Apache-2.0",
+   "version": "0.172.3",
+   "title": "Hugo",
+   "summary": "把 Markdown 和模板构建成静态网站",
+   "categories": [
+    "developer"
+   ],
+   "manifest": "Main/hugo.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/gohugoio/hugo/releases/download/v0.172.3/hugo_0.172.3_windows-amd64.zip",
+     "name": "hugo_0.172.3_windows-amd64.zip",
+     "file": true,
+     "digest": "sha256:93acad50b61426b30fbf09c39033a17f263696076d5c3103ab573473dd123b20",
+     "size": 23115431
+    }
+   },
+   "fullName": "gohugoio/hugo",
+   "name": "hugo",
+   "owner": "gohugoio",
+   "description": "The world’s fastest framework for building websites.",
+   "stars": 90758,
+   "forks": 8535,
+   "language": "Go",
+   "topics": [
+    "blog-engine",
+    "cms",
+    "content-management-system",
+    "documentation-tool",
+    "go",
+    "hugo",
+    "static-site-generator"
+   ],
+   "pushedAt": "2026-12-18T08:10:48Z",
+   "avatar": "https://avatars.githubusercontent.com/u/29385237?v=4",
+   "url": "https://github.com/gohugoio/hugo",
+   "homepage": "https://gohugo.io"
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "1.3.328",
+   "title": "Greenshot",
+   "summary": "用快捷键截图并编辑或导出",
+   "categories": [
+    "productivity"
+   ],
+   "manifest": "Extras/greenshot.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/greenshot/greenshot/releases/download/v1.3.328/Greenshot-INSTALLER-1.3.328-RELEASE.exe",
+     "name": "Greenshot-INSTALLER-1.3.328-RELEASE.exe",
+     "file": true,
+     "digest": "sha256:5d6ec298fb30c010351c100d85dec0fa6f2188833f2bc8edf594d785d9aa478a",
+     "size": 4021336
+    }
+   },
+   "fullName": "greenshot/greenshot",
+   "name": "greenshot",
+   "owner": "greenshot",
+   "description": "Greenshot for Windows - for more information look here:",
+   "stars": 5331,
+   "forks": 731,
+   "language": "C#",
+   "topics": [
+    "hacktoberfest",
+    "hacktoberfest2021"
+   ],
+   "pushedAt": "2026-12-16T20:33:13Z",
+   "avatar": "https://avatars.githubusercontent.com/u/5614224?v=4",
+   "url": "https://github.com/greenshot/greenshot",
+   "homepage": "https://getgreenshot.org"
+  },
+  {
+   "license": "BSD-3-Clause",
+   "version": "2.4.0",
+   "title": "HashCheck",
+   "summary": "在资源管理器中计算及比较文件校验值",
+   "categories": [
+    "system"
+   ],
+   "manifest": "Extras/hashcheck.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/gurnec/HashCheck/releases/download/v2.4.0/HashCheckSetup-v2.4.0.exe",
+     "name": "HashCheckSetup-v2.4.0.exe",
+     "file": true,
+     "digest": "sha256:2d6067f00bbb93526d146d2228a46dc4851f0fa866e69250279c6b2f00b8f1b7",
+     "size": 508952
+    }
+   },
+   "fullName": "gurnec/HashCheck",
+   "name": "HashCheck",
+   "owner": "gurnec",
+   "description": "HashCheck Shell Extension for Windows with added SHA2, SHA3, and multithreading; originally from code.kliu.org",
+   "stars": 2119,
+   "forks": 221,
+   "language": "C",
+   "topics": [],
+   "pushedAt": "2021-12-30T10:57:21Z",
+   "avatar": "https://avatars.githubusercontent.com/u/2966862?v=4",
+   "url": "https://github.com/gurnec/HashCheck",
+   "homepage": ""
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "1.7.1",
+   "title": "Gyroflow",
+   "summary": "利用陀螺仪数据稳定运动相机拍摄的画面",
+   "categories": [
+    "media"
+   ],
+   "manifest": "Extras/gyroflow.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/gyroflow/gyroflow/releases/download/v1.7.1/Gyroflow-windows64.zip",
+     "name": "Gyroflow-windows64.zip",
+     "file": true,
+     "digest": "sha256:e882319e0455c452dd7c4dd69433d32bfd8271ba20fcf7f01ec9af669487b3d9",
+     "size": 84144696
+    }
+   },
+   "fullName": "gyroflow/gyroflow",
+   "name": "gyroflow",
+   "owner": "gyroflow",
+   "description": "Video stabilization using gyroscope data",
+   "stars": 9869,
+   "forks": 560,
+   "language": "Rust",
+   "topics": [
+    "fpv",
+    "gopro",
+    "gpu",
+    "gpu-computing",
+    "gyroscope",
+    "insta360",
+    "rolling-shutter-undistortion",
+    "rust",
+    "sony-alpha-cameras",
+    "stabilization",
+    "video",
+    "video-processing"
+   ],
+   "pushedAt": "2026-12-14T17:41:58Z",
+   "avatar": "https://avatars.githubusercontent.com/u/94141432?v=4",
+   "url": "https://github.com/gyroflow/gyroflow",
+   "homepage": "https://gyroflow.xyz"
+  },
+  {
+   "license": "GPL-2.0-only",
+   "version": "1.11.2",
+   "title": "HandBrake",
+   "summary": "转换视频格式并调节画质、音轨与字幕",
+   "categories": [
+    "media"
+   ],
+   "manifest": "Extras/handbrake.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/HandBrake/HandBrake/releases/download/1.11.2/HandBrake-1.11.2-x86_64-Win_GUI.zip",
+     "name": "HandBrake-1.11.2-x86_64-Win_GUI.zip",
+     "file": true,
+     "digest": "sha256:a8b9e38b085da2ed7309868bdf8b49a900453946d25d58612071957f21eebd27",
+     "size": 34937681
+    }
+   },
+   "fullName": "HandBrake/HandBrake",
+   "name": "HandBrake",
+   "owner": "HandBrake",
+   "description": "HandBrake's development repository ",
+   "stars": 25428,
+   "forks": 1794,
+   "language": "C",
+   "topics": [
+    "gplv2",
+    "multi-platform",
+    "video-transcoding"
+   ],
+   "pushedAt": "2026-12-18T06:45:34Z",
+   "avatar": "https://avatars.githubusercontent.com/u/627269?v=4",
+   "url": "https://github.com/HandBrake/HandBrake",
+   "homepage": "https://handbrake.fr"
+  },
+  {
+   "license": "GPL-2.0-only",
+   "version": "12.23",
+   "title": "HeidiSQL",
+   "summary": "图形化管理数据库、数据表和查询",
+   "categories": [
+    "developer"
+   ],
+   "manifest": "Extras/heidisql.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/HeidiSQL/HeidiSQL/releases/download/v12.23/HeidiSQL_12.23_64_Portable.zip",
+     "name": "HeidiSQL_12.23_64_Portable.zip",
+     "file": true,
+     "digest": "sha256:15f4967e4db2bfdc35542fb60e65b9766e588097b800776476755752363f413e",
+     "size": 30512399
+    }
+   },
+   "fullName": "HeidiSQL/HeidiSQL",
+   "name": "HeidiSQL",
+   "owner": "HeidiSQL",
+   "description": "A lightweight client for managing MariaDB, MySQL, SQL Server, PostgreSQL, SQLite, Interbase and Firebird, written in Delphi and Lazarus/FreePascal",
+   "stars": 6362,
+   "forks": 611,
+   "language": "Pascal",
+   "topics": [
+    "delphi",
+    "firebird-database",
+    "freepascal",
+    "gtk2",
+    "heidisql",
+    "icons8",
+    "interbase",
+    "lazarus-ide",
+    "linux",
+    "macos",
+    "mariadb",
+    "mssql",
+    "mysql",
+    "postgresql",
+    "sql",
+    "sqlite",
+    "sqlite3",
+    "windows"
+   ],
+   "pushedAt": "2026-12-17T19:55:26Z",
+   "avatar": "https://avatars.githubusercontent.com/u/1338505?v=4",
+   "url": "https://github.com/HeidiSQL/HeidiSQL",
+   "homepage": "https://www.heidisql.com/"
+  },
+  {
+   "license": "GPL-2.0-or-later",
+   "version": "1.2.0",
+   "title": "SpeedCrunch",
+   "summary": "支持函数、变量和历史记录的科学计算器",
+   "categories": [
+    "productivity"
+   ],
+   "manifest": "Extras/speedcrunch.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/heldercorreia/speedcrunch/releases/download/v1.2.0/SpeedCrunch-1.2.0-windows-x64.zip",
+     "name": "SpeedCrunch-1.2.0-windows-x64.zip",
+     "file": true,
+     "digest": "sha256:570328420087e5096992427f83de529b775d4bb2d056e9d97e3626ed031fb61d",
+     "size": 18557986
+    }
+   },
+   "fullName": "heldercorreia/speedcrunch",
+   "name": "speedcrunch",
+   "owner": "heldercorreia",
+   "description": "Official home for the SpeedCrunch scientific calculator",
+   "stars": 190,
+   "forks": 12,
+   "language": "C++",
+   "topics": [
+    "calculator",
+    "chemistry",
+    "educational-tool",
+    "engineering-tools",
+    "mathematics",
+    "physics",
+    "scientific-calculator",
+    "stem",
+    "teaching-tools"
+   ],
+   "pushedAt": "2026-12-17T22:53:38Z",
+   "avatar": "https://avatars.githubusercontent.com/u/8656?v=4",
+   "url": "https://github.com/heldercorreia/speedcrunch",
+   "homepage": "https://speedcrunch.org/"
+  },
+  {
+   "license": "MPL-2.0",
+   "version": "25.07.1",
+   "title": "Helix",
+   "summary": "带语法树和多光标支持的终端编辑器",
+   "categories": [
+    "developer"
+   ],
+   "manifest": "Main/helix.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/helix-editor/helix/releases/download/25.07.1/helix-25.07.1-x86_64-windows.zip",
+     "name": "helix-25.07.1-x86_64-windows.zip",
+     "file": true,
+     "digest": "sha256:5c8325ced8bacd8418d62706f669e96d9c3578a9237526e34d546900cbc049b6",
+     "size": 28550028
+    }
+   },
+   "fullName": "helix-editor/helix",
+   "name": "helix",
+   "owner": "helix-editor",
+   "description": "A post-modern modal text editor.",
+   "stars": 47305,
+   "forks": 4024,
+   "language": "Rust",
+   "topics": [
+    "kakoune",
+    "rust",
+    "text-editor",
+    "vim"
+   ],
+   "pushedAt": "2026-11-30T06:30:31Z",
+   "avatar": "https://avatars.githubusercontent.com/u/66235900?v=4",
+   "url": "https://github.com/helix-editor/helix",
+   "homepage": "https://helix-editor.com"
+  },
+  {
+   "license": "GPL-3.0-or-later",
+   "version": "17.0.0",
+   "title": "CopyQ",
+   "summary": "搜索剪贴板历史，整理常用文字和图片",
+   "categories": [
+    "productivity"
+   ],
+   "manifest": "Extras/copyq.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/hluk/CopyQ/releases/download/v17.0.0/copyq-17.0.0.zip",
+     "name": "copyq-17.0.0.zip",
+     "file": true,
+     "digest": "sha256:1601e47339d4eda19b6f4890a00cbbe7fd00a7e5d5c3b613b9b2c8d3eeb04d19",
+     "size": 25129743
+    }
+   },
+   "fullName": "hluk/CopyQ",
+   "name": "CopyQ",
+   "owner": "hluk",
+   "description": "Clipboard manager with advanced features",
+   "stars": 12833,
+   "forks": 671,
+   "language": "C++",
+   "topics": [
+    "clipboard",
+    "clipboard-manager",
+    "copyq",
+    "cross-platform",
+    "scripting",
+    "tray"
+   ],
+   "pushedAt": "2026-12-18T01:51:33Z",
+   "avatar": "https://avatars.githubusercontent.com/u/38054?v=4",
+   "url": "https://github.com/hluk/CopyQ",
+   "homepage": ""
+  },
+  {
+   "license": "MIT",
+   "version": "6.0",
+   "title": "JabRef",
+   "summary": "整理论文引用和 BibTeX 文献库",
+   "categories": [
+    "reading"
+   ],
+   "manifest": "Extras/jabref.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/JabRef/jabref/releases/download/v6.0/JabRef-portable_windows.zip",
+     "name": "JabRef-portable_windows.zip",
+     "file": true,
+     "digest": "sha256:0f1b104759fdd6eca118fe9b5dd216fb7c8a74f481863431d27731dbbf269768",
+     "size": 252223380
+    }
+   },
+   "fullName": "JabRef/jabref",
+   "name": "jabref",
+   "owner": "JabRef",
+   "description": "Desktop app for managing BibTeX and BibLaTeX (.bib) libraries",
+   "stars": 4975,
+   "forks": 3749,
+   "language": "Java",
+   "topics": [
+    "academia",
+    "academic-publications",
+    "ai",
+    "biblatex",
+    "bibliography",
+    "bibtex",
+    "citation",
+    "citation-generator",
+    "citation-style-language",
+    "citation-styles",
+    "hacktoberfest",
+    "jabref",
+    "java",
+    "javafx",
+    "latex",
+    "libreoffice",
+    "ocr",
+    "reference-manager",
+    "research",
+    "research-tool"
+   ],
+   "pushedAt": "2026-12-18T04:12:59Z",
+   "avatar": "https://avatars.githubusercontent.com/u/3914421?v=4",
+   "url": "https://github.com/JabRef/jabref",
+   "homepage": "https://www.jabref.org"
+  },
+  {
+   "license": "MIT",
+   "version": "0.25.2",
+   "title": "Lazydocker",
+   "summary": "在终端查看容器、日志与资源占用",
+   "categories": [
+    "developer"
+   ],
+   "manifest": "Main/lazydocker.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/jesseduffield/lazydocker/releases/download/v0.25.2/lazydocker_0.25.2_Windows_x86_64.zip",
+     "name": "lazydocker_0.25.2_Windows_x86_64.zip",
+     "file": true,
+     "digest": "sha256:facae8869c1bf144468191c563002162273a2c2761f052659170530cae3fa8a9",
+     "size": 5057965
+    }
+   },
+   "fullName": "jesseduffield/lazydocker",
+   "name": "lazydocker",
+   "owner": "jesseduffield",
+   "description": "The lazier way to manage everything docker",
+   "stars": 53625,
+   "forks": 1803,
+   "language": "Go",
+   "topics": [],
+   "pushedAt": "2026-11-15T00:20:12Z",
+   "avatar": "https://avatars.githubusercontent.com/u/8456633?v=4",
+   "url": "https://github.com/jesseduffield/lazydocker",
+   "homepage": ""
+  },
+  {
+   "license": "MIT",
+   "version": "0.68.0",
+   "title": "Lazygit",
+   "summary": "在终端交互管理 Git 提交和分支",
+   "categories": [
+    "developer"
+   ],
+   "manifest": "Extras/lazygit.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/jesseduffield/lazygit/releases/download/v0.68.0/lazygit_0.68.0_Windows_x86_64.zip",
+     "name": "lazygit_0.68.0_Windows_x86_64.zip",
+     "file": true,
+     "digest": "sha256:b8268b59245b7c78267137000194ff23c9072c9d7797689b82f8c7f67e1687b8",
+     "size": 8167824
+    }
+   },
+   "fullName": "jesseduffield/lazygit",
+   "name": "lazygit",
+   "owner": "jesseduffield",
+   "description": "simple terminal UI for git commands",
+   "stars": 84513,
+   "forks": 3263,
+   "language": "Go",
+   "topics": [
+    "cli",
+    "git",
+    "terminal"
+   ],
+   "pushedAt": "2026-12-17T19:38:08Z",
+   "avatar": "https://avatars.githubusercontent.com/u/8456633?v=4",
+   "url": "https://github.com/jesseduffield/lazygit",
+   "homepage": ""
+  },
+  {
+   "license": "GPL-2.0-or-later",
+   "version": "3.15",
+   "title": "Pandoc",
+   "summary": "在 Markdown、Word、HTML 等文档格式间转换",
+   "categories": [
+    "productivity"
+   ],
+   "manifest": "Main/pandoc.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/jgm/pandoc/releases/download/3.15/pandoc-3.15-windows-x86_64.zip",
+     "name": "pandoc-3.15-windows-x86_64.zip",
+     "file": true,
+     "digest": "sha256:e2a4ef90759932b574f4e4afcf624b7f8b9b14cbba8744e86266a9096d351247",
+     "size": 46261717
+    }
+   },
+   "fullName": "jgm/pandoc",
+   "name": "pandoc",
+   "owner": "jgm",
+   "description": "Universal markup converter",
+   "stars": 47312,
+   "forks": 4093,
+   "language": "Haskell",
+   "topics": [
+    "commonmark",
+    "converter",
+    "document",
+    "haskell",
+    "markdown",
+    "markup",
+    "pandoc",
+    "presentation",
+    "publishing"
+   ],
+   "pushedAt": "2026-12-17T22:18:48Z",
+   "avatar": "https://avatars.githubusercontent.com/u/3044?v=4",
+   "url": "https://github.com/jgm/pandoc",
+   "homepage": "https://pandoc.org"
+  },
+  {
+   "license": "MIT",
+   "version": "1.8.2",
+   "title": "jq",
+   "summary": "在命令行查询、过滤和转换 JSON 数据",
+   "categories": [
+    "developer"
+   ],
+   "manifest": "Main/jq.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-windows-amd64.exe",
+     "name": "jq-windows-amd64.exe",
+     "file": true,
+     "digest": "sha256:a6fc67fedaf9128a3309a1e2ebb8b986aeccf70122ee46d2cb4849e423f0c627",
+     "size": 1035264
+    }
+   },
+   "fullName": "jqlang/jq",
+   "name": "jq",
+   "owner": "jqlang",
+   "description": "Command-line JSON processor",
+   "stars": 36614,
+   "forks": 2020,
+   "language": "C",
+   "topics": [
+    "jq"
+   ],
+   "pushedAt": "2026-12-17T23:26:33Z",
+   "avatar": "https://avatars.githubusercontent.com/u/104800540?v=4",
+   "url": "https://github.com/jqlang/jq",
+   "homepage": "https://jqlang.org"
+  },
+  {
+   "license": "MIT",
+   "version": "0.76.0",
+   "title": "fzf",
+   "summary": "用模糊搜索交互筛选终端列表",
+   "categories": [
+    "developer"
+   ],
+   "manifest": "Main/fzf.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/junegunn/fzf/releases/download/v0.76.0/fzf-0.76.0-windows_amd64.zip",
+     "name": "fzf-0.76.0-windows_amd64.zip",
+     "file": true,
+     "digest": "sha256:5d6a8aa923a912ca29e06e954387f7fae12db33e65d8b3600e370c2657763c42",
+     "size": 2620738
+    }
+   },
+   "fullName": "junegunn/fzf",
+   "name": "fzf",
+   "owner": "junegunn",
+   "description": ":cherry_blossom: A command-line fuzzy finder",
+   "stars": 84940,
+   "forks": 3178,
+   "language": "Go",
+   "topics": [
+    "bash",
+    "cli",
+    "fish",
+    "fzf",
+    "go",
+    "neovim",
+    "tmux",
+    "unix",
+    "vim",
+    "zsh"
+   ],
+   "pushedAt": "2026-12-17T12:46:40Z",
+   "avatar": "https://avatars.githubusercontent.com/u/700826?v=4",
+   "url": "https://github.com/junegunn/fzf",
+   "homepage": "https://junegunn.github.io/fzf/"
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "7.1",
+   "title": "qView",
+   "summary": "界面简洁的跨平台图片查看器",
+   "categories": [
+    "graphics"
+   ],
+   "manifest": "Extras/qview.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/jurplel/qView/releases/download/7.1/qView-7.1-win64.zip",
+     "name": "qView-7.1-win64.zip",
+     "file": true,
+     "digest": "sha256:dce9dc09be15c003d5bf4a73971b7e66790c66692db163813b9f266341bcaa25",
+     "size": 37959993
+    }
+   },
+   "fullName": "jurplel/qView",
+   "name": "qView",
+   "owner": "jurplel",
+   "description": "Practical and minimal image viewer",
+   "stars": 3810,
+   "forks": 236,
+   "language": "C++",
+   "topics": [
+    "cross-platform",
+    "image-viewer",
+    "lightweight",
+    "photo-viewer",
+    "qt",
+    "qt-widgets",
+    "qt5",
+    "simple"
+   ],
+   "pushedAt": "2026-11-04T06:47:32Z",
+   "avatar": "https://avatars.githubusercontent.com/u/10716694?v=4",
+   "url": "https://github.com/jurplel/qView",
+   "homepage": "https://interversehq.com/qview/"
+  },
+  {
+   "license": "MIT",
+   "version": "3.0.1",
+   "title": "Kando",
+   "summary": "用环形快捷菜单启动应用和执行操作",
+   "categories": [
+    "productivity"
+   ],
+   "manifest": "Extras/kando.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/kando-menu/kando/releases/download/v3.0.1/Kando-win32-x64-3.0.1.zip",
+     "name": "Kando-win32-x64-3.0.1.zip",
+     "file": true,
+     "digest": "sha256:395b46c1a06453df754041197e8fd03a8fe926d9fcfad85dcaf0b738571bea23",
+     "size": 188045333
+    }
+   },
+   "fullName": "kando-menu/kando",
+   "name": "kando",
+   "owner": "kando-menu",
+   "description": "🌸 Do things with utmost efficiency.",
+   "stars": 6804,
+   "forks": 265,
+   "language": "TypeScript",
+   "topics": [
+    "cross-platform",
+    "electron",
+    "gestures",
+    "linux",
+    "macos",
+    "marking-menu",
+    "pie-menu",
+    "ux-design",
+    "windows"
+   ],
+   "pushedAt": "2026-12-14T05:05:14Z",
+   "avatar": "https://avatars.githubusercontent.com/u/130886533?v=4",
+   "url": "https://github.com/kando-menu/kando",
+   "homepage": "https://kando.menu"
+  },
+  {
+   "license": "GPL-2.0-only",
+   "version": "2.8.0",
+   "title": "KeePassXC",
+   "summary": "用本地加密数据库保管密码与安全备注",
+   "categories": [
+    "privacy"
+   ],
+   "manifest": "Extras/keepassxc.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/keepassxreboot/keepassxc/releases/download/2.8.0/KeePassXC-2.8.0-x64.zip",
+     "name": "KeePassXC-2.8.0-x64.zip",
+     "file": true,
+     "digest": "sha256:48ff4f088e9ce70e241da1270e5081528dba77c38b17dae4aa6690ffc50fc828",
+     "size": 70348471
+    }
+   },
+   "fullName": "keepassxreboot/keepassxc",
+   "name": "keepassxc",
+   "owner": "keepassxreboot",
+   "description": "KeePassXC is a cross-platform community-driven port of the Windows application “KeePass Password Safe”.",
+   "stars": 30686,
+   "forks": 2154,
+   "language": "C++",
+   "topics": [
+    "cross-platform",
+    "hacktoberfest",
+    "keepass",
+    "keepassxc",
+    "linux",
+    "macos",
+    "password",
+    "password-manager",
+    "privacy",
+    "security",
+    "windows",
+    "yubikey"
+   ],
+   "pushedAt": "2026-12-15T23:25:27Z",
+   "avatar": "https://avatars.githubusercontent.com/u/22534815?v=4",
+   "url": "https://github.com/keepassxreboot/keepassxc",
+   "homepage": "https://keepassxc.org/"
+  },
+  {
+   "license": "Apache-2.0",
+   "version": "0.23.1",
+   "title": "KopiaUI",
+   "summary": "创建加密的增量备份并还原历史快照",
+   "categories": [
+    "privacy"
+   ],
+   "manifest": "Extras/kopiaui.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/kopia/kopia/releases/download/v0.23.1/KopiaUI-0.23.1-win.zip",
+     "name": "KopiaUI-0.23.1-win.zip",
+     "file": true,
+     "digest": "sha256:66e1075a036e1b2446269c2a0d4d852e791a6ca0753d348cb85889f07ee04602",
+     "size": 156437031
+    }
+   },
+   "fullName": "kopia/kopia",
+   "name": "kopia",
+   "owner": "kopia",
+   "description": "Cross-platform backup tool for Windows, macOS & Linux with fast, incremental backups, client-side end-to-end encryption, compression and data deduplication. CLI and GUI included.",
+   "stars": 15116,
+   "forks": 854,
+   "language": "Go",
+   "topics": [
+    "backup",
+    "cloud",
+    "deduplication",
+    "encryption",
+    "google-cloud-storage"
+   ],
+   "pushedAt": "2026-12-18T00:19:55Z",
+   "avatar": "https://avatars.githubusercontent.com/u/16365723?v=4",
+   "url": "https://github.com/kopia/kopia",
+   "homepage": "https://kopia.io"
+  },
+  {
+   "license": "GPL-2.0-only",
+   "version": "1.10.1",
+   "title": "ksnip",
+   "summary": "截取窗口、屏幕和指定区域并标注",
+   "categories": [
+    "productivity"
+   ],
+   "manifest": "Extras/ksnip.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/ksnip/ksnip/releases/download/v1.10.1/ksnip-1.10.1-windows.zip",
+     "name": "ksnip-1.10.1-windows.zip",
+     "file": true,
+     "digest": "sha256:baef1dfb98b0d50a49dc636672fd5f3e3c90d5908cc1c85028f04914738f0977",
+     "size": 15047411
+    }
+   },
+   "fullName": "ksnip/ksnip",
+   "name": "ksnip",
+   "owner": "ksnip",
+   "description": "ksnip the cross-platform screenshot and annotation tool",
+   "stars": 3413,
+   "forks": 265,
+   "language": "C++",
+   "topics": [
+    "annotation",
+    "blur-image",
+    "crop-image",
+    "cross-platform-screenshot",
+    "drawing",
+    "gnome-wayland",
+    "hacktoberfest",
+    "imgur-uploader",
+    "kde-wayland",
+    "ksnip",
+    "linux",
+    "macos",
+    "qt",
+    "screenshot",
+    "script-uploader",
+    "single-instance",
+    "stickers",
+    "wayland",
+    "windows",
+    "x11"
+   ],
+   "pushedAt": "2026-12-18T09:16:08Z",
+   "avatar": "https://avatars.githubusercontent.com/u/60014385?v=4",
+   "url": "https://github.com/ksnip/ksnip",
+   "homepage": ""
+  },
+  {
+   "license": "Apache-2.0",
+   "version": "0.4.6",
+   "title": "Lapce",
+   "summary": "使用 Rust 编写的代码编辑器",
+   "categories": [
+    "developer"
+   ],
+   "manifest": "Extras/lapce.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/lapce/lapce/releases/download/v0.4.6/Lapce-windows-portable.zip",
+     "name": "Lapce-windows-portable.zip",
+     "file": true,
+     "digest": "sha256:23f6b30f6263cae25e933eabdfada6e50c462364a6310f671c02abd2acf1cade",
+     "size": 19695035
+    }
+   },
+   "fullName": "lapce/lapce",
+   "name": "lapce",
+   "owner": "lapce",
+   "description": "Lightning-fast and Powerful Code Editor written in Rust",
+   "stars": 39236,
+   "forks": 1377,
+   "language": "Rust",
+   "topics": [
+    "code-editor",
+    "developer-tools",
+    "rust",
+    "text-editor",
+    "vim"
+   ],
+   "pushedAt": "2026-12-18T08:57:19Z",
+   "avatar": "https://avatars.githubusercontent.com/u/43668847?v=4",
+   "url": "https://github.com/lapce/lapce",
+   "homepage": "https://lap.dev/lapce/"
+  },
+  {
+   "license": "MPL-2.0",
+   "version": "0.9.6",
+   "title": "Libre Hardware Monitor",
+   "summary": "查看硬件温度、风扇转速与负载",
+   "categories": [
+    "system"
+   ],
+   "manifest": "Extras/librehardwaremonitor.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases/download/v0.9.6/LibreHardwareMonitor.zip",
+     "name": "LibreHardwareMonitor.zip",
+     "file": true,
+     "digest": "sha256:086d9f1b5a99e643edc2cfaaac16051685b551e4c5ac0b32a57c58c0e529c001",
+     "size": 6632626
+    }
+   },
+   "fullName": "LibreHardwareMonitor/LibreHardwareMonitor",
+   "name": "LibreHardwareMonitor",
+   "owner": "LibreHardwareMonitor",
+   "description": "Libre Hardware Monitor is free software that can monitor the temperature sensors, fan speeds, voltages, load and clock speeds of your computer.",
+   "stars": 9682,
+   "forks": 1086,
+   "language": "C#",
+   "topics": [
+    "free",
+    "hacktoberfest",
+    "hardware",
+    "hardware-monitoring",
+    "libre-hardware-monitor",
+    "monitor",
+    "monitoring",
+    "open-source",
+    "opensource",
+    "system",
+    "system-monitor",
+    "system-monitoring"
+   ],
+   "pushedAt": "2026-12-17T17:01:11Z",
+   "avatar": "https://avatars.githubusercontent.com/u/30905571?v=4",
+   "url": "https://github.com/LibreHardwareMonitor/LibreHardwareMonitor",
+   "homepage": ""
+  },
+  {
+   "license": "GPL-2.0-only",
+   "version": "1.3",
+   "title": "LibreSprite",
+   "summary": "编辑像素图和游戏动画素材",
+   "categories": [
+    "graphics"
+   ],
+   "manifest": "Extras/libresprite.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/LibreSprite/LibreSprite/releases/download/v1.3/libresprite-v1.3-windows-x86_64.zip",
+     "name": "libresprite-v1.3-windows-x86_64.zip",
+     "file": true,
+     "digest": "sha256:8408d2f962121948e9fbee053756b5e1e7e88d6d645120574d13fca66d475874",
+     "size": 43595037
+    }
+   },
+   "fullName": "LibreSprite/LibreSprite",
+   "name": "LibreSprite",
+   "owner": "LibreSprite",
+   "description": "Animated sprite editor & pixel art tool -- Fork of the last GPLv2 commit of Aseprite",
+   "stars": 9001,
+   "forks": 657,
+   "language": "C++",
+   "topics": [
+    "animation",
+    "cplusplus",
+    "cpp",
+    "drawing",
+    "graphics",
+    "pixel-art",
+    "pixel-editor",
+    "sprites"
+   ],
+   "pushedAt": "2026-12-12T17:03:47Z",
+   "avatar": "https://avatars.githubusercontent.com/u/21368660?v=4",
+   "url": "https://github.com/LibreSprite/LibreSprite",
+   "homepage": "https://libresprite.github.io/"
+  },
+  {
+   "license": "Apache-2.0",
+   "version": "1.19.1",
+   "title": "LocalSend",
+   "summary": "在同一局域网内互传文件、照片和文字",
+   "categories": [
+    "network"
+   ],
+   "manifest": "Extras/localsend.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/localsend/localsend/releases/download/v1.19.1/LocalSend-1.19.1-windows-x86-64.zip",
+     "name": "LocalSend-1.19.1-windows-x86-64.zip",
+     "file": true,
+     "digest": "sha256:d1053adabb90d8bf957506edb6579be72470fd9fded855b12fa5d06b59994250",
+     "size": 26125828
+    }
+   },
+   "fullName": "localsend/localsend",
+   "name": "localsend",
+   "owner": "localsend",
+   "description": "An open-source cross-platform alternative to AirDrop",
+   "stars": 104630,
+   "forks": 6104,
+   "language": "Dart",
+   "topics": [
+    "dart",
+    "file-sharing",
+    "flutter",
+    "flutter-apps"
+   ],
+   "pushedAt": "2026-12-14T16:11:33Z",
+   "avatar": "https://avatars.githubusercontent.com/u/120677616?v=4",
+   "url": "https://github.com/localsend/localsend",
+   "homepage": "https://localsend.org"
+  },
+  {
+   "license": "AGPL-3.0-only",
+   "version": "2.0.4",
+   "title": "Logseq",
+   "summary": "用大纲和双向链接组织知识",
+   "categories": [
+    "productivity"
+   ],
+   "manifest": "Extras/logseq.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/logseq/logseq/releases/download/2.0.4/Logseq-win-x64-2.0.4.zip",
+     "name": "Logseq-win-x64-2.0.4.zip",
+     "file": true,
+     "digest": "sha256:13fc81b1f1f298a9135d67c19ca30431b88e26b88ca8becadb1bceaafcbe39d2",
+     "size": 201414794
+    }
+   },
+   "fullName": "logseq/logseq",
+   "name": "logseq",
+   "owner": "logseq",
+   "description": "A privacy-first, open-source platform for knowledge management and collaboration. Download link:  http://github.com/logseq/logseq/releases. roadmap: https://logseq.io/p/NX4mc_ggEV",
+   "stars": 45931,
+   "forks": 2913,
+   "language": "Clojure",
+   "topics": [
+    "clojure",
+    "git",
+    "graph",
+    "knowledge-base",
+    "knowledge-graph",
+    "local-first",
+    "markdown",
+    "note-taking",
+    "ocaml",
+    "org-mode",
+    "pkm"
+   ],
+   "pushedAt": "2026-12-18T09:23:18Z",
+   "avatar": "https://avatars.githubusercontent.com/u/63385289?v=4",
+   "url": "https://github.com/logseq/logseq",
+   "homepage": "https://logseq.com"
+  },
+  {
+   "license": "AGPL-3.0",
+   "version": "1.126.2",
+   "title": "KoboldCpp",
+   "summary": "在本机加载和运行量化语言模型",
+   "categories": [
+    "ai"
+   ],
+   "manifest": "Extras/koboldcpp.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/LostRuins/koboldcpp/releases/download/v1.126.2/koboldcpp.exe",
+     "name": "koboldcpp.exe",
+     "file": true,
+     "digest": "sha256:2307290b5dd7d8a2c37975344627a10af892393c8dcf9a565ebe49b3e4406847",
+     "size": 660626255
+    }
+   },
+   "fullName": "LostRuins/koboldcpp",
+   "name": "koboldcpp",
+   "owner": "LostRuins",
+   "description": "KoboldCpp - Run GGUF AI models locally with a KoboldAI UI. One File. Zero Install.",
+   "stars": 12563,
+   "forks": 846,
+   "language": "C++",
+   "topics": [
+    "gemma",
+    "ggml",
+    "gguf",
+    "koboldai",
+    "koboldcpp",
+    "language-model",
+    "llama",
+    "llamacpp",
+    "llm",
+    "mistral"
+   ],
+   "pushedAt": "2026-12-18T09:19:12Z",
+   "avatar": "https://avatars.githubusercontent.com/u/39025047?v=4",
+   "url": "https://github.com/LostRuins/koboldcpp",
+   "homepage": "https://koboldcpp.net"
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "2.8.5",
+   "title": "Caesium",
+   "summary": "批量压缩图片并预览画质变化",
+   "categories": [
+    "graphics"
+   ],
+   "manifest": "Extras/caesium-image-compressor.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/Lymphatus/caesium-image-compressor/releases/download/v2.8.5/caesium-image-compressor-2.8.5-win-portable.zip",
+     "name": "caesium-image-compressor-2.8.5-win-portable.zip",
+     "file": true,
+     "digest": "sha256:44417dfe07725e84ad8b173185d56e66def50a653e6c05216c47f7b6f6493839",
+     "size": 30106368
+    }
+   },
+   "fullName": "Lymphatus/caesium-image-compressor",
+   "name": "caesium-image-compressor",
+   "owner": "Lymphatus",
+   "description": "Caesium is an image compression software that helps you store, send and share digital pictures, supporting JPG, PNG, WebP and TIFF formats.   You can quickly reduce the file size (and resolution, if you want) by preserving the overall quality of the image.",
+   "stars": 6571,
+   "forks": 377,
+   "language": "C++",
+   "topics": [
+    "caesium",
+    "compression",
+    "cross-platform",
+    "image-compression",
+    "libcaesium",
+    "linux",
+    "macos",
+    "windows"
+   ],
+   "pushedAt": "2026-10-05T12:58:20Z",
+   "avatar": "https://avatars.githubusercontent.com/u/12133996?v=4",
+   "url": "https://github.com/Lymphatus/caesium-image-compressor",
+   "homepage": "https://saerasoft.com/caesium"
+  },
+  {
+   "license": "GPL-2.0-only|BSD-2-Clause",
+   "version": "1.12.2",
+   "title": "Tiled",
+   "summary": "制作游戏瓦片地图与对象图层",
+   "categories": [
+    "games"
+   ],
+   "manifest": "Extras/tiled.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/mapeditor/tiled/releases/download/v1.12.2/Tiled-1.12.2_Windows-10+_x86_64.msi",
+     "name": "Tiled-1.12.2_Windows-10+_x86_64.msi",
+     "file": true,
+     "digest": "sha256:11a0e6c97cc105e07a57ea9995f2704617986722de4ab699d286dab0d2becc3f",
+     "size": 23425024
+    }
+   },
+   "fullName": "mapeditor/tiled",
+   "name": "tiled",
+   "owner": "mapeditor",
+   "description": "Flexible level editor",
+   "stars": 13172,
+   "forks": 2021,
+   "language": "C++",
+   "topics": [
+    "c-plus-plus",
+    "editor",
+    "game",
+    "game-development",
+    "hacktoberfest",
+    "java",
+    "level",
+    "level-editor",
+    "map-editor",
+    "qbs",
+    "qt",
+    "qt-framework",
+    "tile",
+    "tilesets"
+   ],
+   "pushedAt": "2026-12-17T17:02:35Z",
+   "avatar": "https://avatars.githubusercontent.com/u/1009172?v=4",
+   "url": "https://github.com/mapeditor/tiled",
+   "homepage": "https://www.mapeditor.org/"
+  },
+  {
+   "license": "GPL-2.0-only,...",
+   "version": "2.1.10",
+   "title": "Syncthing Tray",
+   "summary": "在系统托盘里管理设备间的文件同步",
+   "categories": [
+    "network"
+   ],
+   "manifest": "Extras/syncthingtray.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/Martchus/syncthingtray/releases/download/v2.1.10/syncthingtray-2.1.10-x86_64-w64-mingw32.exe.zip",
+     "name": "syncthingtray-2.1.10-x86_64-w64-mingw32.exe.zip",
+     "file": true,
+     "digest": "sha256:65b6474b321cd438cbd226abb2700d3b764017cfdae77d9dcec1afb66f898305",
+     "size": 44190102
+    }
+   },
+   "fullName": "Martchus/syncthingtray",
+   "name": "syncthingtray",
+   "owner": "Martchus",
+   "description": "Tray application and Dolphin/Plasma integration for Syncthing",
+   "stars": 3039,
+   "forks": 76,
+   "language": "C++",
+   "topics": [
+    "dolphin",
+    "hacktoberfest",
+    "plasma",
+    "plasmoid",
+    "qt-widgets",
+    "synchronization",
+    "syncthing",
+    "tray-application"
+   ],
+   "pushedAt": "2026-12-16T21:01:10Z",
+   "avatar": "https://avatars.githubusercontent.com/u/10248953?v=4",
+   "url": "https://github.com/Martchus/syncthingtray",
+   "homepage": "https://martchus.github.io/syncthingtray/"
+  },
+  {
+   "license": "GPL-2.0-only",
+   "version": "2.8.1",
+   "title": "Avidemux",
+   "summary": "快速裁切、过滤和转码视频",
+   "categories": [
+    "media"
+   ],
+   "manifest": "Extras/avidemux.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/mean00/avidemux2/releases/download/2.8.1/Avidemux_2.8.1.VC++.64bits.exe",
+     "name": "Avidemux_2.8.1.VC++.64bits.exe",
+     "file": true,
+     "digest": "sha256:dd962bc788d7d955b04e163e7e1a6620b573adc379bf2ea2a2c25585782b4dca",
+     "size": 39995334
+    }
+   },
+   "fullName": "mean00/avidemux2",
+   "name": "avidemux2",
+   "owner": "mean00",
+   "description": "Avidemux2, simple video editor",
+   "stars": 1012,
+   "forks": 164,
+   "language": "C",
+   "topics": [
+    "edit",
+    "h264",
+    "mp4",
+    "video"
+   ],
+   "pushedAt": "2026-12-18T07:16:00Z",
+   "avatar": "https://avatars.githubusercontent.com/u/8426909?v=4",
+   "url": "https://github.com/mean00/avidemux2",
+   "homepage": ""
+  },
+  {
+   "license": "BSD-3-Clause",
+   "version": "1.6.0",
+   "title": "Zstandard",
+   "summary": "高速压缩和解压文件",
+   "categories": [
+    "system"
+   ],
+   "manifest": "Main/zstd.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/meta/zstd/releases/download/v1.6.0/zstd-v1.6.0-win64.zip",
+     "name": "zstd-v1.6.0-win64.zip",
+     "file": true,
+     "digest": "sha256:d1b4337932739f4dca65c9e98517d1dc6724d6f378dfff2ebb0ead81b9e6d4f2",
+     "size": 1560495
+    }
+   },
+   "fullName": "meta/zstd",
+   "name": "zstd",
+   "owner": "meta",
+   "description": "Zstandard - Fast real-time compression algorithm",
+   "stars": 28519,
+   "forks": 2776,
+   "language": "C",
+   "topics": [],
+   "pushedAt": "2026-12-17T09:28:29Z",
+   "avatar": "https://avatars.githubusercontent.com/u/69631?v=4",
+   "url": "https://github.com/meta/zstd",
+   "homepage": "http://www.zstd.net"
+  },
+  {
+   "license": "MIT",
+   "version": "1.3.1.2",
+   "title": "Mica For Everyone",
+   "summary": "为传统 Windows 窗口设置背景效果",
+   "categories": [
+    "system"
+   ],
+   "manifest": "Extras/micaforeveryone.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/MicaForEveryone/MicaForEveryone/releases/download/v1.3.1.2/MicaForEveryone-x64-Release.zip",
+     "name": "MicaForEveryone-x64-Release.zip",
+     "file": true,
+     "digest": "sha256:71bb846f6845dd4d931f1770f3bff71172884e01930010ed25caedbd3d56799a",
+     "size": 21436945
+    }
+   },
+   "fullName": "MicaForEveryone/MicaForEveryone",
+   "name": "MicaForEveryone",
+   "owner": "MicaForEveryone",
+   "description": "Mica For Everyone is a tool to enable backdrop effects on the title bars of Win32 apps on Windows 11.",
+   "stars": 5303,
+   "forks": 162,
+   "language": "C#",
+   "topics": [
+    "acrylic",
+    "backdrop",
+    "mica",
+    "win32",
+    "windows",
+    "windows-11",
+    "xaml-islands"
+   ],
+   "pushedAt": "2026-12-17T07:19:00Z",
+   "avatar": "https://avatars.githubusercontent.com/u/103479527?v=4",
+   "url": "https://github.com/MicaForEveryone/MicaForEveryone",
+   "homepage": ""
+  },
+  {
+   "license": "MIT",
+   "version": "4.55.1",
+   "title": "yq",
+   "summary": "在命令行读写和转换 YAML 数据",
+   "categories": [
+    "developer"
+   ],
+   "manifest": "Main/yq.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/mikefarah/yq/releases/download/v4.55.1/yq_windows_amd64.exe",
+     "name": "yq_windows_amd64.exe",
+     "file": true,
+     "digest": "sha256:a9d709afb70d6ac5dc1a4e710560158c856b62041ca2759aa7fdb2b1f8929878",
+     "size": 16006656
+    }
+   },
+   "fullName": "mikefarah/yq",
+   "name": "yq",
+   "owner": "mikefarah",
+   "description": "yq is a portable command-line YAML, JSON, XML, CSV, TOML, HCL  and properties processor",
+   "stars": 16478,
+   "forks": 1146,
+   "language": "Go",
+   "topics": [
+    "bash",
+    "cli",
+    "csv",
+    "devops-tools",
+    "golang",
+    "hcl",
+    "json",
+    "portable",
+    "properties",
+    "splat",
+    "terraform",
+    "toml",
+    "xml",
+    "yaml",
+    "yaml-processor"
+   ],
+   "pushedAt": "2026-12-17T03:52:01Z",
+   "avatar": "https://avatars.githubusercontent.com/u/1151925?v=4",
+   "url": "https://github.com/mikefarah/yq",
+   "homepage": "https://mikefarah.gitbook.io/yq/"
+  },
+  {
+   "license": "GPL-3.0-or-later",
+   "version": "26.11.15",
+   "title": "Shotcut",
+   "summary": "用多轨时间线剪辑视频、调色和混音",
+   "categories": [
+    "media"
+   ],
+   "manifest": "Extras/shotcut.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/mltframework/shotcut/releases/download/v26.11.15/shotcut-win64-26.11.15.zip",
+     "name": "shotcut-win64-26.11.15.zip",
+     "file": true,
+     "digest": "sha256:d704c12a8ce6d1fbe1a13155578ee5cf36b749a26503500cce38d8e68f900b0d",
+     "size": 196097953
+    }
+   },
+   "fullName": "mltframework/shotcut",
+   "name": "shotcut",
+   "owner": "mltframework",
+   "description": "cross-platform (Qt), open-source (GPLv3) video editor",
+   "stars": 15973,
+   "forks": 1629,
+   "language": "C++",
+   "topics": [
+    "cross-platform",
+    "gplv3",
+    "mlt",
+    "shotcut",
+    "video-editor"
+   ],
+   "pushedAt": "2026-12-17T19:44:58Z",
+   "avatar": "https://avatars.githubusercontent.com/u/1558770?v=4",
+   "url": "https://github.com/mltframework/shotcut",
+   "homepage": "https://www.shotcut.org"
+  },
+  {
+   "license": "GPL-2.0-only",
+   "version": "1.9.5",
+   "title": "Money Manager Ex",
+   "summary": "记录收支、制定预算和查看资产变化",
+   "categories": [
+    "productivity"
+   ],
+   "manifest": "Extras/moneymanagerex.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/moneymanagerex/moneymanagerex/releases/download/v1.9.5/mmex-1.9.5-win64-portable.zip",
+     "name": "mmex-1.9.5-win64-portable.zip",
+     "file": true,
+     "digest": "sha256:835d086d5d0ee97ae7d474ed18ddcbfec92c5a558af0249f9d97b1086e182b40",
+     "size": 29749489
+    }
+   },
+   "fullName": "moneymanagerex/moneymanagerex",
+   "name": "moneymanagerex",
+   "owner": "moneymanagerex",
+   "description": "Money Manager Ex is an easy to use, money management application built with wxWidgets",
+   "stars": 2306,
+   "forks": 359,
+   "language": "C++",
+   "topics": [
+    "budget-manager",
+    "c-plus-plus",
+    "cash-flow",
+    "cmake",
+    "cpp",
+    "cryptocurrency",
+    "data-visualization",
+    "finance",
+    "gui",
+    "linux",
+    "macos",
+    "money",
+    "money-manager",
+    "personal-finance",
+    "qif",
+    "sqlite3",
+    "stock",
+    "windows",
+    "wxwidgets"
+   ],
+   "pushedAt": "2026-12-18T03:22:56Z",
+   "avatar": "https://avatars.githubusercontent.com/u/5001560?v=4",
+   "url": "https://github.com/moneymanagerex/moneymanagerex",
+   "homepage": "http://moneymanagerex.org"
+  },
+  {
+   "license": "GPL-2.0-or-later",
+   "version": "7.1.2.0",
+   "title": "mpv.net",
+   "summary": "带图形菜单的 Windows 视频播放器",
+   "categories": [
+    "media"
+   ],
+   "manifest": "Extras/mpv.net.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/mpvnet-player/mpv.net/releases/download/v7.1.2.0/mpv.net-v7.1.2.0-portable-x64.zip",
+     "name": "mpv.net-v7.1.2.0-portable-x64.zip",
+     "file": true,
+     "digest": "sha256:33cba35bc6a8ebbb441a68cb9f3d26c366a2457f6a969ce50b95b0e7dd163431",
+     "size": 114173733
+    }
+   },
+   "fullName": "mpvnet-player/mpv.net",
+   "name": "mpv.net",
+   "owner": "mpvnet-player",
+   "description": "🎞 mpv.net is a media player for Windows with a modern GUI.",
+   "stars": 5646,
+   "forks": 229,
+   "language": "C#",
+   "topics": [
+    "audio-player",
+    "command-line",
+    "dotnet",
+    "ffmpeg",
+    "gui",
+    "javascript",
+    "libmpv",
+    "lua",
+    "media-player",
+    "mediainfo",
+    "mpv",
+    "music-player",
+    "terminal",
+    "video",
+    "video-player",
+    "windows",
+    "winforms",
+    "wpf",
+    "yt-dlp"
+   ],
+   "pushedAt": "2026-02-09T13:12:05Z",
+   "avatar": "https://avatars.githubusercontent.com/u/100841561?v=4",
+   "url": "https://github.com/mpvnet-player/mpv.net",
+   "homepage": ""
+  },
+  {
+   "license": "MIT",
+   "version": "0.31.0",
+   "title": "Ludusavi",
+   "summary": "查找、备份和还原游戏存档",
+   "categories": [
+    "games"
+   ],
+   "manifest": "Extras/ludusavi.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/mtkennerly/ludusavi/releases/download/v0.31.0/ludusavi-v0.31.0-win64.zip",
+     "name": "ludusavi-v0.31.0-win64.zip",
+     "file": true,
+     "digest": "sha256:f47a8ad8c708f01d2eb124704973beffab205e292f5287a10fc4a101f8d68706",
+     "size": 13802820
+    }
+   },
+   "fullName": "mtkennerly/ludusavi",
+   "name": "ludusavi",
+   "owner": "mtkennerly",
+   "description": "Backup tool for PC game saves",
+   "stars": 6740,
+   "forks": 164,
+   "language": "Rust",
+   "topics": [
+    "backup",
+    "cli",
+    "cross-platform",
+    "games",
+    "gui",
+    "saves",
+    "steam",
+    "steam-deck",
+    "steam-proton",
+    "steamdeck",
+    "videogames"
+   ],
+   "pushedAt": "2026-12-14T12:37:58Z",
+   "avatar": "https://avatars.githubusercontent.com/u/4934192?v=4",
+   "url": "https://github.com/mtkennerly/ludusavi",
+   "homepage": ""
+  },
+  {
+   "license": "MIT",
+   "version": "0.9.1",
+   "title": "duf",
+   "summary": "在终端查看磁盘容量与挂载信息",
+   "categories": [
+    "system"
+   ],
+   "manifest": "Main/duf.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/muesli/duf/releases/download/v0.9.1/duf_0.9.1_Windows_x86_64.zip",
+     "name": "duf_0.9.1_Windows_x86_64.zip",
+     "file": true,
+     "digest": "sha256:503934be81f847d9ddb1b739834217480633435ad16515dd199e372c0b2e1afc",
+     "size": 1362804
+    }
+   },
+   "fullName": "muesli/duf",
+   "name": "duf",
+   "owner": "muesli",
+   "description": "Disk Usage/Free Utility - a better 'df' alternative",
+   "stars": 15429,
+   "forks": 487,
+   "language": "Go",
+   "topics": [
+    "cli",
+    "df",
+    "disk-space",
+    "disk-usage",
+    "filesystem",
+    "freebsd",
+    "hacktoberfest",
+    "linux",
+    "macos",
+    "openbsd",
+    "terminal",
+    "tui",
+    "user-friendly",
+    "windows"
+   ],
+   "pushedAt": "2026-11-15T09:26:20Z",
+   "avatar": "https://avatars.githubusercontent.com/u/146378?v=4",
+   "url": "https://github.com/muesli/duf",
+   "homepage": ""
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "2.1.2",
+   "title": "Keyviz",
+   "summary": "在屏幕上显示按键，方便录制演示",
+   "categories": [
+    "system"
+   ],
+   "manifest": "Extras/keyviz.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/mulaRahul/keyviz/releases/download/v2.1.2/keyviz_2.1.2_windows.msi",
+     "name": "keyviz_2.1.2_windows.msi",
+     "file": true,
+     "digest": "sha256:b7f811e7b354d5be6830eba2130d95207ff2638fa4848b7606afd308a6144973",
+     "size": 4526080
+    }
+   },
+   "fullName": "mulaRahul/keyviz",
+   "name": "keyviz",
+   "owner": "mulaRahul",
+   "description": "Keyviz is a free and open-source tool to visualize your keystrokes ⌨️ and 🖱️ mouse actions in real-time.",
+   "stars": 9859,
+   "forks": 390,
+   "language": "TypeScript",
+   "topics": [
+    "keypress",
+    "keystroke",
+    "tauri-rust"
+   ],
+   "pushedAt": "2026-12-04T11:27:30Z",
+   "avatar": "https://avatars.githubusercontent.com/u/96373135?v=4",
+   "url": "https://github.com/mulaRahul/keyviz",
+   "homepage": "https://keyviz.org"
+  },
+  {
+   "license": "BSD-3-Clause",
+   "version": "1.5.939",
+   "title": "Mumble",
+   "summary": "低延迟多人语音聊天",
+   "categories": [
+    "communication"
+   ],
+   "manifest": "Extras/mumble.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/mumble-voip/mumble/releases/download/v1.5.939/mumble_client-1.5.939.x64.exe",
+     "name": "mumble_client-1.5.939.x64.exe",
+     "file": true,
+     "digest": "sha256:a0647c20db59eedaa0e3696246c12d5daf9a2e1f1b15e145341621a9724108fe",
+     "size": 49424160
+    }
+   },
+   "fullName": "mumble-voip/mumble",
+   "name": "mumble",
+   "owner": "mumble-voip",
+   "description": "Mumble is an open-source, low-latency, high quality voice chat software.",
+   "stars": 8478,
+   "forks": 1443,
+   "language": "C++",
+   "topics": [
+    "audio",
+    "client",
+    "cmake",
+    "cross-platform",
+    "gaming",
+    "hacktoberfest",
+    "linux",
+    "macos",
+    "open-source",
+    "quality-voice-chat",
+    "server",
+    "voicechat",
+    "voip",
+    "windows"
+   ],
+   "pushedAt": "2026-12-16T17:53:02Z",
+   "avatar": "https://avatars.githubusercontent.com/u/639008?v=4",
+   "url": "https://github.com/mumble-voip/mumble",
+   "homepage": "https://www.mumble.info"
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "4.7.8.261202124",
+   "title": "MuseScore Studio",
+   "summary": "编写乐谱、试听编曲与导出分谱",
+   "categories": [
+    "media"
+   ],
+   "manifest": "Extras/musescore.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/musescore/MuseScore/releases/download/v4.7.8/MuseScore-Studio-4.7.8.261202124-x86_64.msi",
+     "name": "MuseScore-Studio-4.7.8.261202124-x86_64.msi",
+     "file": true,
+     "digest": "sha256:1c0e0b3d25c5ca67aaffef0e6930a04c52e1e2c75c94170902bcff8b33c12dad",
+     "size": 134897664
+    }
+   },
+   "fullName": "musescore/MuseScore",
+   "name": "MuseScore",
+   "owner": "musescore",
+   "description": "MuseScore is an open source and free music notation software. For support, contribution, bug reports, visit MuseScore.org. Fork and make pull requests!",
+   "stars": 15618,
+   "forks": 3500,
+   "language": "C++",
+   "topics": [
+    "musescore",
+    "music-notation",
+    "musicxml",
+    "sheet-music",
+    "sheetmusic"
+   ],
+   "pushedAt": "2026-12-18T09:26:36Z",
+   "avatar": "https://avatars.githubusercontent.com/u/380563?v=4",
+   "url": "https://github.com/musescore/MuseScore",
+   "homepage": "https://musescore.org"
+  },
+  {
+   "license": "MIT",
+   "version": "0.17.7",
+   "title": "Neovide",
+   "summary": "为 Neovim 提供原生图形界面",
+   "categories": [
+    "developer"
+   ],
+   "manifest": "Extras/neovide.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/neovide/neovide/releases/download/0.17.7/neovide-windows-x86_64.zip",
+     "name": "neovide-windows-x86_64.zip",
+     "file": true,
+     "digest": "sha256:8197e69de0f667faad6fc56b18458bed2175e9217a8e88bd6551b170102fc615",
+     "size": 10066234
+    }
+   },
+   "fullName": "neovide/neovide",
+   "name": "neovide",
+   "owner": "neovide",
+   "description": "No Nonsense Neovim Client in Rust",
+   "stars": 15354,
+   "forks": 655,
+   "language": "Rust",
+   "topics": [
+    "gpu",
+    "neovim",
+    "neovim-guis",
+    "rust",
+    "skia"
+   ],
+   "pushedAt": "2026-12-12T05:18:06Z",
+   "avatar": "https://avatars.githubusercontent.com/u/88021264?v=4",
+   "url": "https://github.com/neovide/neovide",
+   "homepage": "https://neovide.dev"
+  },
+  {
+   "license": "Apache-2.0,Vim",
+   "version": "0.13.0",
+   "title": "Neovim",
+   "summary": "支持插件与脚本定制的终端编辑器",
+   "categories": [
+    "developer"
+   ],
+   "manifest": "Main/neovim.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/neovim/neovim/releases/download/v0.13.0/nvim-win64.zip",
+     "name": "nvim-win64.zip",
+     "file": true,
+     "digest": "sha256:9d740f043722c2c400d36d8ca3fd2e56b8b4438c2dc52e4070111a91194537b8",
+     "size": 13140088
+    }
+   },
+   "fullName": "neovim/neovim",
+   "name": "neovim",
+   "owner": "neovim",
+   "description": "Vim-fork focused on extensibility and usability",
+   "stars": 104417,
+   "forks": 7376,
+   "language": "Vim Script",
+   "topics": [
+    "api",
+    "c",
+    "lua",
+    "neovim",
+    "nvim",
+    "text-editor",
+    "vim"
+   ],
+   "pushedAt": "2026-12-18T09:26:53Z",
+   "avatar": "https://avatars.githubusercontent.com/u/6471485?v=4",
+   "url": "https://github.com/neovim/neovim",
+   "homepage": "https://neovim.io"
+  },
+  {
+   "license": "GPL-2.0-or-later",
+   "version": "35.0.6",
+   "title": "Nextcloud Desktop",
+   "summary": "在电脑和自己的云盘之间同步文件",
+   "categories": [
+    "network"
+   ],
+   "manifest": "Extras/nextcloud.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/nextcloud-releases/desktop/releases/download/v35.0.6/Nextcloud-35.0.6-x64.msi",
+     "name": "Nextcloud-35.0.6-x64.msi",
+     "file": true,
+     "digest": "sha256:5337d13d038b0c2002cd6a5e91e89248d0c4fa516dd2e1b1a25ea9e971b033a8",
+     "size": 63070208
+    }
+   },
+   "fullName": "nextcloud-releases/desktop",
+   "name": "desktop",
+   "owner": "nextcloud-releases",
+   "description": "💻 Desktop sync client for Nextcloud",
+   "stars": 88,
+   "forks": 6,
+   "language": null,
+   "topics": [],
+   "pushedAt": "2026-12-17T15:39:26Z",
+   "avatar": "https://avatars.githubusercontent.com/u/74006188?v=4",
+   "url": "https://github.com/nextcloud-releases/desktop",
+   "homepage": "https://nextcloud.com/install/#install-clients"
+  },
+  {
+   "license": "GPL-3.0-or-later",
+   "version": "0.12.1",
+   "title": "Nheko",
+   "summary": "连接 Matrix 网络的桌面聊天客户端",
+   "categories": [
+    "communication"
+   ],
+   "manifest": "Extras/nheko.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/Nheko-Reborn/nheko/releases/download/v0.12.1/nheko-v0.12.1-windows-no-installer.zip",
+     "name": "nheko-v0.12.1-windows-no-installer.zip",
+     "file": true,
+     "digest": "sha256:121e265b4843baec365a8c57061b8a170451b4b12a06d5d6f827eceecc621969",
+     "size": 72340945
+    }
+   },
+   "fullName": "Nheko-Reborn/nheko",
+   "name": "nheko",
+   "owner": "Nheko-Reborn",
+   "description": "Desktop client for Matrix using Qt and C++20.",
+   "stars": 2538,
+   "forks": 252,
+   "language": "C++",
+   "topics": [
+    "desktop",
+    "hacktoberfest",
+    "linux",
+    "macos",
+    "matrix",
+    "windows"
+   ],
+   "pushedAt": "2026-09-11T07:41:21Z",
+   "avatar": "https://avatars.githubusercontent.com/u/46657606?v=4",
+   "url": "https://github.com/Nheko-Reborn/nheko",
+   "homepage": "https://nheko-reborn.github.io/"
+  },
+  {
+   "license": "MS-PL",
+   "version": "2.43.2",
+   "title": "ScreenToGif",
+   "summary": "录制屏幕、摄像头并逐帧编辑 GIF",
+   "categories": [
+    "system"
+   ],
+   "manifest": "Extras/screentogif.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/NickeManarin/ScreenToGif/releases/download/2.43.2/ScreenToGif.2.43.2.Portable.x64.zip",
+     "name": "ScreenToGif.2.43.2.Portable.x64.zip",
+     "file": true,
+     "digest": "sha256:42a0b53d67ecae22698b4881ffb2c9c7a9049663f5fbdd2edb779e1971000664",
+     "size": 73035883
+    }
+   },
+   "fullName": "NickeManarin/ScreenToGif",
+   "name": "ScreenToGif",
+   "owner": "NickeManarin",
+   "description": "🎬 ScreenToGif allows you to record a selected area of your screen, edit and save it as a gif or video.",
+   "stars": 28095,
+   "forks": 2399,
+   "language": "C#",
+   "topics": [
+    "editor",
+    "gif",
+    "recorder",
+    "sketchboard",
+    "video",
+    "webcam",
+    "wpf"
+   ],
+   "pushedAt": "2026-12-12T23:23:46Z",
+   "avatar": "https://avatars.githubusercontent.com/u/14798947?v=4",
+   "url": "https://github.com/NickeManarin/ScreenToGif",
+   "homepage": "http://www.screentogif.com"
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "3.22.5",
+   "title": "nomacs",
+   "summary": "对照查看图片和读取照片元数据",
+   "categories": [
+    "graphics"
+   ],
+   "manifest": "Extras/nomacs.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/nomacs/nomacs/releases/download/3.22.5/nomacs-portable-win.zip",
+     "name": "nomacs-portable-win.zip",
+     "file": true,
+     "digest": "sha256:608e7222d838286227746d121e5a8b7b19711cf67959fb13dfe65c4a5bde64e9",
+     "size": 48788590
+    }
+   },
+   "fullName": "nomacs/nomacs",
+   "name": "nomacs",
+   "owner": "nomacs",
+   "description": "nomacs is a free image viewer for windows, linux, and mac systems.",
+   "stars": 3429,
+   "forks": 220,
+   "language": "C++",
+   "topics": [
+    "avif",
+    "image-viewer",
+    "jpeg-xl",
+    "jpegxl",
+    "nomacs",
+    "opencv",
+    "photo-editor",
+    "picture-viewer"
+   ],
+   "pushedAt": "2026-12-13T14:29:32Z",
+   "avatar": "https://avatars.githubusercontent.com/u/4539189?v=4",
+   "url": "https://github.com/nomacs/nomacs",
+   "homepage": "https://nomacs.org/"
+  },
+  {
+   "license": "GPL-3.0-or-later",
+   "version": "8.9.9.1",
+   "title": "Notepad++",
+   "summary": "多标签文本编辑与代码高亮",
+   "categories": [
+    "developer"
+   ],
+   "manifest": "Extras/notepadplusplus.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.portable.x64.zip",
+     "name": "npp.8.9.9.1.portable.x64.zip",
+     "file": true,
+     "digest": "sha256:cbcefa34677e10fe6dd19802f7d6b3b9860cd6de62afeaae7680e09c51b47779",
+     "size": 8369720
+    }
+   },
+   "fullName": "notepad-plus-plus/notepad-plus-plus",
+   "name": "notepad-plus-plus",
+   "owner": "notepad-plus-plus",
+   "description": "Notepad++ official repository",
+   "stars": 30184,
+   "forks": 5482,
+   "language": "C++",
+   "topics": [
+    "editor",
+    "notepad",
+    "notepad-official",
+    "windows"
+   ],
+   "pushedAt": "2026-12-16T17:27:09Z",
+   "avatar": "https://avatars.githubusercontent.com/u/12589084?v=4",
+   "url": "https://github.com/notepad-plus-plus/notepad-plus-plus",
+   "homepage": "https://notepad-plus-plus.org/"
+  },
+  {
+   "license": "GPL-2.0-only",
+   "version": "33.0.3",
+   "title": "OBS Studio",
+   "summary": "录制屏幕、组合多路画面和直播推流",
+   "categories": [
+    "media"
+   ],
+   "manifest": "Extras/obs-studio.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/obsproject/obs-studio/releases/download/33.0.3/OBS-Studio-33.0.3-Windows-x64.zip",
+     "name": "OBS-Studio-33.0.3-Windows-x64.zip",
+     "file": true,
+     "digest": "sha256:18a68c325adbda6f6082d5281021a8d1e35a6432842800618e8690b71925c107",
+     "size": 235774237
+    }
+   },
+   "fullName": "obsproject/obs-studio",
+   "name": "obs-studio",
+   "owner": "obsproject",
+   "description": "OBS Studio - Free and open source software for live streaming and screen recording",
+   "stars": 81143,
+   "forks": 11613,
+   "language": "C",
+   "topics": [
+    "c",
+    "c-plus-plus",
+    "directshow",
+    "facebook-live",
+    "ffmpeg",
+    "game-capture",
+    "live-streaming",
+    "screen-capture",
+    "twitch-tv",
+    "video-recording",
+    "youtube-live"
+   ],
+   "pushedAt": "2026-12-18T00:40:25Z",
+   "avatar": "https://avatars.githubusercontent.com/u/7725691?v=4",
+   "url": "https://github.com/obsproject/obs-studio",
+   "homepage": "https://obsproject.com"
+  },
+  {
+   "license": "MIT",
+   "version": "1.4.5",
+   "title": "SmartTaskbar",
+   "summary": "窗口最大化时自动隐藏任务栏",
+   "categories": [
+    "system"
+   ],
+   "manifest": "Extras/smarttaskbar.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/Oliviaophia/SmartTaskbar/releases/download/v1.4.5/SmartTaskbar_Setup.exe",
+     "name": "SmartTaskbar_Setup.exe",
+     "file": true,
+     "digest": "sha256:a7b08377906a3d41bfd54141f8bba8bd5c81cc07e157d7cdb63b23f71fde9a98",
+     "size": 3105331
+    }
+   },
+   "fullName": "Oliviaophia/SmartTaskbar",
+   "name": "SmartTaskbar",
+   "owner": "Oliviaophia",
+   "description": "A lightweight utility which can automatically switch the display state of the Windows Taskbar.",
+   "stars": 1454,
+   "forks": 84,
+   "language": "C#",
+   "topics": [
+    "auto-hide",
+    "taskbar",
+    "taskbar-application",
+    "taskbar-switcher",
+    "windows",
+    "windows-taskbar"
+   ],
+   "pushedAt": "2022-04-18T12:14:40Z",
+   "avatar": "https://avatars.githubusercontent.com/u/17264245?v=4",
+   "url": "https://github.com/Oliviaophia/SmartTaskbar",
+   "homepage": ""
+  },
+  {
+   "license": "MIT",
+   "version": "0.40.24",
+   "title": "Ollama",
+   "summary": "在本机下载、管理和运行语言模型",
+   "categories": [
+    "ai"
+   ],
+   "manifest": "Main/ollama.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/ollama/ollama/releases/download/v0.40.24/ollama-windows-amd64.zip",
+     "name": "ollama-windows-amd64.zip",
+     "file": true,
+     "digest": "sha256:facd06d85ff7375a14e8f32a0b32295357a8325500090b7768ab3d3b05dbda7d",
+     "size": 1784363396
+    }
+   },
+   "fullName": "ollama/ollama",
+   "name": "ollama",
+   "owner": "ollama",
+   "description": "Get up and running with Inkling, Kimi, GLM, MiniMax, DeepSeek, gpt-oss, Qwen, Gemma and other models.",
+   "stars": 190575,
+   "forks": 19684,
+   "language": "Go",
+   "topics": [
+    "deepseek",
+    "gemma",
+    "glm",
+    "go",
+    "golang",
+    "gpt-oss",
+    "llama",
+    "llm",
+    "llms",
+    "minimax",
+    "mistral",
+    "muse",
+    "ollama",
+    "qwen"
+   ],
+   "pushedAt": "2026-12-18T09:21:39Z",
+   "avatar": "https://avatars.githubusercontent.com/u/151674099?v=4",
+   "url": "https://github.com/ollama/ollama",
+   "homepage": "https://ollama.com"
+  },
+  {
+   "license": "AGPL-3.0-only",
+   "version": "10.0.0",
+   "title": "ONLYOFFICE",
+   "summary": "离线编辑文档、表格和演示文稿",
+   "categories": [
+    "productivity"
+   ],
+   "manifest": "Extras/onlyoffice-desktopeditors.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/ONLYOFFICE/DesktopEditors/releases/download/v10.0.0/DesktopEditors_x64.exe",
+     "name": "DesktopEditors_x64.exe",
+     "file": true,
+     "digest": "sha256:e9f6df29bb09770cfc14c9ebb9bce881ff7ad9705d76b3faf038831fe248e46b",
+     "size": 299860896
+    }
+   },
+   "fullName": "ONLYOFFICE/DesktopEditors",
+   "name": "DesktopEditors",
+   "owner": "ONLYOFFICE",
+   "description": "Open-source office suite pack that comprises all the tools you need to work with documents, spreadsheets, presentations, PDFs, and PDF forms on Windows, Linux, and macOS",
+   "stars": 5958,
+   "forks": 600,
+   "language": null,
+   "topics": [
+    "collaboration",
+    "desktop",
+    "docx",
+    "excel",
+    "form-builder",
+    "office",
+    "onlyoffice",
+    "pdf",
+    "pdf-form",
+    "pptx",
+    "presentation",
+    "spreadsheet",
+    "word",
+    "xlsx"
+   ],
+   "pushedAt": "2026-11-13T11:50:06Z",
+   "avatar": "https://avatars.githubusercontent.com/u/1426033?v=4",
+   "url": "https://github.com/ONLYOFFICE/DesktopEditors",
+   "homepage": "https://www.onlyoffice.com"
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "1.7.7",
+   "title": "OpenBoard",
+   "summary": "用于课堂讲解和演示的电子白板",
+   "categories": [
+    "productivity"
+   ],
+   "manifest": "Extras/openboard.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/OpenBoard-org/OpenBoard/releases/download/v1.7.7/OpenBoard_Installer_1.7.7.exe",
+     "name": "OpenBoard_Installer_1.7.7.exe",
+     "file": true,
+     "digest": "sha256:0b3e703f5d2971ca2ce68bf7203428d74426d4eb7c1447c728f590b4efaafac9",
+     "size": 206493686
+    }
+   },
+   "fullName": "OpenBoard-org/OpenBoard",
+   "name": "OpenBoard",
+   "owner": "OpenBoard-org",
+   "description": "OpenBoard is a cross-platform interactive whiteboard application intended for use in a classroom setting.",
+   "stars": 3130,
+   "forks": 549,
+   "language": "C++",
+   "topics": [],
+   "pushedAt": "2026-12-09T10:09:03Z",
+   "avatar": "https://avatars.githubusercontent.com/u/19806012?v=4",
+   "url": "https://github.com/OpenBoard-org/OpenBoard",
+   "homepage": "https://openboard.ch/"
+  },
+  {
+   "license": "GPL-3.0-or-later",
+   "version": "4.3.0",
+   "title": "OpenShot",
+   "summary": "剪辑视频、叠加标题并制作转场",
+   "categories": [
+    "media"
+   ],
+   "manifest": "Extras/openshot.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/OpenShot/openshot-qt/releases/download/v4.3.0/OpenShot-v4.3.0-x86_64.exe",
+     "name": "OpenShot-v4.3.0-x86_64.exe",
+     "file": true,
+     "digest": "sha256:a2a8dd5e48bef4d17d248730d2c3d2280131d3a93f603bebe4b67c7ca79a7aaf",
+     "size": 249810272
+    }
+   },
+   "fullName": "OpenShot/openshot-qt",
+   "name": "openshot-qt",
+   "owner": "OpenShot",
+   "description": "OpenShot Video Editor is an award-winning free and open-source video editor for Linux, Mac, and Windows, and is dedicated to delivering high quality video editing and animation solutions to the world.",
+   "stars": 6952,
+   "forks": 880,
+   "language": "Python",
+   "topics": [
+    "c-plus-plus",
+    "ffmpeg",
+    "gplv3",
+    "openshot",
+    "python",
+    "qt5",
+    "video",
+    "video-editing",
+    "video-production"
+   ],
+   "pushedAt": "2026-12-12T18:51:17Z",
+   "avatar": "https://avatars.githubusercontent.com/u/5551888?v=4",
+   "url": "https://github.com/OpenShot/openshot-qt",
+   "homepage": "http://www.openshot.org"
+  },
+  {
+   "license": "BSD-3-Clause",
+   "version": "1.8.0",
+   "title": "OpenToonz",
+   "summary": "制作二维动画与合成镜头",
+   "categories": [
+    "graphics"
+   ],
+   "manifest": "Extras/opentoonz.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/opentoonz/opentoonz/releases/download/v1.8.0/OpenToonzSetup.exe",
+     "name": "OpenToonzSetup.exe",
+     "file": true,
+     "digest": "sha256:bd678a03d2725522346bf5a055a7bc44ded6537957efb0026bfd875d3ac061d0",
+     "size": 59788942
+    }
+   },
+   "fullName": "opentoonz/opentoonz",
+   "name": "opentoonz",
+   "owner": "opentoonz",
+   "description": "OpenToonz - An open-source full-featured 2D animation creation software",
+   "stars": 8519,
+   "forks": 1006,
+   "language": "C++",
+   "topics": [],
+   "pushedAt": "2026-12-14T15:10:38Z",
+   "avatar": "https://avatars.githubusercontent.com/u/15189838?v=4",
+   "url": "https://github.com/opentoonz/opentoonz",
+   "homepage": "https://opentoonz.github.io/"
+  },
+  {
+   "license": "MIT",
+   "version": "1.2.4",
+   "title": "Pixelorama",
+   "summary": "绘制像素画并制作精灵动画",
+   "categories": [
+    "graphics"
+   ],
+   "manifest": "Extras/pixelorama.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/Orama-Interactive/Pixelorama/releases/download/v1.2.4/Pixelorama-Windows-64bit.zip",
+     "name": "Pixelorama-Windows-64bit.zip",
+     "file": true,
+     "digest": "sha256:8ce63c264338b88fd36527f8edb3b7f6bba614d92451efc406ef7ce45b41da85",
+     "size": 41983957
+    }
+   },
+   "fullName": "Orama-Interactive/Pixelorama",
+   "name": "Pixelorama",
+   "owner": "Orama-Interactive",
+   "description": "Unleash your creativity with Pixelorama, a powerful and accessible open-source pixel art multitool. Whether you want to create sprites, tiles, animations, or just express yourself in the language of pixel art, this software will realize your pixel-perfect dreams with a vast toolbox of features. Available on Windows, Linux, macOS and the Web!",
+   "stars": 11465,
+   "forks": 639,
+   "language": "GDScript",
+   "topics": [
+    "animation",
+    "art",
+    "draw",
+    "game-development",
+    "gamedev",
+    "gdscript",
+    "godot",
+    "godot-engine",
+    "godotengine",
+    "graphics",
+    "paint",
+    "pixel",
+    "pixel-art",
+    "pixel-art-maker",
+    "pixel-editor",
+    "pixelart",
+    "pixelorama",
+    "sprite-animation",
+    "sprites",
+    "spritesheet"
+   ],
+   "pushedAt": "2026-12-17T12:14:13Z",
+   "avatar": "https://avatars.githubusercontent.com/u/58638157?v=4",
+   "url": "https://github.com/Orama-Interactive/Pixelorama",
+   "homepage": "https://www.pixelorama.org/"
+  },
+  {
+   "license": "AGPL-3.0-or-later",
+   "version": "2.5.4",
+   "title": "OrcaSlicer",
+   "summary": "为 3D 打印调校参数和模型切片",
+   "categories": [
+    "graphics"
+   ],
+   "manifest": "Extras/orcaslicer.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/OrcaSlicer/OrcaSlicer/releases/download/v2.5.4/OrcaSlicer_Windows_V2.5.4_x64_portable.zip",
+     "name": "OrcaSlicer_Windows_V2.5.4_x64_portable.zip",
+     "file": true,
+     "digest": "sha256:8378dc73f1915dd7bb7dae8fcb6c660e6e8aa875e47cdc4ba5340d344bebcf2d",
+     "size": 202134508
+    }
+   },
+   "fullName": "OrcaSlicer/OrcaSlicer",
+   "name": "OrcaSlicer",
+   "owner": "OrcaSlicer",
+   "description": "G-code generator for 3D printers (Bambu, Prusa, Voron, VzBot, RatRig, Creality, etc.)",
+   "stars": 16949,
+   "forks": 3721,
+   "language": "C++",
+   "topics": [
+    "3d-printer",
+    "3d-printing",
+    "makers",
+    "orca",
+    "orcaslicer",
+    "slicer"
+   ],
+   "pushedAt": "2026-12-18T09:03:24Z",
+   "avatar": "https://avatars.githubusercontent.com/u/134699248?v=4",
+   "url": "https://github.com/OrcaSlicer/OrcaSlicer",
+   "homepage": "https://www.orcaslicer.com"
+  },
+  {
+   "license": "GPL-2.0-only",
+   "version": "26.12.10",
+   "title": "QOwnNotes",
+   "summary": "用本地 Markdown 文件记录与管理任务",
+   "categories": [
+    "productivity"
+   ],
+   "manifest": "Extras/qownnotes.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/pbek/QOwnNotes/releases/download/v26.12.10/QOwnNotes.zip",
+     "name": "QOwnNotes.zip",
+     "file": true,
+     "digest": "sha256:259d2050c098b798f3be70aabf8f35d42805f6a66c56eb9bd8b9e5bf1f2b0925",
+     "size": 57855311
+    }
+   },
+   "fullName": "pbek/QOwnNotes",
+   "name": "QOwnNotes",
+   "owner": "pbek",
+   "description": "QOwnNotes is a plain-text file notepad and todo-list manager with Markdown support and Nextcloud / ownCloud integration.",
+   "stars": 6005,
+   "forks": 494,
+   "language": "C++",
+   "topics": [
+    "bookmark",
+    "c-plus-plus",
+    "caldav",
+    "chrome-extension",
+    "dropbox",
+    "firefox-extension",
+    "llm",
+    "local-first",
+    "markdown",
+    "nextcloud",
+    "nextcloud-notes",
+    "note-taking",
+    "notebook",
+    "notes",
+    "owncloud",
+    "pim",
+    "pkm",
+    "qownnotes",
+    "qt",
+    "second-brain"
+   ],
+   "pushedAt": "2026-12-17T19:23:08Z",
+   "avatar": "https://avatars.githubusercontent.com/u/1798101?v=4",
+   "url": "https://github.com/pbek/QOwnNotes",
+   "homepage": "https://www.qownnotes.org/"
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "1.14.0",
+   "title": "PDF Arranger",
+   "summary": "拖放合并、拆分和调整 PDF 页面",
+   "categories": [
+    "productivity"
+   ],
+   "manifest": "Extras/pdfarranger.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/pdfarranger/pdfarranger/releases/download/1.14.0/pdfarranger-1.14.0-windows-portable.zip",
+     "name": "pdfarranger-1.14.0-windows-portable.zip",
+     "file": true,
+     "digest": "sha256:71bb8c7d3e9bd1713424ec546681f4cf4d50961020607e1c154ade67ea532615",
+     "size": 60947990
+    }
+   },
+   "fullName": "pdfarranger/pdfarranger",
+   "name": "pdfarranger",
+   "owner": "pdfarranger",
+   "description": "Small python-gtk application, which helps the user to merge or split PDF documents and rotate, crop and rearrange their pages using an interactive and intuitive graphical interface.",
+   "stars": 6154,
+   "forks": 339,
+   "language": "Python",
+   "topics": [
+    "gtk",
+    "gtk3",
+    "linux",
+    "pdf",
+    "python3"
+   ],
+   "pushedAt": "2026-12-03T16:06:55Z",
+   "avatar": "https://avatars.githubusercontent.com/u/65066833?v=4",
+   "url": "https://github.com/pdfarranger/pdfarranger",
+   "homepage": ""
+  },
+  {
+   "license": "LGPL-3.0-only",
+   "version": "11.5.0",
+   "title": "PeaZip",
+   "summary": "创建、解压和加密压缩文件",
+   "categories": [
+    "system"
+   ],
+   "manifest": "Extras/peazip.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/peazip/PeaZip/releases/download/11.5.0/peazip_portable-11.5.0.WIN64.zip",
+     "name": "peazip_portable-11.5.0.WIN64.zip",
+     "file": true,
+     "digest": "sha256:b9e438e3c1b252a57407fce4abc08d3b398b25c4ad8825fd09867ba9967d5c20",
+     "size": 16808637
+    }
+   },
+   "fullName": "peazip/PeaZip",
+   "name": "PeaZip",
+   "owner": "peazip",
+   "description": "Free Zip / Unzip software and Rar file extractor. Cross-platform file and archive manager. Features volume spanning, compression, authenticated encryption. Supports 7Z, 7-Zip sfx, ACE, ARJ, Brotli, BZ2, CAB, CHM, CPIO, DEB, GZ, ISO, JAR, LHA/LZH, NSIS, OOo, PAQ/LPAQ, PEA, QUAD, RAR, RPM, split, TAR, Z, ZIP, ZIPX, Zstandard.",
+   "stars": 8296,
+   "forks": 437,
+   "language": "Pascal",
+   "topics": [
+    "archiver",
+    "brotli",
+    "compression",
+    "encryption",
+    "extractor",
+    "paq",
+    "peazip",
+    "rar",
+    "zip",
+    "zstandard"
+   ],
+   "pushedAt": "2026-12-15T08:03:35Z",
+   "avatar": "https://avatars.githubusercontent.com/u/479850?v=4",
+   "url": "https://github.com/peazip/PeaZip",
+   "homepage": "https://peazip.github.io"
+  },
+  {
+   "license": "GPL-2.0-only",
+   "version": "0.7.2",
+   "title": "Pencil2D",
+   "summary": "手绘逐帧二维动画",
+   "categories": [
+    "graphics"
+   ],
+   "manifest": "Extras/pencil2d.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/pencil2d/pencil/releases/download/v0.7.2/pencil2d-win64-v0.7.2.zip",
+     "name": "pencil2d-win64-v0.7.2.zip",
+     "file": true,
+     "digest": "sha256:c8d3044a0ab42b39cb2ac29c84d7d83a511dfe71d96d89a45b9c3dd82910be7c",
+     "size": 72220430
+    }
+   },
+   "fullName": "pencil2d/pencil",
+   "name": "pencil",
+   "owner": "pencil2d",
+   "description": "Pencil2D is an easy, intuitive tool to make 2D hand-drawn animations. Pencil2D is open source and cross-platform.",
+   "stars": 1971,
+   "forks": 352,
+   "language": "C++",
+   "topics": [
+    "animation",
+    "bitmap",
+    "cartoon",
+    "cplusplus",
+    "drawing",
+    "graphics2d",
+    "hacktoberfest",
+    "linux",
+    "macos",
+    "multi-platform",
+    "onion-skin",
+    "pencil2d",
+    "qt5"
+   ],
+   "pushedAt": "2026-12-17T09:33:18Z",
+   "avatar": "https://avatars.githubusercontent.com/u/4840320?v=4",
+   "url": "https://github.com/pencil2d/pencil",
+   "homepage": "http://pencil2d.org"
+  },
+  {
+   "license": "MIT",
+   "version": "3.1.2",
+   "title": "Pinta",
+   "summary": "使用图层和画笔编辑图片",
+   "categories": [
+    "graphics"
+   ],
+   "manifest": "Extras/pinta.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/PintaProject/Pinta/releases/download/3.1.2/Pinta-x86_64.exe",
+     "name": "Pinta-x86_64.exe",
+     "file": true,
+     "digest": "sha256:6c5c9252716a0a6860a25b3184a171045e8d4fca7b15ff3beb635bbe48bb16f6",
+     "size": 60723896
+    }
+   },
+   "fullName": "PintaProject/Pinta",
+   "name": "Pinta",
+   "owner": "PintaProject",
+   "description": "Simple GTK Paint Program",
+   "stars": 4197,
+   "forks": 423,
+   "language": "C#",
+   "topics": [
+    "csharp",
+    "dotnet",
+    "drawing",
+    "gtk",
+    "gtk4",
+    "image-editor",
+    "painting",
+    "pinta"
+   ],
+   "pushedAt": "2026-12-17T03:24:27Z",
+   "avatar": "https://avatars.githubusercontent.com/u/1039814?v=4",
+   "url": "https://github.com/PintaProject/Pinta",
+   "homepage": "http://www.pinta-project.com/"
+  },
+  {
+   "license": "MIT",
+   "version": "12.30.1",
+   "title": "pnpm",
+   "summary": "安装和管理 JavaScript 项目依赖",
+   "categories": [
+    "developer"
+   ],
+   "manifest": "Main/pnpm.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/pnpm/pnpm/releases/download/v12.30.1/pnpm-win32-x64.zip",
+     "name": "pnpm-win32-x64.zip",
+     "file": true,
+     "digest": "sha256:90e7697be80a6ccc0d34cdd5cf69594060979a920553e4e0f8459edb44cd05ac",
+     "size": 26600136
+    }
+   },
+   "fullName": "pnpm/pnpm",
+   "name": "pnpm",
+   "owner": "pnpm",
+   "description": "Fast, disk space efficient package manager",
+   "stars": 37280,
+   "forks": 2046,
+   "language": "Rust",
+   "topics": [
+    "dependency-manager",
+    "install",
+    "javascript",
+    "modules",
+    "node",
+    "nodejs",
+    "npm",
+    "package-manager"
+   ],
+   "pushedAt": "2026-12-18T01:24:16Z",
+   "avatar": "https://avatars.githubusercontent.com/u/21320719?v=4",
+   "url": "https://github.com/pnpm/pnpm",
+   "homepage": "https://pnpm.io"
+  },
+  {
+   "license": "AGPL-3.0-or-later",
+   "version": "2.9.8",
+   "title": "PrusaSlicer",
+   "summary": "将三维模型切片并生成打印路径",
+   "categories": [
+    "graphics"
+   ],
+   "manifest": "Extras/prusaslicer.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/prusa3d/PrusaSlicer/releases/download/version_2.9.8/PrusaSlicer-2.9.8.zip",
+     "name": "PrusaSlicer-2.9.8.zip",
+     "file": true,
+     "digest": "sha256:225b91c988d06b0d6a41baf3bbe213dd6c0b6d4d3513f2f693d564207d080246",
+     "size": 106606548
+    }
+   },
+   "fullName": "prusa3d/PrusaSlicer",
+   "name": "PrusaSlicer",
+   "owner": "prusa3d",
+   "description": "G-code generator for 3D printers (RepRap, Makerbot, Ultimaker etc.)",
+   "stars": 9570,
+   "forks": 2426,
+   "language": "C++",
+   "topics": [],
+   "pushedAt": "2026-12-16T17:27:10Z",
+   "avatar": "https://avatars.githubusercontent.com/u/14859759?v=4",
+   "url": "https://github.com/prusa3d/PrusaSlicer",
+   "homepage": "https://www.prusa3d.com/prusaslicer/"
+  },
+  {
+   "license": "GPL-2.0-or-later",
+   "version": "5.13.2",
+   "title": "Qalculate!",
+   "summary": "计算公式、换算单位和绘制函数图像",
+   "categories": [
+    "productivity"
+   ],
+   "manifest": "Extras/qalculate.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/Qalculate/libqalculate/releases/download/v5.13.2/qalculate-5.13.2-x64.zip",
+     "name": "qalculate-5.13.2-x64.zip",
+     "file": true,
+     "digest": "sha256:6e8a39df926d6eae4e9139472b550a8e72a359888fd2f5ab6f060acc73fa677a",
+     "size": 64556496
+    }
+   },
+   "fullName": "Qalculate/libqalculate",
+   "name": "libqalculate",
+   "owner": "Qalculate",
+   "description": "Qalculate! library and CLI",
+   "stars": 2771,
+   "forks": 205,
+   "language": "C++",
+   "topics": [],
+   "pushedAt": "2026-12-18T07:26:01Z",
+   "avatar": "https://avatars.githubusercontent.com/u/19704127?v=4",
+   "url": "https://github.com/Qalculate/libqalculate",
+   "homepage": "https://qalculate.github.io/"
+  },
+  {
+   "license": "MIT|CC-BY-4.0",
+   "version": "12.0.2",
+   "title": "Czkawka",
+   "summary": "查找重复文件、相似图片与空文件夹",
+   "categories": [
+    "system"
+   ],
+   "manifest": "Extras/czkawka-gui.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/qarmin/czkawka/releases/download/12.0.2/windows_czkawka_gui_gtk_412.zip",
+     "name": "windows_czkawka_gui_gtk_412.zip",
+     "file": true,
+     "digest": "sha256:de7e8a01cf16caf742a2da350f5c9a49477cdc75a63d05d0ea18fd1c50737285",
+     "size": 88805585
+    }
+   },
+   "fullName": "qarmin/czkawka",
+   "name": "czkawka",
+   "owner": "qarmin",
+   "description": "Multi functional app to find duplicates, empty folders, similar images etc.",
+   "stars": 36309,
+   "forks": 1311,
+   "language": "Rust",
+   "topics": [
+    "cleaner",
+    "duplicates",
+    "multiplatform",
+    "optimization",
+    "optimizer",
+    "rust",
+    "similar-images",
+    "similar-music",
+    "similar-videos"
+   ],
+   "pushedAt": "2026-12-17T19:18:30Z",
+   "avatar": "https://avatars.githubusercontent.com/u/41945903?v=4",
+   "url": "https://github.com/qarmin/czkawka",
+   "homepage": ""
+  },
+  {
+   "license": "GPL-3.0-or-later",
+   "version": "4.6.0",
+   "title": "QuickLook",
+   "summary": "在资源管理器按空格预览文档、图片和视频",
+   "categories": [
+    "productivity"
+   ],
+   "manifest": "Extras/quicklook.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/QL-Win/QuickLook/releases/download/4.6.0/QuickLook-4.6.0.zip",
+     "name": "QuickLook-4.6.0.zip",
+     "file": true,
+     "digest": "sha256:a0f6cf0bb06252ae6dd499dedd0939e68751b9ff9e38399d78b08a530cd6f975",
+     "size": 134054742
+    }
+   },
+   "fullName": "QL-Win/QuickLook",
+   "name": "QuickLook",
+   "owner": "QL-Win",
+   "description": "Bring macOS “Quick Look” feature to Windows",
+   "stars": 26365,
+   "forks": 1400,
+   "language": "C#",
+   "topics": [
+    "quicklook"
+   ],
+   "pushedAt": "2026-12-18T02:53:28Z",
+   "avatar": "https://avatars.githubusercontent.com/u/41779057?v=4",
+   "url": "https://github.com/QL-Win/QuickLook",
+   "homepage": "https://ql-win.github.io/QuickLook/"
+  },
+  {
+   "license": "GPL-2.0-only",
+   "version": "4.5.28.3936",
+   "title": "Rainmeter",
+   "summary": "用自定义桌面组件显示系统状态",
+   "categories": [
+    "system"
+   ],
+   "manifest": "Extras/rainmeter.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/rainmeter/rainmeter/releases/download/v4.5.28.3936/Rainmeter-4.5.28.exe",
+     "name": "Rainmeter-4.5.28.exe",
+     "file": true,
+     "digest": "sha256:de6e010f8c28882bc28dcd8f319c899f34dfddec51e1e4dd4e7a23f68ebfe14d",
+     "size": 2634752
+    }
+   },
+   "fullName": "rainmeter/rainmeter",
+   "name": "rainmeter",
+   "owner": "rainmeter",
+   "description": "Desktop customization tool for Windows",
+   "stars": 6244,
+   "forks": 652,
+   "language": "C++",
+   "topics": [],
+   "pushedAt": "2026-12-18T03:06:23Z",
+   "avatar": "https://avatars.githubusercontent.com/u/1533020?v=4",
+   "url": "https://github.com/rainmeter/rainmeter",
+   "homepage": "https://rainmeter.net"
+  },
+  {
+   "license": "GPL-3.0-or-later",
+   "version": "1.68",
+   "title": "AltSnap",
+   "summary": "配合鼠标和快捷键移动、调整窗口",
+   "categories": [
+    "system"
+   ],
+   "manifest": "Extras/altsnap.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/RamonUnch/AltSnap/releases/download/1.68/AltSnap1.68bin_x64.zip",
+     "name": "AltSnap1.68bin_x64.zip",
+     "file": true,
+     "digest": "sha256:7db3dad3746e7b23857db92fc05ee2d3e17eee1b28e237709a612366ba909c79",
+     "size": 212263
+    }
+   },
+   "fullName": "RamonUnch/AltSnap",
+   "name": "AltSnap",
+   "owner": "RamonUnch",
+   "description": "Maintained continuation of Stefan Sundin's AltDrag",
+   "stars": 5502,
+   "forks": 187,
+   "language": "C",
+   "topics": [
+    "desktop",
+    "window-manager",
+    "windows"
+   ],
+   "pushedAt": "2026-12-12T19:12:57Z",
+   "avatar": "https://avatars.githubusercontent.com/u/74856804?v=4",
+   "url": "https://github.com/RamonUnch/AltSnap",
+   "homepage": ""
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "5.13",
+   "title": "RawTherapee",
+   "summary": "调整 RAW 照片的曝光、色彩与细节",
+   "categories": [
+    "graphics"
+   ],
+   "manifest": "Extras/rawtherapee.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/RawTherapee/RawTherapee/releases/download/5.13/RawTherapee_5.13_win64_x86_64_release.exe",
+     "name": "RawTherapee_5.13_win64_x86_64_release.exe",
+     "file": true,
+     "digest": "sha256:d27df7ebde717c5efa114338a4b1cf1c426a439e5a1a92e142e87868cbe45383",
+     "size": 47304123
+    }
+   },
+   "fullName": "RawTherapee/RawTherapee",
+   "name": "RawTherapee",
+   "owner": "RawTherapee",
+   "description": "A powerful cross-platform raw photo processing program",
+   "stars": 4342,
+   "forks": 440,
+   "language": "C++",
+   "topics": [
+    "photography",
+    "raw",
+    "rawtherapee"
+   ],
+   "pushedAt": "2026-11-29T19:36:59Z",
+   "avatar": "https://avatars.githubusercontent.com/u/196224878?v=4",
+   "url": "https://github.com/RawTherapee/RawTherapee",
+   "homepage": "https://rawtherapee.com"
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "0.3.3",
+   "title": "BeeRef",
+   "summary": "把多张设计参考图排列在同一块画布上",
+   "categories": [
+    "graphics"
+   ],
+   "manifest": "Extras/beeref.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/rbreu/beeref/releases/download/v0.3.3/BeeRef-0.3.3.exe",
+     "name": "BeeRef-0.3.3.exe",
+     "file": true,
+     "digest": "sha256:f3aca2f402d8110c7acd2c4db0e8fcd505fe39890456b34f7852409a0effef55",
+     "size": 42074499
+    }
+   },
+   "fullName": "rbreu/beeref",
+   "name": "beeref",
+   "owner": "rbreu",
+   "description": "BeeRef Reference Image Viewer",
+   "stars": 845,
+   "forks": 80,
+   "language": "Python",
+   "topics": [
+    "art",
+    "creative",
+    "graphics",
+    "pyqt",
+    "pyqt6",
+    "python"
+   ],
+   "pushedAt": "2024-06-09T16:04:34Z",
+   "avatar": "https://avatars.githubusercontent.com/u/429224?v=4",
+   "url": "https://github.com/rbreu/beeref",
+   "homepage": ""
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "1.11.6",
+   "title": "Workrave",
+   "summary": "定时提醒休息和活动，减少久坐",
+   "categories": [
+    "productivity"
+   ],
+   "manifest": "Extras/workrave.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/rcaelers/workrave/releases/download/v1_11_6/workrave-windows-1.11.6-portable.zip",
+     "name": "workrave-windows-1.11.6-portable.zip",
+     "file": true,
+     "digest": "sha256:4bb0adfaf349dc87e6219d49fa49316afd41587b2db3e5cee0c838d29c83af19",
+     "size": 74055482
+    }
+   },
+   "fullName": "rcaelers/workrave",
+   "name": "workrave",
+   "owner": "rcaelers",
+   "description": "Workrave is a program that assists in the recovery and prevention of Repetitive Strain Injury (RSI). The program frequently alerts you to take micro-pauses, rest breaks and restricts you to your daily limit.",
+   "stars": 1868,
+   "forks": 241,
+   "language": "C++",
+   "topics": [],
+   "pushedAt": "2026-12-06T15:03:36Z",
+   "avatar": "https://avatars.githubusercontent.com/u/80881?v=4",
+   "url": "https://github.com/rcaelers/workrave",
+   "homepage": "https://www.workrave.org"
+  },
+  {
+   "license": "MIT",
+   "version": "1.76.1",
+   "title": "Rclone",
+   "summary": "在本地和多种云存储之间复制或同步文件",
+   "categories": [
+    "network"
+   ],
+   "manifest": "Main/rclone.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/rclone/rclone/releases/download/v1.76.1/rclone-v1.76.1-windows-amd64.zip",
+     "name": "rclone-v1.76.1-windows-amd64.zip",
+     "file": true,
+     "digest": "sha256:dd427474e0cdb8bf1461c742340c893f153ec7bede92e5c1c80659248ec1dfa8",
+     "size": 31728496
+    }
+   },
+   "fullName": "rclone/rclone",
+   "name": "rclone",
+   "owner": "rclone",
+   "description": "\"rsync for cloud storage\" - Google Drive, S3, Dropbox, Backblaze B2, One Drive, Swift, Hubic, Wasabi, Google Cloud Storage, Azure Blob, Azure Files, Yandex Files",
+   "stars": 61765,
+   "forks": 5880,
+   "language": "Go",
+   "topics": [
+    "azure-blob",
+    "azure-blob-storage",
+    "azure-files",
+    "backblaze-b2",
+    "cloud-storage",
+    "dropbox",
+    "encryption",
+    "ftp",
+    "fuse-filesystem",
+    "go",
+    "golang",
+    "google-cloud-storage",
+    "google-drive",
+    "onedrive",
+    "openstack-swift",
+    "rclone",
+    "s3",
+    "sftp",
+    "sync",
+    "webdav"
+   ],
+   "pushedAt": "2026-12-17T18:03:47Z",
+   "avatar": "https://avatars.githubusercontent.com/u/24937341?v=4",
+   "url": "https://github.com/rclone/rclone",
+   "homepage": "https://rclone.org"
+  },
+  {
+   "license": "AGPL-3.0-or-later",
+   "version": "0.12.26",
+   "title": "Readest",
+   "summary": "阅读电子书、添加标记和整理书库",
+   "categories": [
+    "reading"
+   ],
+   "manifest": "Extras/readest.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/readest/readest/releases/download/v0.12.26/Readest_0.12.26_x64-portable.exe",
+     "name": "Readest_0.12.26_x64-portable.exe",
+     "file": true,
+     "digest": "sha256:b8027d0f5bad087478f6839c4bf3fc82639b7ad5b101eaf219d396201f02c359",
+     "size": 98821632
+    }
+   },
+   "fullName": "readest/readest",
+   "name": "readest",
+   "owner": "readest",
+   "description": "Readest is a modern, feature-rich ebook reader designed for avid readers offering seamless cross-platform access, powerful tools, and an intuitive interface to elevate your reading experience.",
+   "stars": 27455,
+   "forks": 2059,
+   "language": "TypeScript",
+   "topics": [
+    "calibre",
+    "calibre-plugin",
+    "cross-platform",
+    "crosspoint-plugin",
+    "ebook",
+    "ebook-reader",
+    "epub",
+    "foliate",
+    "kindle",
+    "koreader",
+    "koreader-plugin",
+    "mobi",
+    "nextjs",
+    "opds",
+    "pdf",
+    "reader",
+    "sync",
+    "tauri",
+    "tts",
+    "webdav"
+   ],
+   "pushedAt": "2026-12-18T09:05:23Z",
+   "avatar": "https://avatars.githubusercontent.com/u/190965649?v=4",
+   "url": "https://github.com/readest/readest",
+   "homepage": "https://readest.com"
+  },
+  {
+   "license": "BSD-2-Clause",
+   "version": "0.20.0",
+   "title": "restic",
+   "summary": "创建可去重的加密文件备份",
+   "categories": [
+    "privacy"
+   ],
+   "manifest": "Main/restic.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/restic/restic/releases/download/v0.20.0/restic_0.20.0_windows_amd64.zip",
+     "name": "restic_0.20.0_windows_amd64.zip",
+     "file": true,
+     "digest": "sha256:bba9061c3dce081701ab353ec8cb73a78be73b71a538aad560f2d1067602b7fe",
+     "size": 13944434
+    }
+   },
+   "fullName": "restic/restic",
+   "name": "restic",
+   "owner": "restic",
+   "description": "Fast, secure, efficient backup program",
+   "stars": 37951,
+   "forks": 2059,
+   "language": "Go",
+   "topics": [
+    "backup",
+    "dedupe",
+    "deduplication",
+    "go",
+    "restic",
+    "secure-by-default"
+   ],
+   "pushedAt": "2026-12-08T18:33:35Z",
+   "avatar": "https://avatars.githubusercontent.com/u/10073512?v=4",
+   "url": "https://github.com/restic/restic",
+   "homepage": "https://restic.net"
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "5.3.0",
+   "title": "PicView",
+   "summary": "浏览、旋转和快速调整图片",
+   "categories": [
+    "graphics"
+   ],
+   "manifest": "Extras/picview.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/Ruben2776/PicView/releases/download/5.3.0/PicView-v5.3.0-win-x64.zip",
+     "name": "PicView-v5.3.0-win-x64.zip",
+     "file": true,
+     "digest": "sha256:72dd5550883bb919eacfd7c80e09a305b54d66b438dd82d077288ffeebf3aa09",
+     "size": 40632731
+    }
+   },
+   "fullName": "Ruben2776/PicView",
+   "name": "PicView",
+   "owner": "Ruben2776",
+   "description": "Fast, free and customizable picture viewer",
+   "stars": 3943,
+   "forks": 217,
+   "language": "C#",
+   "topics": [
+    "avalonia",
+    "batch-processing",
+    "comics-reader",
+    "convert-images",
+    "csharp",
+    "desktop",
+    "desktop-app",
+    "dotnet",
+    "gui",
+    "image-gallery",
+    "image-viewer",
+    "macos-app",
+    "mvvm",
+    "picture-viewer",
+    "reactive-programming",
+    "windows",
+    "xaml"
+   ],
+   "pushedAt": "2026-12-16T18:29:31Z",
+   "avatar": "https://avatars.githubusercontent.com/u/4200419?v=4",
+   "url": "https://github.com/Ruben2776/PicView",
+   "homepage": "https://picview.org"
+  },
+  {
+   "license": "GPL-3.0-or-later",
+   "version": "1.38.0",
+   "title": "Saber",
+   "summary": "跨平台手写笔记与文档批注",
+   "categories": [
+    "productivity"
+   ],
+   "manifest": "Extras/saber.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/saber-notes/saber/releases/download/v1.38.0/SaberInstaller_v1.38.0.exe",
+     "name": "SaberInstaller_v1.38.0.exe",
+     "file": true,
+     "digest": "sha256:d15000d040f585c967821deaea4701879923edae191bd0a9a8e6a18ed753492a",
+     "size": 41408421
+    }
+   },
+   "fullName": "saber-notes/saber",
+   "name": "saber",
+   "owner": "saber-notes",
+   "description": "The cross-platform open-source app built for handwriting",
+   "stars": 5185,
+   "forks": 465,
+   "language": "Dart",
+   "topics": [
+    "android",
+    "cross-platform",
+    "dart",
+    "f-droid",
+    "flatpak",
+    "flutter",
+    "handwritten-notes",
+    "ios",
+    "linux",
+    "macos",
+    "notes",
+    "notes-app",
+    "saber",
+    "windows"
+   ],
+   "pushedAt": "2026-12-15T02:43:30Z",
+   "avatar": "https://avatars.githubusercontent.com/u/148824533?v=4",
+   "url": "https://github.com/saber-notes/saber",
+   "homepage": "https://saber.adil.hanney.org"
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "3.25.113.0",
+   "title": "Ditto",
+   "summary": "找回复制过的文字和文件",
+   "categories": [
+    "productivity"
+   ],
+   "manifest": "Extras/ditto.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/sabrogden/Ditto/releases/download/3.25.113.0/DittoPortable_3_25_113_0.zip",
+     "name": "DittoPortable_3_25_113_0.zip",
+     "file": true,
+     "digest": "sha256:c21dc05f27f744813e0f19d2d20842546baea160ab366382548aa283e2636216",
+     "size": 5116571
+    }
+   },
+   "fullName": "sabrogden/Ditto",
+   "name": "Ditto",
+   "owner": "sabrogden",
+   "description": "Ditto is an extension to the Windows Clipboard. You copy something to the Clipboard and Ditto takes what you copied and stores it in a database to retrieve at a later time.",
+   "stars": 7676,
+   "forks": 519,
+   "language": "C",
+   "topics": [
+    "clipboard",
+    "clipboard-manager"
+   ],
+   "pushedAt": "2026-10-01T01:28:35Z",
+   "avatar": "https://avatars.githubusercontent.com/u/16867884?v=4",
+   "url": "https://github.com/sabrogden/Ditto",
+   "homepage": "https://ditto-cp.sourceforge.io/"
+  },
+  {
+   "license": "MIT",
+   "version": "11.7.4",
+   "title": "croc",
+   "summary": "用一次性口令在设备间传递文件",
+   "categories": [
+    "network"
+   ],
+   "manifest": "Main/croc.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/schollz/croc/releases/download/v11.7.4/croc_v11.7.4_Windows-64bit.zip",
+     "name": "croc_v11.7.4_Windows-64bit.zip",
+     "file": true,
+     "digest": "sha256:5c1befeafe1d4e6fa6d232a1f2ac330e6664b16b81c9cd8cf979bae215372f96",
+     "size": 13463102
+    }
+   },
+   "fullName": "schollz/croc",
+   "name": "croc",
+   "owner": "schollz",
+   "description": "Easily and securely send things from one computer to another :crocodile: :package:",
+   "stars": 41218,
+   "forks": 1687,
+   "language": "Go",
+   "topics": [
+    "data-transfer",
+    "file-sharing",
+    "golang",
+    "pake",
+    "peer-to-peer",
+    "tcp",
+    "transfer"
+   ],
+   "pushedAt": "2026-12-18T08:32:08Z",
+   "avatar": "https://avatars.githubusercontent.com/u/6550035?v=4",
+   "url": "https://github.com/schollz/croc",
+   "homepage": "https://getcroc.com"
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "22.5.0",
+   "title": "ShareX",
+   "summary": "截图、录屏、标注与自动保存",
+   "categories": [
+    "productivity"
+   ],
+   "manifest": "Extras/sharex.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/ShareX/ShareX/releases/download/v22.5.0/ShareX-22.5.0-portable-x64.zip",
+     "name": "ShareX-22.5.0-portable-x64.zip",
+     "file": true,
+     "digest": "sha256:52c398b3fc544c5ee37530f6272f52913aec0ea1dc7666ee50de2ab78bf0df4e",
+     "size": 232582994
+    }
+   },
+   "fullName": "ShareX/ShareX",
+   "name": "ShareX",
+   "owner": "ShareX",
+   "description": "ShareX is a free and open-source application that enables users to capture or record any area of their screen with a single keystroke. It also supports uploading images, text, and various file types to a wide range of destinations.",
+   "stars": 42370,
+   "forks": 4177,
+   "language": "C#",
+   "topics": [
+    "avalonia",
+    "capture",
+    "color-picker",
+    "csharp",
+    "dropbox",
+    "file-sharing",
+    "file-upload",
+    "ftp",
+    "gif",
+    "gif-recorder",
+    "image-annotation",
+    "ocr",
+    "productivity",
+    "region-capture",
+    "screen-capture",
+    "screen-recorder",
+    "screenshot",
+    "share",
+    "sharex",
+    "url-shortener"
+   ],
+   "pushedAt": "2026-12-12T06:26:52Z",
+   "avatar": "https://avatars.githubusercontent.com/u/5548736?v=4",
+   "url": "https://github.com/ShareX/ShareX",
+   "homepage": "https://getsharex.com"
+  },
+  {
+   "license": "Apache-2.0",
+   "version": "0.27.0",
+   "title": "bat",
+   "summary": "在终端高亮显示文件内容和 Git 变化",
+   "categories": [
+    "developer"
+   ],
+   "manifest": "Main/bat.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-v0.27.0-x86_64-pc-windows-msvc.zip",
+     "name": "bat-v0.27.0-x86_64-pc-windows-msvc.zip",
+     "file": true,
+     "digest": "sha256:3c0b0a9765bd4679de82a1f2772c522025eea5a1de5f7b97c6fa119c25721b1b",
+     "size": 4014447
+    }
+   },
+   "fullName": "sharkdp/bat",
+   "name": "bat",
+   "owner": "sharkdp",
+   "description": "A cat(1) clone with wings.",
+   "stars": 61837,
+   "forks": 2026,
+   "language": "Rust",
+   "topics": [
+    "cli",
+    "command-line",
+    "git",
+    "hacktoberfest",
+    "rust",
+    "syntax-highlighting",
+    "terminal",
+    "tool"
+   ],
+   "pushedAt": "2026-12-16T07:14:31Z",
+   "avatar": "https://avatars.githubusercontent.com/u/4209276?v=4",
+   "url": "https://github.com/sharkdp/bat",
+   "homepage": ""
+  },
+  {
+   "license": "MIT",
+   "version": "10.5.2",
+   "title": "fd",
+   "summary": "按名称、类型和路径快速查找文件",
+   "categories": [
+    "developer"
+   ],
+   "manifest": "Main/fd.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-pc-windows-msvc.zip",
+     "name": "fd-v10.5.2-x86_64-pc-windows-msvc.zip",
+     "file": true,
+     "digest": "sha256:7edac75ef96b7e9a01ebb251a21ee86ea365a09adcfb865f1ec3346a906153b6",
+     "size": 1564536
+    }
+   },
+   "fullName": "sharkdp/fd",
+   "name": "fd",
+   "owner": "sharkdp",
+   "description": "A simple, fast and user-friendly alternative to 'find'",
+   "stars": 45424,
+   "forks": 1381,
+   "language": "Rust",
+   "topics": [
+    "cli",
+    "command-line",
+    "filesystem",
+    "hacktoberfest",
+    "regex",
+    "rust",
+    "search",
+    "terminal",
+    "tool"
+   ],
+   "pushedAt": "2026-12-13T06:34:55Z",
+   "avatar": "https://avatars.githubusercontent.com/u/4209276?v=4",
+   "url": "https://github.com/sharkdp/fd",
+   "homepage": ""
+  },
+  {
+   "license": "Apache-2.0|MIT",
+   "version": "2.0.0",
+   "title": "hyperfine",
+   "summary": "多次运行命令并比较耗时",
+   "categories": [
+    "developer"
+   ],
+   "manifest": "Main/hyperfine.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/sharkdp/hyperfine/releases/download/v2.0.0/hyperfine-v2.0.0-x86_64-pc-windows-msvc.zip",
+     "name": "hyperfine-v2.0.0-x86_64-pc-windows-msvc.zip",
+     "file": true,
+     "digest": "sha256:3dec51acee1060908e67948838d6bc0a7aacde0774acebfa4afb220dcf0bc078",
+     "size": 632670
+    }
+   },
+   "fullName": "sharkdp/hyperfine",
+   "name": "hyperfine",
+   "owner": "sharkdp",
+   "description": "A command-line benchmarking tool",
+   "stars": 29515,
+   "forks": 663,
+   "language": "Rust",
+   "topics": [
+    "benchmark",
+    "cli",
+    "command-line",
+    "rust",
+    "terminal",
+    "tool"
+   ],
+   "pushedAt": "2026-11-01T03:02:36Z",
+   "avatar": "https://avatars.githubusercontent.com/u/4209276?v=4",
+   "url": "https://github.com/sharkdp/hyperfine",
+   "homepage": ""
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "2.8.6",
+   "title": "Sigil",
+   "summary": "编辑 EPUB 电子书的内容和元数据",
+   "categories": [
+    "reading"
+   ],
+   "manifest": "Extras/sigil.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/Sigil-Ebook/Sigil/releases/download/2.8.6/Sigil-2.8.6-Windows-x64-Setup.exe",
+     "name": "Sigil-2.8.6-Windows-x64-Setup.exe",
+     "file": true,
+     "digest": "sha256:95cf12e2611f5cbf38ba079281f7806f696c6e7c81ba5c52112508be2a482d6b",
+     "size": 150104398
+    }
+   },
+   "fullName": "Sigil-Ebook/Sigil",
+   "name": "Sigil",
+   "owner": "Sigil-Ebook",
+   "description": "Sigil is a multi-platform EPUB ebook editor",
+   "stars": 7101,
+   "forks": 636,
+   "language": "C++",
+   "topics": [],
+   "pushedAt": "2026-12-17T14:32:00Z",
+   "avatar": "https://avatars.githubusercontent.com/u/12887734?v=4",
+   "url": "https://github.com/Sigil-Ebook/Sigil",
+   "homepage": ""
+  },
+  {
+   "license": "GPL-3.0",
+   "version": "3.3",
+   "title": "SolveSpace",
+   "summary": "参数化设计机械零件和二维图纸",
+   "categories": [
+    "graphics"
+   ],
+   "manifest": "Extras/solvespace.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/solvespace/solvespace/releases/download/v3.3/solvespace_x64.exe",
+     "name": "solvespace_x64.exe",
+     "file": true,
+     "digest": "sha256:b41fbc1d68ee289ae5ba6f064890ac9becca67bb42a1360aa2d6cda9d82befad",
+     "size": 9545216
+    }
+   },
+   "fullName": "solvespace/solvespace",
+   "name": "solvespace",
+   "owner": "solvespace",
+   "description": "Parametric 2d/3d CAD",
+   "stars": 4297,
+   "forks": 620,
+   "language": "C++",
+   "topics": [
+    "cad",
+    "parametric"
+   ],
+   "pushedAt": "2026-12-17T21:12:57Z",
+   "avatar": "https://avatars.githubusercontent.com/u/18541596?v=4",
+   "url": "https://github.com/solvespace/solvespace",
+   "homepage": "http://solvespace.com/"
+  },
+  {
+   "license": "GPL-2.0",
+   "version": "5.2.3",
+   "title": "Sonic Visualiser",
+   "summary": "查看、分析并标注音乐录音",
+   "categories": [
+    "media"
+   ],
+   "manifest": "Extras/sonic-visualiser.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/sonic-visualiser/sonic-visualiser/releases/download/sv_v5.2.3/sonic-visualiser-5.2.3-win64.msi",
+     "name": "sonic-visualiser-5.2.3-win64.msi",
+     "file": true,
+     "digest": "sha256:56ca839c6df94860fe654f4689b5468ce58f5763720b1289dcef085662d79f57",
+     "size": 24023040
+    }
+   },
+   "fullName": "sonic-visualiser/sonic-visualiser",
+   "name": "sonic-visualiser",
+   "owner": "sonic-visualiser",
+   "description": "Visualisation, analysis, and annotation of music audio recordings",
+   "stars": 942,
+   "forks": 90,
+   "language": "C++",
+   "topics": [],
+   "pushedAt": "2026-12-15T14:35:12Z",
+   "avatar": "https://avatars.githubusercontent.com/u/30047468?v=4",
+   "url": "https://github.com/sonic-visualiser/sonic-visualiser",
+   "homepage": "https://sonicvisualiser.org"
+  },
+  {
+   "license": "MIT",
+   "version": "2026.25",
+   "title": "SourceGit",
+   "summary": "可视化管理 Git 分支、提交和合并",
+   "categories": [
+    "developer"
+   ],
+   "manifest": "Extras/sourcegit.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/sourcegit-org/sourcegit/releases/download/v2026.25/sourcegit_2026.25.win-x64.zip",
+     "name": "sourcegit_2026.25.win-x64.zip",
+     "file": true,
+     "digest": "sha256:7e7f2acdf441614172a3125f141e1d52ebc1a88da993eca9172504cab35cb3be",
+     "size": 27840915
+    }
+   },
+   "fullName": "sourcegit-org/sourcegit",
+   "name": "sourcegit",
+   "owner": "sourcegit-org",
+   "description": "Windows/macOS/Linux GUI client for GIT users",
+   "stars": 6840,
+   "forks": 674,
+   "language": "C#",
+   "topics": [
+    "cross-platform",
+    "git",
+    "git-gui",
+    "gui"
+   ],
+   "pushedAt": "2026-12-14T15:46:42Z",
+   "avatar": "https://avatars.githubusercontent.com/u/358192591?v=4",
+   "url": "https://github.com/sourcegit-org/sourcegit",
+   "homepage": ""
+  },
+  {
+   "license": "MPL-2.0|GPL-3.0-or-later",
+   "version": "3.13.1",
+   "title": "DB Browser for SQLite",
+   "summary": "查看表结构、编辑数据和运行 SQL",
+   "categories": [
+    "developer"
+   ],
+   "manifest": "Extras/sqlitebrowser.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/sqlitebrowser/sqlitebrowser/releases/download/v3.13.1/DB.Browser.for.SQLite-v3.13.1-win64.zip",
+     "name": "DB.Browser.for.SQLite-v3.13.1-win64.zip",
+     "file": true,
+     "digest": "sha256:22375e275ec42d96de1d3b8e9ea4ed86d2a3505c4d0ffcbd1af67aa4003e5e4d",
+     "size": 21720951
+    }
+   },
+   "fullName": "sqlitebrowser/sqlitebrowser",
+   "name": "sqlitebrowser",
+   "owner": "sqlitebrowser",
+   "description": "Official home of the DB Browser for SQLite (DB4S) project. Previously known as \"SQLite Database Browser\" and \"Database Browser for SQLite\". Website at: ",
+   "stars": 24907,
+   "forks": 2397,
+   "language": "C++",
+   "topics": [
+    "c-plus-plus",
+    "cross-platform",
+    "database",
+    "database-browser",
+    "database-gui",
+    "sqlite",
+    "sqlitebrowser"
+   ],
+   "pushedAt": "2026-12-17T00:25:12Z",
+   "avatar": "https://avatars.githubusercontent.com/u/7454271?v=4",
+   "url": "https://github.com/sqlitebrowser/sqlitebrowser",
+   "homepage": "https://sqlitebrowser.org"
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "2026.10.1",
+   "title": "Halloy",
+   "summary": "跨平台 IRC 聊天客户端",
+   "categories": [
+    "communication"
+   ],
+   "manifest": "Extras/halloy.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/squidowl/halloy/releases/download/2026.10.1/halloy-installer.exe",
+     "name": "halloy-installer.exe",
+     "file": true,
+     "digest": "sha256:d0061a1e4253d2cc6e0fa62cf43bf5c9b9303f84426aaa7d3ea4099c6bb48c98",
+     "size": 18237200
+    }
+   },
+   "fullName": "squidowl/halloy",
+   "name": "halloy",
+   "owner": "squidowl",
+   "description": "IRC application written in Rust",
+   "stars": 4688,
+   "forks": 233,
+   "language": "Rust",
+   "topics": [
+    "iced",
+    "irc",
+    "rust"
+   ],
+   "pushedAt": "2026-12-18T09:03:35Z",
+   "avatar": "https://avatars.githubusercontent.com/u/117346077?v=4",
+   "url": "https://github.com/squidowl/halloy",
+   "homepage": "https://halloy.chat/"
+  },
+  {
+   "license": "ISC",
+   "version": "1.28.0",
+   "title": "Starship",
+   "summary": "为多种终端环境定制命令提示符",
+   "categories": [
+    "developer"
+   ],
+   "manifest": "Main/starship.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/starship/starship/releases/download/v1.28.0/starship-x86_64-pc-windows-msvc.zip",
+     "name": "starship-x86_64-pc-windows-msvc.zip",
+     "file": true,
+     "digest": "sha256:072c2829e53d009b32bfa11a176900c2e7ee8348245bcc5b48e4f283519be227",
+     "size": 4918289
+    }
+   },
+   "fullName": "starship/starship",
+   "name": "starship",
+   "owner": "starship",
+   "description": "☄🌌️  The minimal, blazing-fast, and infinitely customizable prompt for any shell!",
+   "stars": 61205,
+   "forks": 2874,
+   "language": "Rust",
+   "topics": [
+    "bash",
+    "fish",
+    "fish-prompt",
+    "fish-theme",
+    "oh-my-zsh",
+    "powershell",
+    "rust",
+    "shell-prompt",
+    "starship",
+    "zsh",
+    "zsh-prompt",
+    "zsh-theme"
+   ],
+   "pushedAt": "2026-12-18T00:17:52Z",
+   "avatar": "https://avatars.githubusercontent.com/u/49654870?v=4",
+   "url": "https://github.com/starship/starship",
+   "homepage": "https://starship.rs"
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "2.1.12",
+   "title": "grepWin",
+   "summary": "使用正则表达式批量查找和替换文件内容",
+   "categories": [
+    "system"
+   ],
+   "manifest": "Extras/grepwin.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/stefankueng/grepWin/releases/download/2.1.12/grepWin-x64-2.1.12_portable.zip",
+     "name": "grepWin-x64-2.1.12_portable.zip",
+     "file": true,
+     "digest": "sha256:55f0352144d67ae03c6f24db642d080c895833593b25b900339bc92a5b4d7234",
+     "size": 691960
+    }
+   },
+   "fullName": "stefankueng/grepWin",
+   "name": "grepWin",
+   "owner": "stefankueng",
+   "description": "A powerful and fast search tool using regular expressions",
+   "stars": 2109,
+   "forks": 227,
+   "language": "C++",
+   "topics": [],
+   "pushedAt": "2026-11-27T21:22:00Z",
+   "avatar": "https://avatars.githubusercontent.com/u/665591?v=4",
+   "url": "https://github.com/stefankueng/grepWin",
+   "homepage": "https://tools.stefankueng.com/grepWin.html"
+  },
+  {
+   "license": "GPL-2.0-only",
+   "version": "26.3",
+   "title": "Stellarium",
+   "summary": "查看不同地点和时间的模拟星空",
+   "categories": [
+    "reading"
+   ],
+   "manifest": "Extras/stellarium.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/Stellarium/stellarium/releases/download/v26.3/stellarium-26.3-qt6-win64.exe",
+     "name": "stellarium-26.3-qt6-win64.exe",
+     "file": true,
+     "digest": "sha256:06d0444e02bca3ad9703e08a641270576c1df581088eb3e7549870887e039cd8",
+     "size": 489006448
+    }
+   },
+   "fullName": "Stellarium/stellarium",
+   "name": "stellarium",
+   "owner": "Stellarium",
+   "description": "Stellarium is a free GPL software which renders realistic skies in real time with OpenGL. It is available for Linux/Unix, Windows, macOS and Haiku. With Stellarium, you really see what you can see with your eyes, binoculars or a small telescope.",
+   "stars": 10256,
+   "forks": 1097,
+   "language": "C++",
+   "topics": [
+    "astronomy",
+    "c",
+    "c-plus-plus",
+    "planetarium",
+    "qt5",
+    "qt6",
+    "science",
+    "sky",
+    "stars",
+    "stellarium",
+    "universe"
+   ],
+   "pushedAt": "2026-12-18T09:07:16Z",
+   "avatar": "https://avatars.githubusercontent.com/u/7320160?v=4",
+   "url": "https://github.com/Stellarium/stellarium",
+   "homepage": "https://stellarium.org"
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "5.4.0",
+   "title": "Subtitle Edit",
+   "summary": "编辑字幕文本并校准时间轴",
+   "categories": [
+    "media"
+   ],
+   "manifest": "Extras/subtitleedit.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/SubtitleEdit/subtitleedit/releases/download/v5.4.0/SubtitleEdit-Windows-x64.zip",
+     "name": "SubtitleEdit-Windows-x64.zip",
+     "file": true,
+     "digest": "sha256:88015b354332a3028d83ce4b992ec5325d03411df190769c8a87fcd459c6b920",
+     "size": 116450758
+    }
+   },
+   "fullName": "SubtitleEdit/subtitleedit",
+   "name": "subtitleedit",
+   "owner": "SubtitleEdit",
+   "description": "the subtitle editor :)",
+   "stars": 15371,
+   "forks": 1441,
+   "language": "C#",
+   "topics": [],
+   "pushedAt": "2026-12-18T06:15:58Z",
+   "avatar": "https://avatars.githubusercontent.com/u/3008853?v=4",
+   "url": "https://github.com/SubtitleEdit/subtitleedit",
+   "homepage": "http://www.nikse.dk/SubtitleEdit/Help"
+  },
+  {
+   "license": "Apache-2.0",
+   "version": "1.7.6",
+   "title": "Syncplay",
+   "summary": "与好友同步本地视频的播放进度",
+   "categories": [
+    "media"
+   ],
+   "manifest": "Extras/syncplay.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/Syncplay/syncplay/releases/download/v1.7.6/Syncplay_1.7.6_Portable.zip",
+     "name": "Syncplay_1.7.6_Portable.zip",
+     "file": true,
+     "digest": "sha256:b2e5d22dda78d6d1892ea9836fc642302dd7de9e29f6ded8af286a64d959de7c",
+     "size": 28624199
+    }
+   },
+   "fullName": "Syncplay/syncplay",
+   "name": "syncplay",
+   "owner": "Syncplay",
+   "description": "Client/server to synchronize media playback on mpv/VLC/MPC-HC/MPC-BE on many computers",
+   "stars": 2744,
+   "forks": 277,
+   "language": "Python",
+   "topics": [],
+   "pushedAt": "2026-10-12T22:22:57Z",
+   "avatar": "https://avatars.githubusercontent.com/u/11097767?v=4",
+   "url": "https://github.com/Syncplay/syncplay",
+   "homepage": "http://syncplay.pl/"
+  },
+  {
+   "license": "MPL-2.0",
+   "version": "2.2.0",
+   "title": "Syncthing",
+   "summary": "让多台设备之间自动同步指定文件夹",
+   "categories": [
+    "network"
+   ],
+   "manifest": "Main/syncthing.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/syncthing/syncthing/releases/download/v2.2.0/syncthing-windows-amd64-v2.2.0.zip",
+     "name": "syncthing-windows-amd64-v2.2.0.zip",
+     "file": true,
+     "digest": "sha256:b1d231de3656f3f0160f0cac88c6652da8e568827971a7b418b2c07de3184315",
+     "size": 14614412
+    }
+   },
+   "fullName": "syncthing/syncthing",
+   "name": "syncthing",
+   "owner": "syncthing",
+   "description": "Open Source Continuous File Synchronization",
+   "stars": 91813,
+   "forks": 5684,
+   "language": "Go",
+   "topics": [
+    "go",
+    "p2p",
+    "peer-to-peer",
+    "synchronization"
+   ],
+   "pushedAt": "2026-12-15T01:07:54Z",
+   "avatar": "https://avatars.githubusercontent.com/u/7628018?v=4",
+   "url": "https://github.com/syncthing/syncthing",
+   "homepage": "https://syncthing.net/"
+  },
+  {
+   "license": "MPL-2.0",
+   "version": "5.7.0",
+   "title": "WinDynamicDesktop",
+   "summary": "随日出和日落切换桌面壁纸",
+   "categories": [
+    "system"
+   ],
+   "manifest": "Extras/windynamicdesktop.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/t1m0thyj/WinDynamicDesktop/releases/download/v5.7.0/WinDynamicDesktop_5.7.0_x64_Portable.exe",
+     "name": "WinDynamicDesktop_5.7.0_x64_Portable.exe",
+     "file": true,
+     "digest": "sha256:01e4ff14c8bd31839f70be21444b6d84c4502f8cef24be9a345ed1f891348898",
+     "size": 75131060
+    }
+   },
+   "fullName": "t1m0thyj/WinDynamicDesktop",
+   "name": "WinDynamicDesktop",
+   "owner": "t1m0thyj",
+   "description": "Port of macOS Mojave Dynamic Desktop feature to Windows",
+   "stars": 5082,
+   "forks": 299,
+   "language": "C#",
+   "topics": [
+    "desktop",
+    "dynamic-desktop",
+    "lockscreen",
+    "wallpaper",
+    "wallpaper-changer",
+    "windows",
+    "windows-10",
+    "windows-11"
+   ],
+   "pushedAt": "2026-12-10T04:01:17Z",
+   "avatar": "https://avatars.githubusercontent.com/u/22344007?v=4",
+   "url": "https://github.com/t1m0thyj/WinDynamicDesktop",
+   "homepage": "https://windd.info"
+  },
+  {
+   "license": "BSD-2-Clause,...",
+   "version": "2025.12",
+   "title": "PhotoDemon",
+   "summary": "便携的照片编辑器和批处理工具",
+   "categories": [
+    "graphics"
+   ],
+   "manifest": "Extras/photodemon.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/tannerhelland/PhotoDemon/releases/download/v2025.12/PhotoDemon-2025.12.zip",
+     "name": "PhotoDemon-2025.12.zip",
+     "file": true,
+     "digest": "sha256:269095087093575a975a66a9588cd8bcc18ff356d20fd4b2851f7e1088df75a1",
+     "size": 22620829
+    }
+   },
+   "fullName": "tannerhelland/PhotoDemon",
+   "name": "PhotoDemon",
+   "owner": "tannerhelland",
+   "description": "A free portable photo editor focused on pro-grade features, high performance, and maximum usability.",
+   "stars": 2460,
+   "forks": 263,
+   "language": "Visual Basic 6.0",
+   "topics": [
+    "computer-vision",
+    "image-editor",
+    "image-filters",
+    "image-processing",
+    "paint",
+    "photo-editor",
+    "vb6",
+    "win32"
+   ],
+   "pushedAt": "2026-11-24T18:03:42Z",
+   "avatar": "https://avatars.githubusercontent.com/u/1930029?v=4",
+   "url": "https://github.com/tannerhelland/PhotoDemon",
+   "homepage": "https://photodemon.org"
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "7.5.3",
+   "title": "Telegram Desktop",
+   "summary": "收发消息、文件和群组通知",
+   "categories": [
+    "communication"
+   ],
+   "manifest": "Extras/telegram.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/telegramdesktop/tdesktop/releases/download/v7.5.3/td-portable-win-x64-7.5.3.zip",
+     "name": "td-portable-win-x64-7.5.3.zip",
+     "file": true,
+     "digest": "sha256:de0ddc61e7327c80056eecb6a41e32cb821210c4dd6626acb0d5b6b3b5fc3a37",
+     "size": 92109485
+    }
+   },
+   "fullName": "telegramdesktop/tdesktop",
+   "name": "tdesktop",
+   "owner": "telegramdesktop",
+   "description": "Telegram Desktop messaging app",
+   "stars": 33927,
+   "forks": 7910,
+   "language": "C++",
+   "topics": [
+    "messenger",
+    "multi-platform",
+    "telegram",
+    "telegram-desktop",
+    "telegram-solution"
+   ],
+   "pushedAt": "2026-12-16T22:02:12Z",
+   "avatar": "https://avatars.githubusercontent.com/u/6113871?v=4",
+   "url": "https://github.com/telegramdesktop/tdesktop",
+   "homepage": "https://desktop.telegram.org/"
+  },
+  {
+   "license": "MIT",
+   "version": "4.17.1",
+   "title": "Text Grab",
+   "summary": "识别屏幕中的文字并复制到剪贴板",
+   "categories": [
+    "productivity"
+   ],
+   "manifest": "Extras/text-grab.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/TheJoeFin/Text-Grab/releases/download/v4.17.1/Text-Grab.exe",
+     "name": "Text-Grab.exe",
+     "file": true,
+     "digest": "sha256:c11fb6d6623e739fb7ef10f16b1492cb5b4891e4ff61a433f3621edff02c3f48",
+     "size": 144912992
+    }
+   },
+   "fullName": "TheJoeFin/Text-Grab",
+   "name": "Text-Grab",
+   "owner": "TheJoeFin",
+   "description": "Use OCR in Windows quickly and easily with Text Grab. With optional background process and notifications.",
+   "stars": 5145,
+   "forks": 342,
+   "language": "C#",
+   "topics": [
+    "dotnet",
+    "local-ai",
+    "msix",
+    "ocr",
+    "window-10",
+    "windows",
+    "windows-11",
+    "wpf"
+   ],
+   "pushedAt": "2026-12-15T05:58:05Z",
+   "avatar": "https://avatars.githubusercontent.com/u/7809853?v=4",
+   "url": "https://github.com/TheJoeFin/Text-Grab",
+   "homepage": "https://textgrab.net/"
+  },
+  {
+   "license": "MIT",
+   "version": "5.0.1",
+   "title": "Thonny",
+   "summary": "带有逐步调试功能的 Python 学习环境",
+   "categories": [
+    "developer"
+   ],
+   "manifest": "Extras/thonny.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/thonny/thonny/releases/download/v5.0.1/thonny-5.0.1-windows-portable-x64.zip",
+     "name": "thonny-5.0.1-windows-portable-x64.zip",
+     "file": true,
+     "digest": "sha256:031f2df02ca1e849cb677f5f2597e23e5826e8aab9bcaa96e05170667155ae9f",
+     "size": 46225570
+    }
+   },
+   "fullName": "thonny/thonny",
+   "name": "thonny",
+   "owner": "thonny",
+   "description": "Python IDE for beginners",
+   "stars": 4051,
+   "forks": 1275,
+   "language": "Python",
+   "topics": [
+    "ide",
+    "learning-programming",
+    "learning-python",
+    "python",
+    "thonny"
+   ],
+   "pushedAt": "2026-12-11T09:21:44Z",
+   "avatar": "https://avatars.githubusercontent.com/u/46202078?v=4",
+   "url": "https://github.com/thonny/thonny",
+   "homepage": "https://thonny.org"
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "2026.4",
+   "title": "TranslucentTB",
+   "summary": "按窗口状态调整 Windows 任务栏透明度",
+   "categories": [
+    "system"
+   ],
+   "manifest": "Extras/translucenttb.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/TranslucentTB/TranslucentTB/releases/download/2026.4/TranslucentTB-portable-x64.zip",
+     "name": "TranslucentTB-portable-x64.zip",
+     "file": true,
+     "digest": "sha256:7c0007cc1a1a1f6a3124fee3551fc3653a301d3162aeba78ed9ecf4cdd16aea3",
+     "size": 1814061
+    }
+   },
+   "fullName": "TranslucentTB/TranslucentTB",
+   "name": "TranslucentTB",
+   "owner": "TranslucentTB",
+   "description": "A lightweight utility that makes the Windows taskbar translucent/transparent.",
+   "stars": 21215,
+   "forks": 1299,
+   "language": "C++",
+   "topics": [
+    "acrylic",
+    "aero",
+    "blur",
+    "customization",
+    "discord",
+    "fluent-design",
+    "gitter",
+    "taskbar",
+    "undocumented",
+    "windows",
+    "windows-10"
+   ],
+   "pushedAt": "2026-12-10T02:55:13Z",
+   "avatar": "https://avatars.githubusercontent.com/u/25557326?v=4",
+   "url": "https://github.com/TranslucentTB/TranslucentTB",
+   "homepage": "https://translucenttb.github.io"
+  },
+  {
+   "license": "GPL-2.0-only|GPL-3.0-only",
+   "version": "4.1.5",
+   "title": "Transmission",
+   "summary": "简洁的 BitTorrent 下载客户端",
+   "categories": [
+    "network"
+   ],
+   "manifest": "Extras/transmission.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/transmission/transmission/releases/download/4.1.5/transmission-4.1.5-x64.msi",
+     "name": "transmission-4.1.5-x64.msi",
+     "file": true,
+     "digest": "sha256:207d227441a3a2109b9ab8497465a356aaea24a2dda59774165f30995176ae29",
+     "size": 23457792
+    }
+   },
+   "fullName": "transmission/transmission",
+   "name": "transmission",
+   "owner": "transmission",
+   "description": "Official Transmission BitTorrent client repository",
+   "stars": 15576,
+   "forks": 1526,
+   "language": "C++",
+   "topics": [],
+   "pushedAt": "2026-12-08T02:57:35Z",
+   "avatar": "https://avatars.githubusercontent.com/u/223312?v=4",
+   "url": "https://github.com/transmission/transmission",
+   "homepage": "https://transmissionbt.com"
+  },
+  {
+   "license": "BSD-3-Clause,MIT,BSDL,MPL-1.1",
+   "version": "3.5.1",
+   "title": "Aegisub",
+   "summary": "制作带有样式和特效的时间轴字幕",
+   "categories": [
+    "media"
+   ],
+   "manifest": "Extras/aegisub.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/TypesettingTools/Aegisub/releases/download/v3.5.1/Aegisub-3.5.1-x64-portable.zip",
+     "name": "Aegisub-3.5.1-x64-portable.zip",
+     "file": true,
+     "digest": "sha256:e8349f18e1bcd4d57e3361683a1289d8ce3f3baebad30228752a41414b444403",
+     "size": 56930108
+    }
+   },
+   "fullName": "TypesettingTools/Aegisub",
+   "name": "Aegisub",
+   "owner": "TypesettingTools",
+   "description": "Cross-platform advanced subtitle editor",
+   "stars": 2096,
+   "forks": 680,
+   "language": "C++",
+   "topics": [],
+   "pushedAt": "2026-12-17T13:25:53Z",
+   "avatar": "https://avatars.githubusercontent.com/u/8305036?v=4",
+   "url": "https://github.com/TypesettingTools/Aegisub",
+   "homepage": "http://www.aegisub.org"
+  },
+  {
+   "license": "Apache-2.0",
+   "version": "0.15.1",
+   "title": "Typst",
+   "summary": "用标记语言排版报告、论文和简历",
+   "categories": [
+    "productivity"
+   ],
+   "manifest": "Main/typst.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/typst/typst/releases/download/v0.15.1/typst-x86_64-pc-windows-msvc.zip",
+     "name": "typst-x86_64-pc-windows-msvc.zip",
+     "file": true,
+     "digest": "sha256:19ce3551153c2fe7ee9fa2f95208310c8f4d3209fedb699e0333faf8913f6736",
+     "size": 22463684
+    }
+   },
+   "fullName": "typst/typst",
+   "name": "typst",
+   "owner": "typst",
+   "description": "A markup-based typesetting system that is powerful and easy to learn.",
+   "stars": 57934,
+   "forks": 1847,
+   "language": "Rust",
+   "topics": [
+    "compiler",
+    "markup",
+    "typesetting",
+    "typst"
+   ],
+   "pushedAt": "2026-12-14T07:08:54Z",
+   "avatar": "https://avatars.githubusercontent.com/u/67595261?v=4",
+   "url": "https://github.com/typst/typst",
+   "homepage": "https://typst.app"
+  },
+  {
+   "license": "MIT",
+   "version": "4.4.0",
+   "title": "Bruno",
+   "summary": "用本地文件组织、发送和调试 API 请求",
+   "categories": [
+    "developer"
+   ],
+   "manifest": "Extras/bruno.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/usebruno/bruno/releases/download/v4.4.0/bruno_4.4.0_x64_win.zip",
+     "name": "bruno_4.4.0_x64_win.zip",
+     "file": true,
+     "digest": "sha256:6a81d51c8fe9f3d2bbb63febff95d93871b48b2340d0f73c65f162522a522821",
+     "size": 214580475
+    }
+   },
+   "fullName": "usebruno/bruno",
+   "name": "bruno",
+   "owner": "usebruno",
+   "description": "Opensource IDE For Exploring and Testing API's (lightweight alternative to Postman/Insomnia)",
+   "stars": 48908,
+   "forks": 3276,
+   "language": "JavaScript",
+   "topics": [
+    "api-client",
+    "api-testing",
+    "automation",
+    "developer-tools",
+    "git",
+    "graphql-client",
+    "http-client",
+    "javascript",
+    "openapi",
+    "openapi3",
+    "opensource",
+    "rest-api",
+    "testing",
+    "testing-tools"
+   ],
+   "pushedAt": "2026-12-18T08:11:16Z",
+   "avatar": "https://avatars.githubusercontent.com/u/114530840?v=4",
+   "url": "https://github.com/usebruno/bruno",
+   "homepage": "https://www.usebruno.com/"
+  },
+  {
+   "license": "LGPL-3.0-only",
+   "version": "4.19.0",
+   "title": "VNote",
+   "summary": "本地 Markdown 编辑与笔记管理",
+   "categories": [
+    "productivity"
+   ],
+   "manifest": "Extras/vnote.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/vnotex/vnote/releases/download/v4.19.0/VNote-4.19.0-win64.zip",
+     "name": "VNote-4.19.0-win64.zip",
+     "file": true,
+     "digest": "sha256:0d35f6c5ab2d7d7affa225d88a353723d15c065fcb2237fbb0eb8303d662e53f",
+     "size": 192617679
+    }
+   },
+   "fullName": "vnotex/vnote",
+   "name": "vnote",
+   "owner": "vnotex",
+   "description": "A pleasant note-taking platform with native speed, majoring in Markdown, MindMap, Typst, rich text, and plain text.",
+   "stars": 13111,
+   "forks": 1300,
+   "language": "C++",
+   "topics": [
+    "editor",
+    "markdown",
+    "mathjax",
+    "mindmap",
+    "note-taking",
+    "rich-text-editor",
+    "todo-app",
+    "typora-alternative",
+    "typst",
+    "vim"
+   ],
+   "pushedAt": "2026-12-18T09:25:32Z",
+   "avatar": "https://avatars.githubusercontent.com/u/48284031?v=4",
+   "url": "https://github.com/vnotex/vnote",
+   "homepage": "https://docs.vnote.fun"
+  },
+  {
+   "license": "MIT",
+   "version": "1.143.17232",
+   "title": "VSCodium",
+   "summary": "基于 VS Code 开源代码构建的编辑器",
+   "categories": [
+    "developer"
+   ],
+   "manifest": "Extras/vscodium.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/VSCodium/vscodium/releases/download/1.143.17232/VSCodium-win32-x64-1.143.17232.zip",
+     "name": "VSCodium-win32-x64-1.143.17232.zip",
+     "file": true,
+     "digest": "sha256:a1090868af8ac0ac04c22d79fdd02246fa115a78daf38a741d8db06df1753c1d",
+     "size": 231406156
+    }
+   },
+   "fullName": "VSCodium/vscodium",
+   "name": "vscodium",
+   "owner": "VSCodium",
+   "description": "binary releases of VS Code without MS branding/telemetry/licensing",
+   "stars": 34549,
+   "forks": 1965,
+   "language": "Shell",
+   "topics": [
+    "editor",
+    "floss",
+    "ide",
+    "open-source-licensing",
+    "vscode"
+   ],
+   "pushedAt": "2026-12-17T00:28:41Z",
+   "avatar": "https://avatars.githubusercontent.com/u/40338071?v=4",
+   "url": "https://github.com/VSCodium/vscodium",
+   "homepage": "https://vscodium.com"
+  },
+  {
+   "license": "MIT",
+   "version": "16.0",
+   "title": "Beeftext",
+   "summary": "把输入的缩写展开成常用文本片段",
+   "categories": [
+    "productivity"
+   ],
+   "manifest": "Extras/beeftext.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/xmichelo/Beeftext/releases/download/v16.0/Beeftext-16.0-PortableEdition.zip",
+     "name": "Beeftext-16.0-PortableEdition.zip",
+     "file": true,
+     "digest": "sha256:4a64ed2bf2ea8a853dad4fb5453e058bd01287d9ed09185ec02e0d5f81f8018d",
+     "size": 12562168
+    }
+   },
+   "fullName": "xmichelo/Beeftext",
+   "name": "Beeftext",
+   "owner": "xmichelo",
+   "description": "A text snippet tool for Windows.",
+   "stars": 1337,
+   "forks": 90,
+   "language": "C++",
+   "topics": [
+    "cpp",
+    "expander",
+    "open-source",
+    "productivity",
+    "qt",
+    "snippets",
+    "text",
+    "text-snippets",
+    "textexpander",
+    "tools",
+    "visual-studio",
+    "windows"
+   ],
+   "pushedAt": "2024-06-15T19:43:37Z",
+   "avatar": "https://avatars.githubusercontent.com/u/1926756?v=4",
+   "url": "https://github.com/xmichelo/Beeftext",
+   "homepage": "https://beeftext.org"
+  },
+  {
+   "license": "GPL-2.0-or-later",
+   "version": "1.3.8",
+   "title": "Xournal++",
+   "summary": "手写笔记和标注 PDF 文件",
+   "categories": [
+    "productivity"
+   ],
+   "manifest": "Extras/xournalpp.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/xournalpp/xournalpp/releases/download/v1.3.8/xournalpp-1.3.8-windows-portable-AMD64.zip",
+     "name": "xournalpp-1.3.8-windows-portable-AMD64.zip",
+     "file": true,
+     "digest": "sha256:ed85dc5765c2cea8b3f3d224bbda1dd454f197c4c938ecd939f3d922daae488d",
+     "size": 98214281
+    }
+   },
+   "fullName": "xournalpp/xournalpp",
+   "name": "xournalpp",
+   "owner": "xournalpp",
+   "description": "Xournal++ is a handwriting notetaking software with PDF annotation support. Written in C++ with GTK3, supporting Linux (e.g. Ubuntu, Debian, Arch, SUSE), macOS and Windows 10. Supports pen input from devices such as Wacom Tablets.",
+   "stars": 15836,
+   "forks": 1210,
+   "language": "C++",
+   "topics": [
+    "c-plus-plus",
+    "crossplatform",
+    "gtk3",
+    "notes",
+    "notetaking",
+    "pdf",
+    "pdf-viewer",
+    "pen"
+   ],
+   "pushedAt": "2026-12-18T01:29:36Z",
+   "avatar": "https://avatars.githubusercontent.com/u/5192682?v=4",
+   "url": "https://github.com/xournalpp/xournalpp",
+   "homepage": "https://xournalpp.github.io"
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "10.6.0.261216547",
+   "title": "YACReader",
+   "summary": "整理漫画书库和阅读漫画",
+   "categories": [
+    "reading"
+   ],
+   "manifest": "Extras/yacreader.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/YACReader/yacreader/releases/download/10.6.0/YACReader-v10.6.0.261216547-winx64-7z-qt6.exe",
+     "name": "YACReader-v10.6.0.261216547-winx64-7z-qt6.exe",
+     "file": true,
+     "digest": "sha256:21700059297ec7609c860a293eb94750bda8f660e0b6b1951676865609396cab",
+     "size": 62204184
+    }
+   },
+   "fullName": "YACReader/yacreader",
+   "name": "yacreader",
+   "owner": "YACReader",
+   "description": "This repo contains the code of YACReader's desktop version.",
+   "stars": 1468,
+   "forks": 135,
+   "language": "C++",
+   "topics": [
+    "hacktoberfest",
+    "hacktoberfest2022"
+   ],
+   "pushedAt": "2026-12-16T10:28:56Z",
+   "avatar": "https://avatars.githubusercontent.com/u/38795239?v=4",
+   "url": "https://github.com/YACReader/yacreader",
+   "homepage": "https://www.yacreader.com"
+  },
+  {
+   "license": "Unlicense",
+   "version": "2026.12.12",
+   "title": "yt-dlp",
+   "summary": "在命令行管理音视频下载与格式选择",
+   "categories": [
+    "media"
+   ],
+   "manifest": "Main/yt-dlp.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp.exe",
+     "name": "yt-dlp.exe",
+     "file": true,
+     "digest": "sha256:4ecf269cf8d492df9a1e5c8b52658a2b531bb18cb7739045229707fa3d8c76b6",
+     "size": 23676803
+    }
+   },
+   "fullName": "yt-dlp/yt-dlp",
+   "name": "yt-dlp",
+   "owner": "yt-dlp",
+   "description": "A feature-rich command-line audio/video downloader",
+   "stars": 216387,
+   "forks": 19220,
+   "language": "Python",
+   "topics": [
+    "cli",
+    "downloader",
+    "python",
+    "sponsorblock",
+    "youtube-dl",
+    "youtube-downloader",
+    "yt-dlp"
+   ],
+   "pushedAt": "2026-12-17T23:25:05Z",
+   "avatar": "https://avatars.githubusercontent.com/u/79589310?v=4",
+   "url": "https://github.com/yt-dlp/yt-dlp",
+   "homepage": "https://discord.gg/H5MNcFW63r"
+  },
+  {
+   "license": "AGPL-3.0, Apache-2.0, GPL-3.0",
+   "version": "1.33.0",
+   "title": "Zed",
+   "summary": "支持协作和项目导航的代码编辑器",
+   "categories": [
+    "developer"
+   ],
+   "manifest": "Extras/zed.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/zed-industries/zed/releases/download/v1.33.0/Zed-x86_64.exe",
+     "name": "Zed-x86_64.exe",
+     "file": true,
+     "digest": "sha256:24dc5959b4b39de3e547176bd09c0fb8a2705e0cc66625f56eff54d775f395d5",
+     "size": 71222488
+    }
+   },
+   "fullName": "zed-industries/zed",
+   "name": "zed",
+   "owner": "zed-industries",
+   "description": "Code at the speed of thought – Zed is a high-performance, multiplayer code editor from the creators of Atom and Tree-sitter.",
+   "stars": 97157,
+   "forks": 12184,
+   "language": "Rust",
+   "topics": [
+    "gpui",
+    "rust-lang",
+    "text-editor",
+    "zed"
+   ],
+   "pushedAt": "2026-12-18T09:26:55Z",
+   "avatar": "https://avatars.githubusercontent.com/u/79345384?v=4",
+   "url": "https://github.com/zed-industries/zed",
+   "homepage": "https://zed.dev"
+  },
+  {
+   "license": "GPL-3.0-only",
+   "version": "2.78",
+   "title": "MusicPlayer2",
+   "summary": "本地音乐播放、歌词显示与曲库管理",
+   "categories": [
+    "media"
+   ],
+   "manifest": "Extras/musicplayer2.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/zhongyang219/MusicPlayer2/releases/download/V2.78/MusicPlayer2_V2.78_x64.zip",
+     "name": "MusicPlayer2_V2.78_x64.zip",
+     "file": true,
+     "digest": "sha256:195fa94c281f95b50658875f604e23852ed7559bae966fb9136df7f5226df839",
+     "size": 6393810
+    }
+   },
+   "fullName": "zhongyang219/MusicPlayer2",
+   "name": "MusicPlayer2",
+   "owner": "zhongyang219",
+   "description": "MusicPlayer2是一款功能强大的本地音乐播放软件，旨在为用户提供最佳的本地音乐播放体验。它支持歌词显示、歌词卡拉OK样式显示、歌词在线下载、歌词编辑、歌曲标签识别、专辑封面显示、专辑封面在线下载、频谱分析、音效设置、任务栏缩略图按钮、主题颜色、格式转换等功能，支持高度自定义的界面布局，支持多种播放内核（BASS和FFMpeg）。播放器支持大部分常见的音频格式。",
+   "stars": 6839,
+   "forks": 534,
+   "language": "C++",
+   "topics": [],
+   "pushedAt": "2026-10-04T14:29:25Z",
+   "avatar": "https://avatars.githubusercontent.com/u/30562462?v=4",
+   "url": "https://github.com/zhongyang219/MusicPlayer2",
+   "homepage": ""
+  },
+  {
+   "license": "MIT",
+   "version": "1.86",
+   "title": "TrafficMonitor",
+   "summary": "在任务栏查看网速、处理器和内存占用",
+   "categories": [
+    "system"
+   ],
+   "manifest": "Extras/trafficmonitor.json",
+   "downloads": {
+    "windows": {
+     "url": "https://github.com/zhongyang219/TrafficMonitor/releases/download/V1.86/TrafficMonitor_V1.86_x64.zip",
+     "name": "TrafficMonitor_V1.86_x64.zip",
+     "file": true,
+     "digest": "sha256:948ddc12cc582e8cf0b7b32e0064544f6f711265a7671c2e47343a6a0ff4908e",
+     "size": 1471133
+    }
+   },
+   "fullName": "zhongyang219/TrafficMonitor",
+   "name": "TrafficMonitor",
+   "owner": "zhongyang219",
+   "description": "这是一个用于显示当前网速、CPU及内存利用率的桌面悬浮窗软件，并支持任务栏显示，支持更换皮肤。",
+   "stars": 47400,
+   "forks": 3912,
+   "language": "C++",
+   "topics": [],
+   "pushedAt": "2026-09-27T07:42:03Z",
+   "avatar": "https://avatars.githubusercontent.com/u/30562462?v=4",
+   "url": "https://github.com/zhongyang219/TrafficMonitor",
+   "homepage": null
+  }
+ ]
+}

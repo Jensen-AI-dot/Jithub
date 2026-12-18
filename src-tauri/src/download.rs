@@ -1,0 +1,360 @@
+use crate::{
+    release::{approved, Asset},
+    store::{lock, Result, Transfer},
+    windows,
+};
+use crate::{Services, Shared};
+use reqwest::Client;
+use sha2::{Digest, Sha256, Sha512};
+use std::{
+    collections::HashMap,
+    path::{Path, PathBuf},
+    sync::Mutex,
+    time::{Duration, Instant},
+};
+use tokio::{
+    fs,
+    io::AsyncWriteExt,
+    sync::{oneshot, Semaphore},
+};
+
+pub struct Queue {
+    pub directory: PathBuf,
+    slots: Semaphore,
+    tasks: Mutex<HashMap<i64, oneshot::Sender<()>>>,
+}
+impl Queue {
+    pub fn new(directory: PathBuf) -> Self {
+        Self {
+            directory,
+            slots: Semaphore::new(2),
+            tasks: Mutex::new(HashMap::new()),
+        }
+    }
+}
+
+fn verify(asset: &Asset, done: u64, hash: &str, sha512: Option<&str>) -> Result<()> {
+    if asset.size != done {
+        return Err("文件不完整，请重新下载".into());
+    }
+    if let Some(digest) = &asset.digest {
+        let expected = match sha512 {
+            Some(value) => format!("sha512:{value}"),
+            None => format!("sha256:{hash}"),
+        };
+        if !digest.eq_ignore_ascii_case(&expected) {
+            return Err("文件校验值与发布记录不一致，已丢弃临时文件".into());
+        }
+    }
+    Ok(())
+}
+
+fn publish(app: &Services, t: &Transfer) {
+    (app.notify)(t);
+}
+async fn stream(
+    client: &Client,
+    asset: &Asset,
+    part: &mut fs::File,
+    t: &mut Transfer,
+    notify: impl Fn(&Transfer),
+) -> Result<()> {
+    let mut response = if t.repo == crate::update::ID {
+        crate::update::response(asset).await?
+    } else {
+        client
+            .get(&asset.url)
+            .send()
+            .await
+            .map_err(|_| "无法连接 GitHub，请检查网络后重试")?
+    };
+    if !response.status().is_success() {
+        return Err(format!("下载失败（HTTP {}）", response.status().as_u16()));
+    }
+    let mut hash = Sha256::new();
+    let mut extra = asset
+        .digest
+        .as_deref()
+        .filter(|s| s.starts_with("sha512:"))
+        .map(|_| Sha512::new());
+    let mut last = Instant::now();
+    while let Some(chunk) = response.chunk().await.map_err(|_| "网络连接中断，请重试")? {
+        if t.done + chunk.len() as u64 > asset.size {
+            return Err("下载文件超出预期大小".into());
+        }
+        part.write_all(&chunk)
+            .await
+            .map_err(|_| "无法写入文件，请检查剩余空间")?;
+        hash.update(&chunk);
+        if let Some(h) = extra.as_mut() {
+            h.update(&chunk)
+        }
+        t.done += chunk.len() as u64;
+        if last.elapsed() > Duration::from_millis(160) {
+            notify(t);
+            last = Instant::now();
+        }
+    }
+    part.sync_all().await.map_err(|_| "无法保存下载文件")?;
+    let checksum = format!("{:x}", hash.finalize());
+    let sha512 = extra.map(|h| format!("{:x}", h.finalize()));
+    verify(asset, t.done, &checksum, sha512.as_deref())?;
+    t.digest = checksum;
+    Ok(())
+}
+
+async fn run(
+    app: &Services,
+    t: &mut Transfer,
+    asset: Asset,
+    mut stop: oneshot::Receiver<()>,
+) -> Result<PathBuf> {
+    let q = &app.queue;
+    let _permit = tokio::select! {
+        _=&mut stop=>return Err("已取消".into()),
+        p=q.slots.acquire()=>p.map_err(|_|"队列已关闭")?,
+    };
+    t.status = "downloading".into();
+    lock(&app.db)?.update(t, None)?;
+    publish(app, t);
+    fs::create_dir_all(&q.directory)
+        .await
+        .map_err(|_| "无法创建下载目录")?;
+    let part = q.directory.join(format!(
+        ".jithub-{}-{}-{}.part",
+        std::process::id(),
+        t.id,
+        t.created
+    ));
+    let mut file = fs::OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .open(&part)
+        .await
+        .map_err(|_| "无法新建临时文件")?;
+    let client = &app.client;
+    let result = tokio::select! {
+        _=&mut stop=>Err("已取消".into()),
+        x=stream(client,&asset,&mut file,t,|progress|publish(app,progress))=>x,
+    };
+    drop(file);
+    let outcome = match result {
+        Ok(()) => finish(&q.directory, &part, &asset.name).await,
+        Err(e) => Err(e),
+    };
+    let _ = fs::remove_file(&part).await;
+    if outcome.is_ok() {
+        t.message = if asset
+            .digest
+            .as_deref()
+            .is_some_and(|s| s.starts_with("sha512:"))
+        {
+            "SHA-512 校验通过"
+        } else if asset.digest.is_some() {
+            "SHA-256 校验通过"
+        } else {
+            "GitHub 未提供校验值"
+        }
+        .into();
+    }
+    outcome
+}
+
+// Never replace a file the user already owns. Linking publishes only a fully written file.
+async fn finish(directory: &Path, part: &Path, name: &str) -> Result<PathBuf> {
+    // Keep Windows' Internet Zone warning on each new file, including installers.
+    #[cfg(windows)]
+    {
+        let mut zone = part.as_os_str().to_os_string();
+        zone.push(":Zone.Identifier");
+        fs::write(zone, b"[ZoneTransfer]\r\nZoneId=3\r\n")
+            .await
+            .map_err(|_| "无法标记网络文件，请确认下载目录支持 NTFS 文件流")?;
+    }
+    let (base, ext) = name.rsplit_once('.').ok_or("文件名无效")?;
+    for i in 0..1000 {
+        let path = directory.join(if i == 0 {
+            name.to_owned()
+        } else {
+            format!("{base} ({i}).{ext}")
+        });
+        match fs::hard_link(part, &path).await {
+            Ok(_) => return Ok(path),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(_) => return Err("无法保存，请确认下载文件夹支持硬链接并且有写入权限".into()),
+        }
+    }
+    Err("同名文件过多".into())
+}
+
+pub fn start(app: Shared, repo: String, name: String) -> Result<Transfer> {
+    let asset = approved(&app.releases, &repo)?
+        .assets
+        .into_iter()
+        .find(|a| a.name == name)
+        .ok_or("此文件不在已确认的发布列表中")?;
+    enqueue(app, repo, asset)
+}
+
+pub(crate) fn enqueue(app: Shared, repo: String, asset: Asset) -> Result<Transfer> {
+    let mut t = lock(&app.db)?.add(&repo, &asset.name, asset.size)?;
+    let (tx, rx) = oneshot::channel();
+    lock(&app.queue.tasks)?.insert(t.id, tx);
+    let queued = t.clone();
+    tauri::async_runtime::spawn(async move {
+        let result = run(&app, &mut t, asset, rx).await;
+        let path = match result {
+            Ok(path) => {
+                t.status = "complete".into();
+                if let Some(name) = path.file_name() {
+                    t.name = name.to_string_lossy().into_owned();
+                }
+                Some(path.to_string_lossy().into_owned())
+            }
+            Err(e) => {
+                t.status = if e == "已取消" {
+                    "cancelled"
+                } else {
+                    "failed"
+                }
+                .into();
+                t.message = e;
+                None
+            }
+        };
+        if let Ok(mut tasks) = lock(&app.queue.tasks) {
+            tasks.remove(&t.id);
+        }
+        if let Err(e) = lock(&app.db).and_then(|s| s.update(&t, path.as_deref())) {
+            t.message = format!("记录保存失败，{e}")
+        }
+        publish(&app, &t);
+    });
+    Ok(queued)
+}
+pub fn cancel(id: i64, q: &Queue) -> Result<()> {
+    if let Some(tx) = lock(&q.tasks)?.remove(&id) {
+        let _ = tx.send(());
+    }
+    Ok(())
+}
+pub fn reveal(id: Option<i64>, db: &crate::store::Store, q: &Queue) -> Result<()> {
+    if let Some(id) = id {
+        let path = PathBuf::from(
+            lock(db)?
+                .db
+                .query_row(
+                    "SELECT path FROM transfers WHERE id=?1 AND status='complete'",
+                    [id],
+                    |r| r.get::<_, String>(0),
+                )
+                .map_err(|_| "未找到下载记录")?,
+        );
+        if path.parent() != Some(q.directory.as_path()) {
+            return Err("下载目录已变更".into());
+        }
+        windows::explorer(&path, true)
+    } else {
+        std::fs::create_dir_all(&q.directory).map_err(|_| "无法创建下载目录")?;
+        windows::explorer(&q.directory, false)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn wrong_size_and_hash_fail() {
+        let a = Asset {
+            name: "a.zip".into(),
+            url: String::new(),
+            size: 9,
+            digest: Some("sha256:abc".into()),
+        };
+        assert!(verify(&a, 9, "abc", None).is_ok());
+        assert!(verify(&a, 9, "def", None).is_err());
+        assert!(verify(&a, 3, "abc", None).is_err());
+        let b = Asset {
+            digest: Some("sha512:123".into()),
+            ..a
+        };
+        assert!(verify(&b, 9, "abc", Some("123")).is_ok());
+        assert!(verify(&b, 9, "abc", Some("abc")).is_err());
+    }
+    #[tokio::test]
+    #[ignore = "downloads two public Windows packages into an isolated temporary directory"]
+    async fn live_packages() {
+        let dir = tempfile::tempdir().unwrap();
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let app = Services::open(":memory:".into(), dir.path().into(), move |t| {
+            if matches!(t.status.as_str(), "complete" | "failed" | "cancelled") {
+                let _ = tx.send(t.clone());
+            }
+        })
+        .unwrap();
+        async fn completed(rx: &mut tokio::sync::mpsc::UnboundedReceiver<Transfer>) -> Transfer {
+            tokio::time::timeout(Duration::from_secs(80), rx.recv())
+                .await
+                .unwrap()
+                .unwrap()
+        }
+        for id in ["RamonUnch/AltSnap", "pbatard/rufus"] {
+            let info = crate::release::release(id.into(), &app.client, &app.db, &app.releases)
+                .await
+                .unwrap();
+            assert!(!info.held);
+            let file = info
+                .assets
+                .iter()
+                .find(|a| a.size < 10 * 1024 * 1024 && a.digest.is_some())
+                .expect("small verified package");
+            if id == "RamonUnch/AltSnap" {
+                let job = start(app.clone(), id.into(), file.name.clone()).unwrap();
+                cancel(job.id, &app.queue).unwrap();
+                let cancelled = completed(&mut rx).await;
+                assert_eq!(cancelled.status, "cancelled");
+                assert!(dir.path().read_dir().unwrap().next().is_none());
+            }
+            start(app.clone(), id.into(), file.name.clone()).unwrap();
+            let saved = completed(&mut rx).await;
+            assert_eq!(saved.status, "complete", "{}", saved.message);
+            let data = std::fs::read(dir.path().join(&saved.name)).unwrap();
+            assert_eq!(data.len() as u64, file.size);
+            assert_eq!(format!("{:x}", Sha256::digest(&data)), saved.digest);
+            println!(
+                "{id} {} {} {} {}",
+                info.status, saved.name, saved.size, saved.message
+            );
+        }
+    }
+    #[tokio::test]
+    async fn preserve_existing_file() {
+        let dir = std::env::temp_dir().join(format!(
+            "jithub-test-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir(&dir).await.unwrap();
+        let part = dir.join("part");
+        let old = dir.join("test.zip");
+        fs::write(&old, b"one").await.unwrap();
+        fs::write(&part, b"two").await.unwrap();
+        let path = finish(&dir, &part, "test.zip").await.unwrap();
+        assert_eq!(fs::read(&old).await.unwrap(), b"one");
+        assert_eq!(fs::read(&path).await.unwrap(), b"two");
+        #[cfg(windows)]
+        assert_eq!(
+            fs::read(format!("{}:Zone.Identifier", path.display()))
+                .await
+                .unwrap(),
+            b"[ZoneTransfer]\r\nZoneId=3\r\n"
+        );
+        for p in [old, part, path] {
+            fs::remove_file(p).await.unwrap();
+        }
+        fs::remove_dir(dir).await.unwrap();
+    }
+}

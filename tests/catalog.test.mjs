@@ -1,0 +1,122 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync, existsSync, readdirSync } from 'node:fs'
+import { prepare, query, labels, newer, putTransfer, active, bytes, withCharts, updateTransfer } from '../src/model.ts'
+import extra from '../data/windows.json' with { type: 'json' }
+import seed from '../data/catalog.json' with { type: 'json' }
+import icons from '../src/icons.json' with { type: 'json' }
+import config from '../src-tauri/tauri.conf.json' with { type: 'json' }
+import pkg from '../package.json' with { type: 'json' }
+
+const items = prepare(seed.apps)
+const read = path => readFileSync(path, 'utf8')
+test('only Windows entries are indexed, with usable Chinese categories', () => {
+  assert.equal(items.length, 253)
+  assert.equal(new Set(items.map(a => a.fullName)).size, items.length)
+  assert.ok(items.every(a => a.downloads.windows.file === true && a.groups.length && a.groups.every(g => labels[g])))
+  assert.deepEqual(new Set(items.flatMap(a => a.groups)), new Set(Object.keys(labels)))
+})
+
+test('bundled Windows additions merge without case collisions or stray icons', () => {
+  const additions = prepare(extra.apps)
+  const all = [...items, ...additions]
+  assert.equal(additions.length, 151)
+  assert.equal(all.length, 404)
+  assert.equal(new Set(all.map(x => x.fullName.toLowerCase())).size, all.length)
+  assert.ok(additions.every(a => a.manifest && a.title && a.summary && a.groups.length && a.groups.every(g => labels[g])))
+  for (const name of ['LocalSend', 'ShareX', 'OBS Studio', 'QuickLook']) assert.equal(query(all, name)[0].title, name)
+  const keys = new Set(all.map(a => a.fullName.replace('/', '__')))
+  for (const key of icons) assert.ok(keys.has(key), key)
+})
+
+test('chart refresh can lower stars, keeps newer seed values and does not reorder or mutate the directory', () => {
+  const catalog = { generatedAt: '2026-01-02T00:00:00Z', apps: [items[0], items[1], items[2], extra.apps[0]] }
+  const at = Date.parse(catalog.generatedAt)/1000
+  const stats = { stars:0, at, pushedAt:'2026-01-01T12:30:00Z' }
+  const before = structuredClone(catalog)
+  const [a,b,c,d] = catalog.apps.map(x => x.fullName.toLowerCase())
+  const result = withCharts(catalog, { entries: { [a]:stats, [b]:{...stats,at:at-1}, [d]:{...stats,at:at+5}, unknown:stats } })
+  assert.deepEqual(result.map(x => x.fullName.toLowerCase()),[a,b,c,d])
+  assert.equal(result[0].stars,0)
+  assert.equal(result[0].pushedAt,stats.pushedAt)
+  assert.equal(result[1],catalog.apps[1])
+  assert.equal(result[2],catalog.apps[2])
+  assert.equal(result[3].stars,0)
+  assert.deepEqual(catalog,before)
+})
+
+test('Chinese, repository, mixed case and multi-term searches share an index', () => {
+  assert.equal(query(items, '思源笔记')[0].fullName, 'siyuan-note/siyuan')
+  assert.equal(query(items, 'MICROSOFT/terminal')[0].title, 'Windows Terminal')
+  assert.equal(query(items, '系统工具  powertoys')[0].fullName, 'microsoft/PowerToys')
+  assert.equal(query(items, '  投屏  安卓 ')[0].title, 'scrcpy')
+  assert.deepEqual(query(items, 'does-not-exist-123.456.789'), [])
+})
+
+test('sort by star count, last activity and application name without changing the catalog', () => {
+  const ids = items.map(a => a.fullName)
+  const stars = query(items, '')
+  const recent = query(items, '', 'recent')
+  const alpha = query(items, '', 'name')
+  assert.ok(stars.every((a,i) => !i || stars[i-1].stars >= a.stars))
+  assert.ok(recent.every((a,i) => !i || recent[i-1].pushedAt >= a.pushedAt))
+  assert.ok(alpha.every((a,i) => !i || alpha[i-1].title.localeCompare(a.title,'zh-CN') <= 0))
+  assert.deepEqual(items.map(a => a.fullName), ids)
+})
+
+test('only comparable stable versions produce update prompts', () => {
+  assert.equal(newer('1.9.0', 'v1.10'), true)
+  assert.equal(newer('1.10.0.2', 'v1.10.0.3'), true)
+  assert.equal(newer('1.10.0.0', '1.10'), false)
+  assert.equal(newer('1.10.0', '1.9.9'), false)
+  for (const s of ['beta', 'V3.0-rc1', '2026.05-preview', 'nightly', undefined, '']) assert.equal(newer('1.0', s), false)
+})
+
+test('an early transfer event wins over late IPC responses and out-of-order chunks', () => {
+  const job = { id: 14, status: 'queued', done: 0, size: 200 }
+  const chunk = { ...job, status: 'downloading', done: 100 }
+  const list = putTransfer([{...job, id: 15}], chunk)
+  assert.deepEqual(putTransfer(list, job), list)
+  assert.deepEqual(putTransfer(list, { ...chunk, done: 25 }), list)
+  assert.deepEqual(list.map(t => t.id), [15, 14])
+  for (const status of ['complete','cancelled','failed']) {
+    const terminal = putTransfer(list, {...chunk, status})
+    assert.equal(active(terminal[1]), false)
+    assert.deepEqual(putTransfer(terminal, chunk), terminal)
+  }
+  assert.equal(bytes(1024 * 1536), '1.5 MB')
+})
+
+test('update status only follows the selected release, even after a filename collision', () => {
+  const release = { file:'Jithub-0.2.1-windows-x64-Setup.exe', size:1200, sha256:'f'.repeat(64) }
+  const activeJob = { repo:'@jithub', name:release.file, size:1200, status:'downloading', digest:'' }
+  const renamed = { ...activeJob, name:'Jithub-0.2.1-windows-x64-Setup (1).exe', status:'complete', digest:release.sha256 }
+  const unrelated = [ {...activeJob,name:'Jithub-0.2.1-windows-x64.zip'}, {...activeJob,size:1199}, {...activeJob,repo:'test/app'},
+    {...activeJob,status:'complete',digest:'1'.repeat(64)} ]
+  assert.equal(updateTransfer(unrelated,release),undefined)
+  assert.equal(updateTransfer([activeJob]),undefined)
+  assert.equal(updateTransfer([activeJob,renamed],release),activeJob)
+  assert.equal(updateTransfer([...unrelated,renamed],release),renamed)
+})
+
+test('offline app icons and storefront art ship with the application', () => {
+  assert.equal(new Set(icons).size, icons.length)
+  assert.equal(icons.length, readdirSync('public/icons').length)
+  for (const key of icons) assert.ok(existsSync(`public/icons/${key}.webp`), key)
+  for (const name of ['lively', 'power', 'music']) assert.ok(existsSync(`public/${name}.webp`))
+})
+
+test('executable, window and frontend consistently use Jithub branding', () => {
+  assert.equal(config.productName, 'Jithub')
+  assert.equal(config.identifier, 'app.jithub.desktop')
+  assert.equal(config.app.windows[0].title, config.productName)
+  assert.equal(pkg.version, config.version)
+  assert.equal(read('src-tauri/Cargo.toml').match(/^version = "([^"]+)"/m)[1], pkg.version)
+  assert.equal(pkg.name, config.productName.toLowerCase())
+  assert.match(read('index.html'), /<title>Jithub<\/title>/)
+  assert.match(read('index.html'), /href="\/jithub.svg"/)
+  assert.match(read('src-tauri/Cargo.toml'), /\[\[bin\]\]\s*name = "Jithub"/)
+  assert.ok(existsSync('public/jithub.svg'))
+  for (const icon of config.bundle.icon) assert.ok(existsSync(`src-tauri/${icon}`))
+  assert.equal(existsSync('public/logo.png'), false)
+})

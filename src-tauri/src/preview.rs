@@ -1,0 +1,105 @@
+//! Local Vite child only. Newline-delimited JSON travels over inherited pipes.
+use jithub::{
+    download, project, release,
+    store::{lock, Result},
+    Services, Shared,
+};
+use serde::Deserialize;
+use serde_json::{json, Value};
+use std::io::{self, BufRead, Write};
+
+#[derive(Deserialize)]
+#[serde(tag = "cmd", rename_all = "snake_case", deny_unknown_fields)]
+enum Command {
+    Startup {},
+    SyncCatalog {},
+    CheckUpdate {},
+    RefreshCharts { manual: bool },
+    Readme { repo: String },
+    Release { repo: String },
+    Download { repo: String, name: String },
+    Cancel { id: i64 },
+    Reveal { id: Option<i64> },
+    History {},
+}
+async fn dispatch(app: Shared, cmd: Command) -> Result<Value> {
+    Ok(match cmd {
+        Command::Startup {} => {
+            let mut state = app.startup()?;
+            state.machine.packages.clear();
+            json!(state)
+        }
+        Command::RefreshCharts { manual } => json!(jithub::charts::refresh(&app, manual).await?),
+        Command::CheckUpdate {} => json!(jithub::update::check().await?),
+        Command::SyncCatalog {} => json!(app.sync_catalog().await?),
+        Command::Readme { repo } => json!(project::readme(&app, &repo).await?),
+        Command::Release { repo } => {
+            json!(release::release(repo, &app.client, &app.db, &app.releases).await?)
+        }
+        Command::Download { repo, name } => json!(download::start(app, repo, name)?),
+        Command::Cancel { id } => {
+            download::cancel(id, &app.queue)?;
+            Value::Null
+        }
+        Command::Reveal { id } => {
+            download::reveal(id, &app.db, &app.queue)?;
+            Value::Null
+        }
+        Command::History {} => json!(lock(&app.db)?.history()?),
+    })
+}
+fn write(message: Value) {
+    let mut out = io::stdout().lock();
+    let _ = writeln!(out, "{message}");
+    let _ = out.flush();
+}
+fn main() -> Result<()> {
+    let base = dirs::data_local_dir()
+        .ok_or("无法定位数据目录")?
+        .join("app.jithub.desktop");
+    std::fs::create_dir_all(&base).map_err(|e| e.to_string())?;
+    let dir = dirs::download_dir()
+        .ok_or("无法定位下载目录")?
+        .join("Jithub");
+    let app = Services::open(base.join("preview.db"), dir, |t| {
+        write(json!({"transfer":t}))
+    })?;
+    for line in io::stdin()
+        .lock()
+        .lines()
+        .map_while(std::result::Result::ok)
+    {
+        let Ok((seq, request)) = serde_json::from_str::<(u64, Value)>(&line) else {
+            continue;
+        };
+        let app = app.clone();
+        tauri::async_runtime::spawn(async move {
+            let result = match serde_json::from_value::<Command>(request) {
+                Ok(cmd) => dispatch(app, cmd).await,
+                Err(_) => Err("无效的预览命令".into()),
+            };
+            write(match result {
+                Ok(data) => json!({"seq":seq,"data":data}),
+                Err(error) => json!({"seq":seq,"error":error}),
+            });
+        });
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn preview_cannot_install_or_supply_urls_or_paths() {
+        for args in [
+            json!({"cmd":"install","repo":"microsoft/PowerToys"}),
+            json!({"cmd":"download_update","sha256":"hash"}),
+            json!({"cmd":"check_update","url":"https://other"}),
+            json!({"cmd":"download","repo":"a/b","name":"a.exe","url":"https://other"}),
+            json!({"cmd":"reveal","path":"C:/"}),
+        ] {
+            assert!(serde_json::from_value::<Command>(args).is_err());
+        }
+    }
+}

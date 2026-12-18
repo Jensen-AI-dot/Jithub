@@ -1,0 +1,124 @@
+"""Build the per-user Windows setup from the exact ZIP produced by portable.py.
+
+Requires NSIS 3.13 (makensis on PATH or --makensis) and Python Pillow.
+Run python tools/installer.py --notes "本版更新说明" after the Tauri release build.
+Omit --notes to reuse an existing portable package. Produces latest-installer.json
+for 0.2.1+ and keeps latest.json for ZIP-only 0.2.0 readers. Does not publish files.
+"""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import struct
+import subprocess
+import zipfile
+
+from PIL import Image, ImageDraw
+
+ROOT = Path(__file__).resolve().parents[1]
+FILES = {'Jithub.exe', 'WebView2Loader.dll', 'LICENSE', 'THIRD-PARTY-NOTICES.txt', '使用说明.txt'}
+
+
+def wizard_art(dest):
+    # Use the desktop app artwork throughout the native installer and uninstaller.
+    scale = 2
+    width, height = 164 * scale, 314 * scale
+    bg = Image.new('RGB', (width, height))
+    draw = ImageDraw.Draw(bg)
+    for y in range(height):
+        t = y / height
+        draw.line((0, y, width, y), (int(18 + 8*t), int(31 + 26*t), int(67 + 62*t)))
+    for radius in range(95, 460, 22):
+        x, y, r = 40, height + 96, radius
+        draw.ellipse((x-r, y-r, x+r, y+r), outline=(38, 72, 146), width=2)
+    with Image.open(ROOT / 'src-tauri/icons/icon.png') as icon:
+        logo = icon.convert('RGBA').resize((120 * scale,) * 2, Image.Resampling.LANCZOS)
+        bg.paste(logo, (22 * scale, 72 * scale), logo)
+    bg.save(dest)
+
+
+def prepare(out, stage):
+    manifest = json.loads((out / 'latest.json').read_bytes())
+    version = json.loads((ROOT / 'package.json').read_bytes())['version']
+    stem = f'Jithub-{version}-windows-x64'
+    if not re.fullmatch(r'(0|[1-9]\d*)(\.(0|[1-9]\d*)){2}', version) or \
+            version != manifest['version'] or manifest['file'] != stem + '.zip' or \
+            manifest['target'] != 'windows-x64':
+        raise ValueError('Build the matching Windows x64 portable package first')
+    archive = out / manifest['file']
+    with archive.open('rb') as src:
+        if archive.stat().st_size != manifest['size'] or hashlib.file_digest(src, 'sha256').hexdigest() != manifest['sha256']:
+            raise ValueError('Portable archive does not match latest.json')
+        src.seek(0)
+        with zipfile.ZipFile(src) as z:
+            if set(z.namelist()) != FILES or len(z.namelist()) != len(FILES):
+                raise ValueError('Unexpected contents in the portable archive')
+            for name in FILES - {'使用说明.txt'}:
+                data = z.read(name)
+                if name.endswith(('.exe', '.dll')):
+                    pe, = struct.unpack_from('<I', data, 60)
+                    if data[:2] != b'MZ' or data[pe:pe+6] != b'PE\0\0d\x86':
+                        raise ValueError(f'{name} must be Windows x64')
+                (stage / name).write_bytes(data)
+    instructions = (
+        f'Jithub {version} · Windows x64 安装版\n\n'
+        '从开始菜单打开 Jithub。在详情页选择 Windows 安装包，下载中心会显示进度和保存位置。\n'
+        '启动时会检查魔搭更新，也可在「设置 → Jithub 更新」中下载 Windows x64 安装包。\n'
+        '校验通过后点击「显示文件」，退出 Jithub，双击新版安装程序并选择原安装位置。\n'
+        '在 Windows 的「设置 → 应用」中可卸载 Jithub，收藏、下载记录和已下载文件会保留。\n'
+        '程序需要 Microsoft Edge WebView2 运行时。此版本未做代码签名。\n\n'
+        f"{manifest['notes']}\n"
+    )
+    (stage / '使用说明.txt').write_text(instructions, encoding='utf-8-sig')
+    return version, stem, manifest
+
+
+def build(out, compiler, temp_root):
+    with TemporaryDirectory(prefix='jithub-setup-', dir=temp_root) as tmp:
+        stage = Path(tmp).resolve()
+        version, stem, portable = prepare(out, stage)
+        setup = stage / f'{stem}-Setup.exe'
+        art = stage / 'wizard.bmp'
+        wizard_art(art)
+        subprocess.run([
+            str(compiler), '/V3', '/WX', '/INPUTCHARSET', 'UTF8', f'/DVERSION={version}',
+            f'/DICON={ROOT / "src-tauri/icons/icon.ico"}', f'/DART={art}',
+            f'/DPAYLOAD={stage}', f'/DOUTPUT={setup}', str(ROOT / 'tools/windows.nsi')
+        ], check=True)
+        data = setup.read_bytes()
+        if not data.startswith(b'MZ') or not 1024 <= len(data) <= 256 * 1024 * 1024:
+            raise RuntimeError('Invalid Windows installer')
+        installer = dict(portable, file=setup.name, size=len(data), sha256=hashlib.sha256(data).hexdigest())
+        text = json.dumps(installer, ensure_ascii=False, indent=2) + '\n'
+        if len(text.encode('utf-8')) > 16384:
+            raise ValueError('Installer manifest exceeds the client limit')
+        dest = out / setup.name
+        shutil.copyfile(setup, dest)
+        (out / 'latest-installer.json').write_text(text, encoding='utf-8', newline='\n')
+        checksums = ''.join(f"{m['sha256']}  {m['file']}\n" for m in (portable, installer))
+        (out / 'SHA256SUMS.txt').write_text(checksums, encoding='ascii')
+        print(checksums)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--out', type=Path, default=ROOT / 'release')
+    parser.add_argument('--notes', help='Build both packages from the same Windows release')
+    parser.add_argument('--bin-dir', type=Path, help='Path containing Jithub.exe and WebView2Loader.dll')
+    parser.add_argument('--makensis', default=shutil.which('makensis.exe'))
+    parser.add_argument('--temp-root', type=Path)
+    args = parser.parse_args()
+    if not args.makensis:
+        parser.error('Provide the NSIS compiler via --makensis')
+    if args.notes is not None:
+        import portable
+        target = Path(os.environ.get('CARGO_TARGET_DIR', ROOT / 'src-tauri/target'))
+        binary = args.bin_dir or target / portable.TARGET / 'release'
+        portable.build(binary.resolve(), args.notes.strip(), args.out.resolve())
+    elif args.bin_dir:
+        parser.error('--bin-dir requires --notes')
+    build(args.out.resolve(), Path(args.makensis).resolve(), args.temp_root)

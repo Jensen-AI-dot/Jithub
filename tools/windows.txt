@@ -1,0 +1,175 @@
+# Scoop bucket | application category
+[Extras network]
+localsend|LocalSend|在同一局域网内互传文件、照片和文字
+nextcloud|Nextcloud Desktop|在电脑和自己的云盘之间同步文件
+motrix|Motrix|管理网页、磁力链接与种子下载任务
+transmission|Transmission|简洁的 BitTorrent 下载客户端
+syncthingtray|Syncthing Tray|在系统托盘里管理设备间的文件同步
+[Extras productivity]
+quicklook|QuickLook|在资源管理器按空格预览文档、图片和视频
+sharex|ShareX|截图、录屏、标注与自动保存
+copyq|CopyQ|搜索剪贴板历史，整理常用文字和图片
+ditto|Ditto|找回复制过的文字和文件
+flameshot|Flameshot|框选截图并添加箭头、文字和模糊效果
+ksnip|ksnip|截取窗口、屏幕和指定区域并标注
+greenshot|Greenshot|用快捷键截图并编辑或导出
+beeftext|Beeftext|把输入的缩写展开成常用文本片段
+activitywatch|ActivityWatch|在本地统计应用和窗口使用时间
+anki|Anki|用间隔重复的记忆卡片复习知识
+appflowy|AppFlowy|用文档、表格和看板协作管理项目
+logseq|Logseq|用大纲和双向链接组织知识
+qownnotes|QOwnNotes|用本地 Markdown 文件记录与管理任务
+naps2|NAPS2|扫描纸质文档，识别文字并导出 PDF
+pdfarranger|PDF Arranger|拖放合并、拆分和调整 PDF 页面
+onlyoffice-desktopeditors|ONLYOFFICE|离线编辑文档、表格和演示文稿
+text-grab|Text Grab|识别屏幕中的文字并复制到剪贴板
+xournalpp|Xournal++|手写笔记和标注 PDF 文件
+rnote|Rnote|在画布上手写、绘图和批注
+saber|Saber|跨平台手写笔记与文档批注
+openboard|OpenBoard|用于课堂讲解和演示的电子白板
+vnote|VNote|本地 Markdown 编辑与笔记管理
+novelwriter|novelWriter|按章节组织小说、角色设定和写作提纲
+speedcrunch|SpeedCrunch|支持函数、变量和历史记录的科学计算器
+qalculate|Qalculate!|计算公式、换算单位和绘制函数图像
+gnucash|GnuCash|用复式记账管理个人与小型企业账目
+moneymanagerex|Money Manager Ex|记录收支、制定预算和查看资产变化
+workrave|Workrave|定时提醒休息和活动，减少久坐
+kando|Kando|用环形快捷菜单启动应用和执行操作
+[Extras media]
+obs-studio|OBS Studio|录制屏幕、组合多路画面和直播推流
+handbrake|HandBrake|转换视频格式并调节画质、音轨与字幕
+shotcut|Shotcut|用多轨时间线剪辑视频、调色和混音
+openshot|OpenShot|剪辑视频、叠加标题并制作转场
+avidemux|Avidemux|快速裁切、过滤和转码视频
+subtitleedit|Subtitle Edit|编辑字幕文本并校准时间轴
+aegisub|Aegisub|制作带有样式和特效的时间轴字幕
+gyroflow|Gyroflow|利用陀螺仪数据稳定运动相机拍摄的画面
+mpc-hc-fork|MPC-HC|轻量的 Windows 本地视频播放器
+mpv.net|mpv.net|带图形菜单的 Windows 视频播放器
+jellyfin-media-player|Jellyfin Media Player|在桌面播放个人 Jellyfin 媒体库
+musicplayer2|MusicPlayer2|本地音乐播放、歌词显示与曲库管理
+musescore|MuseScore Studio|编写乐谱、试听编曲与导出分谱
+freac|fre:ac|抓取音频 CD 并批量转换音频格式
+spek|Spek|用频谱图查看音频文件的频率分布
+sonic-visualiser|Sonic Visualiser|查看、分析并标注音乐录音
+syncplay|Syncplay|与好友同步本地视频的播放进度
+[Extras graphics]
+imageglass|ImageGlass|在 Windows 上快速浏览多种图片格式
+qview|qView|界面简洁的跨平台图片查看器
+nomacs|nomacs|对照查看图片和读取照片元数据
+picview|PicView|浏览、旋转和快速调整图片
+darktable|darktable|管理摄影素材并非破坏性处理 RAW 照片
+rawtherapee|RawTherapee|调整 RAW 照片的曝光、色彩与细节
+pinta|Pinta|使用图层和画笔编辑图片
+photodemon|PhotoDemon|便携的照片编辑器和批处理工具
+caesium-image-compressor|Caesium|批量压缩图片并预览画质变化
+converseen|Converseen|批量缩放图片和转换图片格式
+pencil2d|Pencil2D|手绘逐帧二维动画
+opentoonz|OpenToonz|制作二维动画与合成镜头
+pixelorama|Pixelorama|绘制像素画并制作精灵动画
+libresprite|LibreSprite|编辑像素图和游戏动画素材
+fontforge|FontForge|绘制字形、编辑和生成字体
+beeref|BeeRef|把多张设计参考图排列在同一块画布上
+meshlab|MeshLab|检查、清理和处理三维网格
+solvespace|SolveSpace|参数化设计机械零件和二维图纸
+prusaslicer|PrusaSlicer|将三维模型切片并生成打印路径
+orcaslicer|OrcaSlicer|为 3D 打印调校参数和模型切片
+[Extras system]
+rainmeter|Rainmeter|用自定义桌面组件显示系统状态
+trafficmonitor|TrafficMonitor|在任务栏查看网速、处理器和内存占用
+soundswitch|SoundSwitch|用快捷键切换音频输入与输出设备
+translucenttb|TranslucentTB|按窗口状态调整 Windows 任务栏透明度
+windynamicdesktop|WinDynamicDesktop|随日出和日落切换桌面壁纸
+keyviz|Keyviz|在屏幕上显示按键，方便录制演示
+librehardwaremonitor|Libre Hardware Monitor|查看硬件温度、风扇转速与负载
+peazip|PeaZip|创建、解压和加密压缩文件
+czkawka-gui|Czkawka|查找重复文件、相似图片与空文件夹
+hashcheck|HashCheck|在资源管理器中计算及比较文件校验值
+dngrep|dnGrep|跨文件夹和压缩包搜索文本
+grepwin|grepWin|使用正则表达式批量查找和替换文件内容
+altsnap|AltSnap|配合鼠标和快捷键移动、调整窗口
+magpie|Magpie|实时放大窗口画面，改善低分辨率显示
+micaforeveryone|Mica For Everyone|为传统 Windows 窗口设置背景效果
+winfile|Windows File Manager|经典 Windows 文件管理器的开源版本
+smarttaskbar|SmartTaskbar|窗口最大化时自动隐藏任务栏
+screentogif|ScreenToGif|录制屏幕、摄像头并逐帧编辑 GIF
+[Extras reading]
+readest|Readest|阅读电子书、添加标记和整理书库
+anx-reader|安读|管理、阅读和批注电子书
+jabref|JabRef|整理论文引用和 BibTeX 文献库
+sigil|Sigil|编辑 EPUB 电子书的内容和元数据
+sioyek|Sioyek|为论文和技术文档设计的 PDF 阅读器
+mupdf|MuPDF|轻量阅读 PDF 和电子书
+yacreader|YACReader|整理漫画书库和阅读漫画
+stellarium|Stellarium|查看不同地点和时间的模拟星空
+[Extras privacy]
+keepassxc|KeePassXC|用本地加密数据库保管密码与安全备注
+cryptomator|Cryptomator|在文件同步到云盘之前进行加密
+ente-auth|Ente Auth|管理双因素认证的动态验证码
+kopiaui|KopiaUI|创建加密的增量备份并还原历史快照
+duplicati|Duplicati|定期将文件加密备份到本地或云端
+[Extras communication]
+mumble|Mumble|低延迟多人语音聊天
+telegram|Telegram Desktop|收发消息、文件和群组通知
+halloy|Halloy|跨平台 IRC 聊天客户端
+nheko|Nheko|连接 Matrix 网络的桌面聊天客户端
+[Extras games]
+godot|Godot Engine|制作、调试和导出二维及三维游戏
+tiled|Tiled|制作游戏瓦片地图与对象图层
+dosbox-staging|DOSBox Staging|为经典 DOS 软件和游戏提供运行环境
+ludusavi|Ludusavi|查找、备份和还原游戏存档
+antimicrox|AntiMicroX|把手柄按钮映射为键盘和鼠标操作
+[Extras ai]
+cherry-studio|Cherry Studio|在桌面上使用多个大模型服务与知识库
+koboldcpp|KoboldCpp|在本机加载和运行量化语言模型
+[Extras developer]
+notepadplusplus|Notepad++|多标签文本编辑与代码高亮
+vscodium|VSCodium|基于 VS Code 开源代码构建的编辑器
+zed|Zed|支持协作和项目导航的代码编辑器
+wezterm|WezTerm|支持标签、窗格与远程连接的终端
+sourcegit|SourceGit|可视化管理 Git 分支、提交和合并
+gitextensions|Git Extensions|在图形界面浏览提交与处理 Git 仓库
+lazygit|Lazygit|在终端交互管理 Git 提交和分支
+bruno|Bruno|用本地文件组织、发送和调试 API 请求
+sqlitebrowser|DB Browser for SQLite|查看表结构、编辑数据和运行 SQL
+heidisql|HeidiSQL|图形化管理数据库、数据表和查询
+lapce|Lapce|使用 Rust 编写的代码编辑器
+neovide|Neovide|为 Neovim 提供原生图形界面
+thonny|Thonny|带有逐步调试功能的 Python 学习环境
+[Main ai]
+ollama|Ollama|在本机下载、管理和运行语言模型
+[Main network]
+syncthing|Syncthing|让多台设备之间自动同步指定文件夹
+rclone|Rclone|在本地和多种云存储之间复制或同步文件
+croc|croc|用一次性口令在设备间传递文件
+[Main privacy]
+restic|restic|创建可去重的加密文件备份
+[Main media]
+yt-dlp|yt-dlp|在命令行管理音视频下载与格式选择
+[Main productivity]
+pandoc|Pandoc|在 Markdown、Word、HTML 等文档格式间转换
+typst|Typst|用标记语言排版报告、论文和简历
+[Main developer]
+gh|GitHub CLI|在终端管理 GitHub 仓库、议题和合并请求
+neovim|Neovim|支持插件与脚本定制的终端编辑器
+uv|uv|管理 Python 版本、虚拟环境和项目依赖
+pnpm|pnpm|安装和管理 JavaScript 项目依赖
+ripgrep|ripgrep|在代码仓库中快速搜索文本
+bat|bat|在终端高亮显示文件内容和 Git 变化
+fd|fd|按名称、类型和路径快速查找文件
+fzf|fzf|用模糊搜索交互筛选终端列表
+jq|jq|在命令行查询、过滤和转换 JSON 数据
+yq|yq|在命令行读写和转换 YAML 数据
+helix|Helix|带语法树和多光标支持的终端编辑器
+hugo|Hugo|把 Markdown 和模板构建成静态网站
+starship|Starship|为多种终端环境定制命令提示符
+zoxide|zoxide|根据使用频率快速跳转目录
+delta|delta|在终端高亮显示文件差异与 Git 变更
+hyperfine|hyperfine|多次运行命令并比较耗时
+just|just|按项目集中定义和执行常用命令
+lazydocker|Lazydocker|在终端查看容器、日志与资源占用
+[Main system]
+duf|duf|在终端查看磁盘容量与挂载信息
+dust|dust|用树状列表分析目录空间占用
+bottom|bottom|在终端实时查看进程与硬件状态
+zstd|Zstandard|高速压缩和解压文件
