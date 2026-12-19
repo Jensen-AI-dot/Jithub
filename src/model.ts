@@ -3,16 +3,25 @@ import type { App } from './upstream/types.ts'
 
 type Entry = App & {title?:string;summary?:string;localCategory?:CategoryId;manifest?:string}
 export type Catalog = { generatedAt: string; apps: Entry[] }
-export type Machine = { arch: string; directory: string; packages: Record<string, string> }
+export type Platform = 'windows' | 'macos'
+export const platformLabel = {windows:'Windows', macos:'macOS'}
+export const manager = {windows:'WinGet', macos:'Homebrew'}
+export type Machine = { platform: Platform; arch: string; directory: string; packages: Record<string, string> }
 export type Transfer = {
   id: number; repo: string; name: string; size: number; done: number; created: number; digest: string
   status: 'queued'|'downloading'|'complete'|'failed'|'cancelled'; message: string
 }
-export type Readme = { text: string; path: string; stale: boolean; truncated: boolean }
-export type Asset = { name: string; size: number; digest?: string | null }
+export type TextRange = [start: number, end: number]
+export type Translations = Record<string, string>
+export type Readme = { text: string; path: string; stale: boolean; truncated: boolean; revision: string; translations: Translations }
+export type Asset = { name: string; size: number; digest?: string | null; mirror: string | null }
+export type DownloadSource = 'github' | 'mirror'
 export type Release = { tag: string; notes: string; published: string; assets: Asset[]; held: boolean; fallback:boolean; status: string }
 export type Charts = { entries: Record<string, { stars:number; pushedAt:string; at:number }>; checked:number; next:number; warning:string }
-export type Startup = { charts:Charts; catalog: Catalog; saved: string[]; history: Transfer[]; machine: Machine }
+export type Project = { repo:string; category:string; summary:string }
+export type Issue = { number:number; projects:Project[] }
+export type Monthly = { checked:number; issues:Issue[] }
+export type Startup = { charts:Charts; monthly:Monthly; catalog: Catalog; saved: string[]; history: Transfer[]; machine: Machine }
 export type Item = App & { title: string; summary: string; groups: CategoryId[]; search: string }
 export type SortMode = 'stars'|'name'|'recent'
 export const labels: Record<CategoryId,string> = {
@@ -20,6 +29,14 @@ export const labels: Record<CategoryId,string> = {
   servers:'服务器', network:'网络传输', communication:'聊天社交', graphics:'图形设计', reading:'阅读资讯', games:'游戏娱乐', other:'其他应用',
 }
 const titles: Record<string,[string,string,CategoryId]> = {
+  'iina/iina':['IINA','为 Mac 设计的视频和音乐播放器','media'],
+  'exelban/stats':['Stats','在菜单栏查看 CPU、内存和网络状态','system'],
+  'utmapp/UTM':['UTM','在 Mac 上运行虚拟机','system'],
+  'p0deje/Maccy':['Maccy','快速搜索和粘贴剪贴板历史','productivity'],
+  'MonitorControl/MonitorControl':['MonitorControl','调节外接显示器亮度和音量','system'],
+  'pqrs-org/Karabiner-Elements':['Karabiner-Elements','自定义键盘映射和组合键','system'],
+  'CodeEditApp/CodeEdit':['CodeEdit','为 macOS 开发的代码编辑器','developer'],
+  'Homebrew/brew':['Homebrew','在终端安装和管理软件包','developer'],
   'microsoft/PowerToys':['PowerToys','微软出品的 Windows 效率工具集','system'],
   'Genymobile/scrcpy':['scrcpy','在电脑上投屏并控制安卓设备','network'],
   'rustdesk/rustdesk':['RustDesk','支持自建服务的远程桌面','network'],
@@ -68,8 +85,8 @@ const titles: Record<string,[string,string,CategoryId]> = {
   'WerWolv/ImHex':['ImHex','可视化十六进制编辑器','developer'],
 }
 
-export function prepare(apps:Entry[]):Item[]{
-  return apps.filter(a=>a.downloads?.windows?.file).map(a=>{
+export function prepare(apps:Entry[], platform:Platform = 'windows'):Item[]{
+  return apps.filter(a=>a.downloads?.[platform]?.file).map(a=>{
     const entry=titles[a.fullName]
     const title=entry?.[0] ?? a.title ?? a.name
     const summary=entry?.[1] ?? a.summary ?? a.description
@@ -115,12 +132,12 @@ export function bytes(n:number){
 }
 export const active=(t:Transfer)=>t.status==='queued'||t.status==='downloading'
 export function updateTransfer(history:Transfer[], release?:{file:string;size:number;sha256:string}){
-  if(!release || !release.file.endsWith('-Setup.exe'))return undefined
+  if(!release || !/(-Setup\.exe|-macos-(arm64|x64)\.dmg)$/.test(release.file))return undefined
   const stem=release.file.slice(0,-4)
   return history.find(t=>{
     if(t.repo!=='@jithub' || t.size!==release.size)return false
     if(t.status!=='complete')return t.name===release.file
-    const sameName=t.name===release.file || (t.name.startsWith(stem) && /^ \([1-9]\d{0,2}\)\.exe$/.test(t.name.slice(stem.length)))
+    const sameName=t.name===release.file || (t.name.startsWith(stem) && t.name.endsWith(release.file.slice(-4)) && /^ \([1-9]\d{0,2}\)$/.test(t.name.slice(stem.length,-4)))
     return sameName && t.done===t.size && t.digest===release.sha256
   })
 }

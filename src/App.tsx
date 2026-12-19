@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, ChartNoAxesColumn, Compass, Download, Heart, LayoutGrid, LibraryBig, LoaderCircle, RefreshCw, Search, Settings2, X } from 'lucide-react'
+import { ArrowLeft, BookOpen, ChartNoAxesColumn, Compass, Download, Heart, LayoutGrid, LibraryBig, LoaderCircle, RefreshCw, Search, Settings2, X } from 'lucide-react'
 import * as api from './bridge'
 import {useCharts} from './Charts'
+import { MonthlyPage, useMonthly } from './Monthly'
 import {useUpdate} from './Update'
-import { withCharts, active, newer, prepare, putTransfer, type Item, type Startup, type Transfer } from './model'
+import { platformLabel, withCharts, active, newer, prepare, putTransfer, type Item, type Startup, type Transfer } from './model'
 import { Browse, Explore, type BrowsePage } from './Browse'
 import Details from './Details'
 import { Library, Downloads } from './Library'
@@ -11,7 +12,7 @@ import Settings, { getTheme } from './Settings'
 import type { Actions } from './ui'
 
 const navigation = [
-  ['explore', '发现', Compass], ['apps', '应用分类', LayoutGrid], ['charts', '热门排行', ChartNoAxesColumn],
+  ['explore', '发现', Compass], ['apps', '应用分类', LayoutGrid], ['charts', '热门排行', ChartNoAxesColumn], ['monthly', '每月精选', BookOpen],
   ['saved', '我的收藏', Heart], ['downloads', '下载中心', Download], ['library', '软件库', LibraryBig],
   ['settings', '设置', Settings2],
 ] as const
@@ -19,6 +20,8 @@ type Page = typeof navigation[number][0] | BrowsePage
 type Dialog = { item: Item; focusFile: boolean }
 
 export default function App({ initial }: { initial: Startup }) {
+  const {platform} = initial.machine
+  const mac = platform === 'macos'
   const [catalog, setCatalog] = useState(initial.catalog)
   const [saved, setSaved] = useState(initial.saved)
   const [history, setHistory] = useState(initial.history)
@@ -40,8 +43,9 @@ export default function App({ initial }: { initial: Startup }) {
     timer.current = window.setTimeout(() => setToast(''), 4200)
   }, [])
   const chart = useCharts(initial.charts)
-  const items = useMemo(() => prepare(withCharts(catalog,chart.data)), [catalog,chart.data])
+  const items = useMemo(() => prepare(withCharts(catalog,chart.data), platform), [catalog,chart.data,platform])
   const index = useMemo(() => new Map(items.map(a => [a.fullName, a])), [items])
+  const monthly = useMonthly(initial.monthly, items, notice)
   const updates = useMemo(() => new Set(items.filter(i => newer(installed[i.fullName], i.version)).map(i => i.fullName)), [items, installed])
   const busy = useMemo(() => new Set(history.filter(active).map(t => t.repo)), [history])
   const date = new Date(catalog.generatedAt).toLocaleString('zh-CN', {year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'})
@@ -57,7 +61,7 @@ export default function App({ initial }: { initial: Startup }) {
   const receive = useCallback((entry: Transfer) => {
     setHistory(old => putTransfer(old, entry))
   }, [])
-  const update = useUpdate(history, installing, receive, notice)
+  const update = useUpdate(history, installing, receive, notice, platform)
   useEffect(() => {
     const unsubscribe = api.transfers((t, replay) => {
       receive(t)
@@ -77,7 +81,7 @@ export default function App({ initial }: { initial: Startup }) {
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
       if (dialog) return
-      if (event.ctrlKey && event.key.toLowerCase() === 'k') {
+      if ((mac ? event.metaKey : event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault(); search.current?.select()
       } else if (event.key === 'Escape') {
         setText(''); search.current?.blur()
@@ -87,7 +91,7 @@ export default function App({ initial }: { initial: Startup }) {
     }
     window.addEventListener('keydown', shortcut)
     return () => window.removeEventListener('keydown', shortcut)
-  }, [dialog, page])
+  }, [dialog, page, mac])
   useEffect(() => { main.current?.scrollTo(0, 0) }, [section, text])
 
   function go(next: Page) {
@@ -100,7 +104,7 @@ export default function App({ initial }: { initial: Startup }) {
     try {
       const next = await api.sync()
       setCatalog(next)
-      notice(next.generatedAt === catalog.generatedAt ? '应用目录已是最新' : `已更新目录，共 ${next.apps.length} 个 Windows 项目`)
+      notice(next.generatedAt === catalog.generatedAt ? '应用目录已是最新' : `已更新目录，共 ${next.apps.length} 个 ${platformLabel[platform]} 项目`)
     } catch (e) { notice(`同步失败，继续使用本地目录。${e}`) }
     finally { setSyncing(false) }
   }
@@ -117,7 +121,7 @@ export default function App({ initial }: { initial: Startup }) {
     finally { setInstalling('') }
   }
   const actions: Actions = {
-    saved: new Set(saved), installed, updates, busy,
+    platform, saved: new Set(saved), installed, updates, busy,
     open(item, focusFile = false) { setToast(''); setDialog({ item, focusFile }) },
     async save(item) {
       const add = !saved.includes(item.fullName)
@@ -143,8 +147,8 @@ export default function App({ initial }: { initial: Startup }) {
         {section === 'picks' || section === 'recent' ? <button aria-label="返回发现" className="icon-btn" onClick={() => go('explore')}><ArrowLeft/></button> : null}
         <div className="search" role="search">
           <Search size={19}/>
-          <input ref={search} aria-label="搜索应用" placeholder="搜索应用、分类或 GitHub 仓库" maxLength={180} value={text} onChange={e => setText(e.target.value)} spellCheck={false}/>
-          {text ? <button className="icon-btn" aria-label="清空搜索" onClick={() => { setText(''); search.current?.focus() }}><X size={17}/></button> : <kbd>Ctrl K</kbd>}
+          <input ref={search} aria-label="搜索应用" placeholder="搜索应用、月刊项目或 GitHub 仓库" maxLength={180} value={text} onChange={e => setText(e.target.value)} spellCheck={false}/>
+          {text ? <button className="icon-btn" aria-label="清空搜索" onClick={() => { setText(''); search.current?.focus() }}><X size={17}/></button> : <kbd>{mac ? '⌘ K' : 'Ctrl K'}</kbd>}
         </div>
         <div className="tools">
           {installing && <button className="link" onClick={() => go('library')} title={installing}><LoaderCircle className="spin" size={17}/><span>安装进度</span></button>}
@@ -152,7 +156,8 @@ export default function App({ initial }: { initial: Startup }) {
         </div>
       </div></header>
       <main ref={main}><div className={'content ' + section}>
-        {section === 'explore' ? <Explore items={items} index={index} actions={actions} go={go}/> :
+        {section === 'explore' ? <Explore items={items} index={index} actions={actions} go={go} monthly={monthly}/> :
+          section === 'monthly' ? <MonthlyPage monthly={monthly} actions={actions}/> :
           section === 'saved' || section === 'library' ? <Library key={section} saved={section === 'saved'} items={items} index={index} actions={actions} scanning={scanning} scan={scan} browse={browse} installing={installing}/> :
           section === 'downloads' ? <Downloads update={update} removeTransfer={async id => {
             await api.removeTransfer(id)
@@ -160,7 +165,7 @@ export default function App({ initial }: { initial: Startup }) {
             notice('已删除下载记录')
           }} showUpdate={() => go('settings')} history={history} index={index} actions={actions} notice={notice} browse={browse}/> :
           section === 'settings' ? <Settings update={update} machine={initial.machine} theme={theme} onTheme={setTheme} count={items.length} date={date} sync={sync} syncing={syncing} notice={notice}/> :
-          <Browse chart={chart} key={section} items={items} actions={actions} page={section} text={text.trim()} notice={notice}/>}
+          <Browse chart={chart} monthly={monthly} key={section} items={items} actions={actions} page={section} text={text.trim()} notice={notice}/>}
       </div></main>
     </div>
     {dialog ? <Details key={dialog.item.fullName} catalog={catalog} item={index.get(dialog.item.fullName) ?? dialog.item} machine={initial.machine} actions={actions} focusFile={dialog.focusFile}

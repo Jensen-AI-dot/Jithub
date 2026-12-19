@@ -1,10 +1,19 @@
 pub mod charts;
 pub mod download;
+#[cfg(any(target_os = "macos", test))]
+pub mod macos;
+pub mod monthly;
 pub mod project;
 pub mod release;
 pub mod store;
+pub mod translation;
 pub mod update;
+#[cfg(not(target_os = "macos"))]
 pub mod windows;
+#[cfg(target_os = "macos")]
+pub use macos as platform;
+#[cfg(not(target_os = "macos"))]
+pub use windows as platform;
 
 use reqwest::Client;
 use serde::Serialize;
@@ -14,6 +23,27 @@ use std::{
 };
 use store::{lock, Catalog, Result, Storage, Store, Transfer};
 
+#[derive(Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Platform {
+    Windows,
+    Macos,
+}
+
+pub const PLATFORM: Platform = if cfg!(target_os = "macos") {
+    Platform::Macos
+} else {
+    Platform::Windows
+};
+
+#[derive(Serialize)]
+pub struct Machine {
+    pub platform: Platform,
+    pub arch: &'static str,
+    pub packages: std::collections::BTreeMap<&'static str, &'static str>,
+    pub directory: String,
+}
+
 // Both frontends use these services. Each process has its own transfer journal.
 pub struct Services {
     pub db: Store,
@@ -21,6 +51,8 @@ pub struct Services {
     pub releases: release::Releases,
     pub queue: download::Queue,
     chart_sync: tokio::sync::Mutex<()>,
+    monthly_sync: tokio::sync::Mutex<()>,
+    translator: tokio::sync::Mutex<Client>,
     notify: Box<dyn Fn(&Transfer) + Send + Sync>,
 }
 pub type Shared = Arc<Services>;
@@ -28,9 +60,10 @@ pub type Shared = Arc<Services>;
 pub struct Startup {
     pub catalog: Catalog,
     pub charts: charts::Charts,
+    pub monthly: monthly::Monthly,
     pub saved: Vec<String>,
     pub history: Vec<Transfer>,
-    pub machine: windows::Machine,
+    pub machine: Machine,
 }
 impl Services {
     pub fn open(
@@ -45,6 +78,8 @@ impl Services {
             releases: release::Releases::default(),
             queue: download::Queue::new(directory),
             chart_sync: tokio::sync::Mutex::new(()),
+            monthly_sync: tokio::sync::Mutex::new(()),
+            translator: tokio::sync::Mutex::new(translation::client().map_err(|e| e.to_string())?),
             notify: Box::new(notify),
         }))
     }
@@ -53,9 +88,15 @@ impl Services {
         Ok(Startup {
             catalog: s.catalog.clone(),
             charts: charts::Charts::cached(&s),
+            monthly: monthly::Monthly::cached(&s),
             saved: s.saved()?,
             history: s.history()?,
-            machine: windows::machine(&self.queue.directory),
+            machine: Machine {
+                platform: PLATFORM,
+                arch: platform::architecture(),
+                packages: platform::packages(),
+                directory: self.queue.directory.display().to_string(),
+            },
         })
     }
     pub async fn sync_catalog(&self) -> Result<Catalog> {

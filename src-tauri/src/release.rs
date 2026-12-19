@@ -1,6 +1,7 @@
 use crate::{
+    platform::architecture,
     store::{lock, Result, Store},
-    windows::architecture,
+    Platform, PLATFORM,
 };
 use reqwest::{Client, Response};
 use serde::{Deserialize, Serialize};
@@ -15,15 +16,51 @@ pub const SOURCE: &str =
     "https://raw.githubusercontent.com/Setups-Works/getfoss/main/apps/web/data/catalog.json";
 const NET_ERROR: &str = "连接失败，请检查网络后重试";
 pub type Releases = Mutex<HashMap<String, (Instant, Release)>>;
-#[derive(Clone, Debug, Serialize, Deserialize)]
+pub(crate) const MIRROR: &str = "https://gh-proxy.com/";
+
+fn valid_digest(digest: &str) -> bool {
+    let Some((algo, hash)) = digest.split_once(':') else {
+        return false;
+    };
+    matches!((algo, hash.len()), ("sha256", 64) | ("sha512", 128))
+        && hash.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+#[derive(Clone, Debug, Deserialize)]
 pub struct Asset {
     pub name: String,
     pub size: u64,
     #[serde(default)]
     pub digest: Option<String>,
-    #[serde(rename = "browser_download_url", skip_serializing)]
+    #[serde(rename = "browser_download_url")]
     pub url: String,
 }
+
+impl Asset {
+    // Only ranked release assets reach the UI and the approved download list.
+    pub(crate) fn mirror_url(&self) -> Option<String> {
+        (self.url.starts_with("https://github.com/")
+            && self.digest.as_deref().is_some_and(valid_digest))
+        .then(|| format!("{MIRROR}{}", self.url))
+    }
+}
+
+// Derive the copyable URL on output. Neither GitHub nor the UI can choose a mirror host.
+impl Serialize for Asset {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        use serde::ser::SerializeStruct;
+        let mut file = serializer.serialize_struct("Asset", 4)?;
+        file.serialize_field("name", &self.name)?;
+        file.serialize_field("size", &self.size)?;
+        file.serialize_field("digest", &self.digest)?;
+        file.serialize_field("mirror", &self.mirror_url())?;
+        file.end()
+    }
+}
+
 #[derive(Clone, Debug, Serialize)]
 pub struct Release {
     pub tag: String,
@@ -90,7 +127,7 @@ pub async fn get(client: &Client, url: &str) -> Result<String> {
     }
 }
 
-fn rank(a: &Asset, repo: &str, arch: &str, known_windows: bool) -> Option<u8> {
+fn rank(a: &Asset, repo: &str, arch: &str, known_windows: bool, platform: Platform) -> Option<u8> {
     let n = a.name.to_ascii_lowercase();
     if a.size == 0
         || a.size > 16 * 1024 * 1024 * 1024
@@ -133,12 +170,7 @@ fn rank(a: &Asset, repo: &str, arch: &str, known_windows: bool) -> Option<u8> {
     }
     let has = |terms: &[&str]| terms.iter().any(|x| n.contains(x));
     if has(&[
-        "darwin",
         "linux",
-        "macos",
-        "mac-",
-        "-mac.",
-        "osx",
         "android",
         "freebsd",
         "symbols",
@@ -156,6 +188,12 @@ fn rank(a: &Asset, repo: &str, arch: &str, known_windows: bool) -> Option<u8> {
         return None;
     }
     let ext = n.rsplit('.').next()?;
+    if platform == Platform::Macos {
+        return mac_rank(&n, ext, arch);
+    }
+    if has(&["darwin", "macos", "mac-", "-mac.", "osx"]) {
+        return None;
+    }
     let base = match ext {
         "msi" => 6,
         "exe" => {
@@ -200,7 +238,65 @@ fn rank(a: &Asset, repo: &str, arch: &str, known_windows: bool) -> Option<u8> {
     )
 }
 
-fn choose(repo: &str, assets: Vec<Asset>, arch: &str, known: Option<&Asset>) -> Vec<Asset> {
+fn mac_rank(name: &str, ext: &str, arch: &str) -> Option<u8> {
+    // Match whole tokens: "darwin" contains "win" and "Maccy" contains "mac".
+    let token = |choices: &[&str]| {
+        name.split(|c: char| !c.is_ascii_alphanumeric())
+            .any(|part| choices.contains(&part))
+    };
+    if token(&[
+        "windows", "win", "win32", "win64", "ios", "ipad", "armv7", "i386", "i686", "dsym",
+        "debug", "source", "symbols",
+    ]) {
+        return None;
+    }
+    let base = match ext {
+        "dmg" => 3,
+        "pkg" => 2,
+        "zip"
+            if token(&["mac", "osx", "darwin"])
+                || name.contains("macos")
+                || name.ends_with(".app.zip") =>
+        {
+            1
+        }
+        _ => return None,
+    };
+    let arm = token(&[
+        "arm64",
+        "aarch64",
+        "arm",
+        "silicon",
+        "applesilicon",
+        "arm64e",
+    ]);
+    let intel = token(&["x64", "amd64", "intel", "x8664"])
+        || ["x86_64", "x86-64", "x86.64", "macos-64"]
+            .iter()
+            .any(|s| name.contains(s));
+    if token(&["x86"]) && !intel {
+        return None;
+    }
+    let bonus = if token(&["universal", "universal2"]) || (arm && intel) {
+        10
+    } else if arm || intel {
+        if (arm && arch != "ARM64") || (intel && arch != "x64") {
+            return None;
+        }
+        20
+    } else {
+        0
+    };
+    Some(base + bonus)
+}
+
+fn choose(
+    repo: &str,
+    assets: Vec<Asset>,
+    arch: &str,
+    known: Option<&Asset>,
+    platform: Platform,
+) -> Vec<Asset> {
     let mut items = assets
         .into_iter()
         .filter_map(|mut a| {
@@ -208,7 +304,7 @@ fn choose(repo: &str, assets: Vec<Asset>, arch: &str, known: Option<&Asset>) -> 
             if a.digest.is_none() {
                 a.digest = verified.and_then(|w| w.digest.clone())
             }
-            rank(&a, repo, arch, verified.is_some()).map(|s| (s, a))
+            rank(&a, repo, arch, verified.is_some(), platform).map(|s| (s, a))
         })
         .collect::<Vec<_>>();
     items.sort_by_key(|(s, a)| {
@@ -254,10 +350,7 @@ fn catalog_package(entry: &Value, arch: &str) -> Option<(String, Asset)> {
     }
     let file = &entry["downloads"]["windows"];
     let digest = file["digest"].as_str()?;
-    let (algo, hash) = digest.split_once(':')?;
-    if !matches!((algo, hash.len()), ("sha256", 64) | ("sha512", 128))
-        || !hash.bytes().all(|b| b.is_ascii_hexdigit())
-    {
+    if !valid_digest(digest) {
         return None;
     }
     let asset = Asset {
@@ -266,7 +359,13 @@ fn catalog_package(entry: &Value, arch: &str) -> Option<(String, Asset)> {
         url: file["url"].as_str()?.into(),
         digest: Some(digest.to_string()),
     };
-    rank(&asset, entry["fullName"].as_str()?, arch, true)?;
+    rank(
+        &asset,
+        entry["fullName"].as_str()?,
+        arch,
+        true,
+        Platform::Windows,
+    )?;
     Some((entry["version"].as_str()?.into(), asset))
 }
 async fn resolve(
@@ -315,7 +414,7 @@ fn parse_release(
     let tag = v["tag_name"].as_str().ok_or("未找到版本号")?.to_string();
     let list: Vec<Asset> =
         serde_json::from_value(v["assets"].clone()).map_err(|_| "发布文件格式无效")?;
-    let assets = choose(repo, list, architecture(), known);
+    let assets = choose(repo, list, architecture(), known, PLATFORM);
     Ok(Release {
         tag,
         notes: v["body"]
@@ -404,17 +503,93 @@ mod tests {
             "windows-x64-debug.zip",
         ];
         let list = names.map(asset).to_vec();
-        let win = choose("a/b", list.clone(), "x64", None);
+        let win = choose("a/b", list.clone(), "x64", None, Platform::Windows);
         assert_eq!(win[0].name, "app_x64-setup.exe");
         assert_eq!(win.len(), 4);
-        assert_eq!(choose("a/b", list, "ARM64", None)[0].name, "app-arm64.exe");
-        assert!(rank(&asset("harmonymusic.exe"), "a/b", "x64", false).is_some());
+        assert_eq!(
+            choose("a/b", list, "ARM64", None, Platform::Windows)[0].name,
+            "app-arm64.exe"
+        );
+        assert!(rank(
+            &asset("harmonymusic.exe"),
+            "a/b",
+            "x64",
+            false,
+            Platform::Windows
+        )
+        .is_some());
     }
+    #[test]
+    fn mac_prefers_native_then_universal_and_rejects_foreign_packages() {
+        let files = [
+            "App.dmg",
+            "App-universal2.dmg",
+            "App_x86_64.dmg",
+            "App-aarch64.pkg",
+            "App-macos-intel.zip",
+            "App-darwin-arm64.zip",
+            "App.app.zip",
+            "App-win.zip",
+            "App-win-arm64.exe",
+            "App.msi",
+            "App.zip",
+            "App-linux-arm64.zip",
+            "App-mac-debug.zip",
+            "App-macos.dSYM.zip",
+            "App-macos-arm64.zip.sig",
+            "App-macos-x86.pkg",
+            "../App.dmg",
+        ];
+        let mac = |arch| {
+            choose(
+                "a/b",
+                files.map(asset).to_vec(),
+                arch,
+                None,
+                Platform::Macos,
+            )
+            .into_iter()
+            .map(|a| a.name)
+            .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            mac("ARM64"),
+            [
+                "App-aarch64.pkg",
+                "App-darwin-arm64.zip",
+                "App-universal2.dmg",
+                "App.dmg",
+                "App.app.zip"
+            ]
+        );
+        assert_eq!(
+            mac("x64"),
+            [
+                "App_x86_64.dmg",
+                "App-macos-intel.zip",
+                "App-universal2.dmg",
+                "App.dmg",
+                "App.app.zip"
+            ]
+        );
+        assert!(rank(
+            &asset("App.dmg"),
+            "wrong/repo",
+            "ARM64",
+            false,
+            Platform::Macos
+        )
+        .is_none());
+    }
+
     #[test]
     fn scoop_packages_are_validated_and_do_not_relax_other_repos() {
         assert_eq!(missing_status(false), "held");
         assert_eq!(missing_status(true), "unlisted");
-        for entry in crate::store::parse(crate::store::ADDITIONS).unwrap().apps {
+        for entry in crate::store::parse_for(crate::store::ADDITIONS, Platform::Windows)
+            .unwrap()
+            .apps
+        {
             assert!(
                 catalog_package(&entry, "x64").is_some(),
                 "{}",
@@ -423,11 +598,66 @@ mod tests {
             assert!(catalog_package(&entry, "x86").is_none());
         }
         let app = asset("QuickLook-4.6.0.zip");
-        assert!(choose("a/b", vec![app.clone()], "x64", None).is_empty());
-        assert_eq!(choose("A/b", vec![app.clone()], "x64", Some(&app)).len(), 1);
-        assert!(choose("a/b", vec![asset("other.zip")], "x64", Some(&app)).is_empty());
-        assert!(rank(&asset("x-linux.zip"), "a/b", "x64", true).is_none());
+        assert!(choose("a/b", vec![app.clone()], "x64", None, Platform::Windows).is_empty());
+        assert_eq!(
+            choose(
+                "A/b",
+                vec![app.clone()],
+                "x64",
+                Some(&app),
+                Platform::Windows
+            )
+            .len(),
+            1
+        );
+        assert!(choose(
+            "a/b",
+            vec![asset("other.zip")],
+            "x64",
+            Some(&app),
+            Platform::Windows
+        )
+        .is_empty());
+        assert!(rank(&asset("x-linux.zip"), "a/b", "x64", true, Platform::Windows).is_none());
     }
+    #[test]
+    fn mirror_requires_an_approved_url_and_a_full_checksum() {
+        let mut a = asset(if PLATFORM == Platform::Macos {
+            "Example.dmg"
+        } else {
+            "Example-win.exe"
+        });
+        assert!(a.mirror_url().is_none());
+        for bad in [
+            "sha256:abc".into(),
+            format!("sha256:{}", "g".repeat(64)),
+            format!("md5:{}", "a".repeat(64)),
+            format!("sha512:{}", "a".repeat(64)),
+        ] {
+            a.digest = Some(bad);
+            assert!(a.mirror_url().is_none());
+        }
+        for digest in [
+            format!("sha256:{}", "F".repeat(64)),
+            format!("sha512:{}", "d".repeat(128)),
+        ] {
+            let response = serde_json::json!({"tag_name":"v1", "assets":[{
+                "name":a.name, "size":a.size, "browser_download_url":a.url,
+                "digest":digest, "mirror":"https://example.com/forged"
+            }]});
+            let rel = parse_release("a/b", Ok(response.to_string()), None, "unknown").unwrap();
+            let file = &serde_json::to_value(&rel).unwrap()["assets"][0];
+            assert_eq!(file["mirror"], format!("https://gh-proxy.com/{}", a.url));
+            assert!(file.get("browser_download_url").is_none());
+            assert!(
+                parse_release("other/repo", Ok(response.to_string()), None, "unknown")
+                    .unwrap()
+                    .assets
+                    .is_empty()
+            );
+        }
+    }
+
     #[test]
     fn unsafe_files_never_pass() {
         for n in [
@@ -439,11 +669,17 @@ mod tests {
             "\\evil.exe",
             "app.win32.zip.exe.ps1",
         ] {
-            assert_eq!(rank(&asset(n), "a/b", "x64", false), None);
+            assert_eq!(
+                rank(&asset(n), "a/b", "x64", false, Platform::Windows),
+                None
+            );
         }
-        assert_eq!(rank(&asset("a.exe"), "m/other", "x64", false), None);
+        assert_eq!(
+            rank(&asset("a.exe"), "m/other", "x64", false, Platform::Windows),
+            None
+        );
         let mut a = asset("legit.exe");
         a.url = "https://github.com/a/b/releases/download/%2e%2e/legit.exe".into();
-        assert!(rank(&a, "a/b", "x64", false).is_none());
+        assert!(rank(&a, "a/b", "x64", false, Platform::Windows).is_none());
     }
 }

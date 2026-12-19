@@ -33,7 +33,16 @@ def notices():
              'https://www.nuget.org/packages/Microsoft.Web.WebView2/',
              'https://github.com/Setups-Works/getfoss',
              'https://github.com/ScoopInstaller/Extras',
-             'https://github.com/ScoopInstaller/Main']
+             'https://github.com/ScoopInstaller/Main',
+             'Optional README translation by Bilibili Index-Translate-35B-A3B',
+             'https://github.com/bilibili/Index-Translate',
+             'HelloGitHub monthly project listings and excerpts by 521xueweihan | CC BY-NC-ND 4.0',
+             'https://github.com/521xueweihan/HelloGitHub/tree/master/content',
+             'https://creativecommons.org/licenses/by-nc-nd/4.0/deed.zh',
+             'Project logos and GitHub avatars belong to their respective owners.',
+             'Microsoft Fluent Emoji | MIT',
+             'https://github.com/microsoft/fluentui-emoji',
+             (ROOT / 'data/fluent-emoji-LICENSE.txt').read_text(encoding='utf-8')]
     texts = {}
 
     def include(label, folder, source, license_id):
@@ -88,6 +97,9 @@ def build(binary, notes, out):
     files['使用说明.txt'] = (f'Jithub {version} · Windows x64\n\n'
         '请完整解压，保留同目录的 WebView2Loader.dll，双击 Jithub.exe 启动。需要 Microsoft Edge WebView2 运行时。\n'
         '打开应用详情，选择适合的 Windows 文件并下载。下载中心可查看进度、取消任务和定位文件。安装前请核对发布者。\n'
+        '有校验值的文件可选第三方镜像 gh-proxy.com。Jithub 会自动校验镜像下载，复制链接到其他工具下载时请自行核对。\n'
+        '「每月精选」内置 HelloGitHub 第 105 至 128 期共 24 期，可离线查看图标和中文简介。新刊会自动追加，往期继续保留。\n'
+        '在「项目介绍」中主动翻译时，待翻译的 README 正文会发给哔哩哔哩。译文保存在本机，可随时查看原文。\n'
         '下载中心可删除已完成、失败和已取消的记录，已下载的文件会保留。\n'
         '启动时优先从 GitHub 检查正式版，连接失败时使用魔搭。也可在「设置 → Jithub 更新」中手动检查。\n'
         '应用内提供 Windows x64 安装包。点击「安装并重启」会切换到安装版，保留原便携版文件夹。\n'

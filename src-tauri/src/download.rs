@@ -1,7 +1,7 @@
 use crate::{
-    release::{approved, Asset},
+    platform,
+    release::{approved, Asset, MIRROR},
     store::{lock, Result, Transfer},
-    windows,
 };
 use crate::{Services, Shared};
 use reqwest::Client;
@@ -17,6 +17,14 @@ use tokio::{
     io::{AsyncSeekExt, AsyncWriteExt},
     sync::{oneshot, Semaphore},
 };
+
+#[derive(Default, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Source {
+    #[default]
+    Github,
+    Mirror,
+}
 
 pub struct Queue {
     pub directory: PathBuf,
@@ -59,7 +67,9 @@ async fn stream(
     t: &mut Transfer,
     notify: impl Fn(&Transfer),
 ) -> Result<()> {
-    let response = if t.repo == crate::update::ID {
+    let response = if t.repo == crate::update::ID && cfg!(target_os = "macos") {
+        crate::update::github_response(asset).await?
+    } else if t.repo == crate::update::ID {
         if !asset.url.is_empty() {
             if let Ok(response) = crate::update::github_response(asset).await {
                 match save_response(response, asset, part, t, &notify).await {
@@ -82,7 +92,7 @@ async fn stream(
             .get(&asset.url)
             .send()
             .await
-            .map_err(|_| "无法连接 GitHub，请检查网络后重试")?
+            .map_err(|_| "无法连接下载源，请检查网络后重试")?
     };
     save_response(response, asset, part, t, &notify)
         .await
@@ -233,17 +243,24 @@ async fn finish(directory: &Path, part: &Path, name: &str) -> Result<PathBuf> {
     Err("同名文件过多".into())
 }
 
-pub fn start(app: Shared, repo: String, name: String) -> Result<Transfer> {
-    let asset = approved(&app.releases, &repo)?
+pub fn start(app: Shared, repo: String, name: String, source: Source) -> Result<Transfer> {
+    let mut asset = approved(&app.releases, &repo)?
         .assets
         .into_iter()
         .find(|a| a.name == name)
         .ok_or("此文件不在已确认的发布列表中")?;
+    if matches!(source, Source::Mirror) {
+        asset.url = asset.mirror_url().ok_or("缺少有效的校验值，无法使用镜像")?;
+    }
     enqueue(app, repo, asset)
 }
 
 pub(crate) fn enqueue(app: Shared, repo: String, asset: Asset) -> Result<Transfer> {
     let mut t = lock(&app.db)?.add(&repo, &asset.name, asset.size)?;
+    let mirrored = asset.url.starts_with(MIRROR);
+    if mirrored {
+        t.message = "第三方镜像 gh-proxy.com".into();
+    }
     let (tx, rx) = oneshot::channel();
     lock(&app.queue.tasks)?.insert(t.id, tx);
     let queued = t.clone();
@@ -268,6 +285,9 @@ pub(crate) fn enqueue(app: Shared, repo: String, asset: Asset) -> Result<Transfe
                 None
             }
         };
+        if mirrored {
+            t.message = format!("gh-proxy.com 镜像 · {}", t.message);
+        }
         if let Ok(mut tasks) = lock(&app.queue.tasks) {
             tasks.remove(&t.id);
         }
@@ -299,10 +319,10 @@ pub fn reveal(id: Option<i64>, db: &crate::store::Store, q: &Queue) -> Result<()
         if path.parent() != Some(q.directory.as_path()) {
             return Err("下载目录已变更".into());
         }
-        windows::explorer(&path, true)
+        platform::reveal(&path, true)
     } else {
         std::fs::create_dir_all(&q.directory).map_err(|_| "无法创建下载目录")?;
-        windows::explorer(&q.directory, false)
+        platform::reveal(&q.directory, false)
     }
 }
 
@@ -327,9 +347,64 @@ mod tests {
         assert!(verify(&b, 9, "abc", Some("123")).is_ok());
         assert!(verify(&b, 9, "abc", Some("abc")).is_err());
     }
+    #[test]
+    fn mirror_cannot_bypass_release_approval() {
+        let dir = tempfile::tempdir().unwrap();
+        let app = Services::open(":memory:".into(), dir.path().into(), |_| {}).unwrap();
+        let id = "RamonUnch/AltSnap";
+        let name = "test-win.zip";
+        let request = || start(app.clone(), id.into(), name.into(), Source::Mirror);
+        assert!(request().is_err());
+        let mut rel = crate::release::Release {
+            tag: "v1".into(),
+            notes: String::new(),
+            published: String::new(),
+            held: false,
+            fallback: false,
+            status: "unknown".into(),
+            assets: vec![Asset {
+                name: name.into(),
+                size: 10,
+                digest: None,
+                url: format!("https://github.com/{id}/releases/download/v1/{name}"),
+            }],
+        };
+        let cache = |rel: &crate::release::Release, at| {
+            lock(&app.releases)
+                .unwrap()
+                .insert(id.into(), (at, rel.clone()));
+        };
+        cache(&rel, Instant::now());
+        assert!(request().is_err());
+        rel.assets[0].digest = Some(format!("sha256:{}", "a".repeat(64)));
+        rel.held = true;
+        cache(&rel, Instant::now());
+        assert!(request().is_err());
+        rel.held = false;
+        cache(&rel, Instant::now() - Duration::from_secs(901));
+        assert!(request().is_err());
+        cache(&rel, Instant::now());
+        assert!(start(app.clone(), id.into(), "other.exe".into(), Source::Mirror).is_err());
+        assert!(lock(&app.db).unwrap().history().unwrap().is_empty());
+    }
+
     #[tokio::test]
     #[ignore = "downloads two public Windows packages into an isolated temporary directory"]
     async fn live_packages() {
+        check_packages([
+            ("RamonUnch/AltSnap", Source::Github),
+            ("pbatard/rufus", Source::Github),
+        ])
+        .await;
+    }
+
+    #[tokio::test]
+    #[ignore = "checks a public Windows download through the third-party mirror"]
+    async fn live_mirror() {
+        check_packages([("RamonUnch/AltSnap", Source::Mirror)]).await;
+    }
+
+    async fn check_packages<const N: usize>(packages: [(&str, Source); N]) {
         let dir = tempfile::tempdir().unwrap();
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
         let app = Services::open(":memory:".into(), dir.path().into(), move |t| {
@@ -344,7 +419,7 @@ mod tests {
                 .unwrap()
                 .unwrap()
         }
-        for id in ["RamonUnch/AltSnap", "pbatard/rufus"] {
+        for (id, source) in packages {
             let info = crate::release::release(id.into(), &app.client, &app.db, &app.releases)
                 .await
                 .unwrap();
@@ -355,13 +430,34 @@ mod tests {
                 .find(|a| a.size < 10 * 1024 * 1024 && a.digest.is_some())
                 .expect("small verified package");
             if id == "RamonUnch/AltSnap" {
-                let job = start(app.clone(), id.into(), file.name.clone()).unwrap();
+                let job = start(app.clone(), id.into(), file.name.clone(), Source::Github).unwrap();
                 cancel(job.id, &app.queue).unwrap();
                 let cancelled = completed(&mut rx).await;
                 assert_eq!(cancelled.status, "cancelled");
                 assert!(dir.path().read_dir().unwrap().next().is_none());
             }
-            start(app.clone(), id.into(), file.name.clone()).unwrap();
+            if matches!(source, Source::Mirror) {
+                // Identical bytes with a mismatched release digest must never reach the target file.
+                let mut invalid = info.clone();
+                invalid
+                    .assets
+                    .iter_mut()
+                    .find(|a| a.name == file.name)
+                    .unwrap()
+                    .digest = Some(format!("sha256:{}", "0".repeat(64)));
+                lock(&app.releases)
+                    .unwrap()
+                    .insert(id.into(), (Instant::now(), invalid));
+                start(app.clone(), id.into(), file.name.clone(), Source::Mirror).unwrap();
+                let failed = completed(&mut rx).await;
+                assert_eq!(failed.status, "failed");
+                assert!(failed.message.contains("校验值"), "{}", failed.message);
+                assert!(dir.path().read_dir().unwrap().next().is_none());
+                lock(&app.releases)
+                    .unwrap()
+                    .insert(id.into(), (Instant::now(), info.clone()));
+            }
+            start(app.clone(), id.into(), file.name.clone(), source).unwrap();
             let saved = completed(&mut rx).await;
             assert_eq!(saved.status, "complete", "{}", saved.message);
             let data = std::fs::read(dir.path().join(&saved.name)).unwrap();

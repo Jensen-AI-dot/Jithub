@@ -1,6 +1,7 @@
 use crate::{
     release::limited,
     store::{lock, Result},
+    translation::{self, Translations},
     Services,
 };
 use rusqlite::{params, OptionalExtension};
@@ -12,6 +13,8 @@ pub struct Readme {
     path: String,
     stale: bool,
     truncated: bool,
+    revision: String,
+    translations: Translations,
 }
 
 // Only relative Markdown paths in this same repository can select a translation.
@@ -99,9 +102,14 @@ pub async fn readme(app: &Services, repo: &str) -> Result<Readme> {
             "SELECT body,path,clipped,unixepoch()-stamp>21600 FROM readmes WHERE repo=?1",
             [repo],
             |r| {
+                let text: String = r.get(0)?;
+                let path: String = r.get(1)?;
+                let revision = translation::revision(&text, &path);
                 Ok(Readme {
-                    text: r.get(0)?,
-                    path: r.get(1)?,
+                    translations: translation::cached(&s, repo, &revision),
+                    revision,
+                    text,
+                    path,
                     truncated: r.get(2)?,
                     stale: r.get(3)?,
                 })
@@ -121,8 +129,12 @@ pub async fn readme(app: &Services, repo: &str) -> Result<Readme> {
     };
     let truncated = text.chars().nth(64000).is_some();
     let text: String = text.chars().take(64000).collect();
-    lock(&app.db)?.db.execute("INSERT OR REPLACE INTO readmes(repo,body,path,clipped,stamp) VALUES(?1,?2,?3,?4,unixepoch())",params![repo,text,path,truncated]).map_err(|e|e.to_string())?;
+    let s = lock(&app.db)?;
+    s.db.execute("INSERT OR REPLACE INTO readmes(repo,body,path,clipped,stamp) VALUES(?1,?2,?3,?4,unixepoch())",params![repo,text,path,truncated]).map_err(|e|e.to_string())?;
+    let revision = translation::revision(&text, &path);
     Ok(Readme {
+        translations: translation::cached(&s, repo, &revision),
+        revision,
         text,
         path,
         stale: false,

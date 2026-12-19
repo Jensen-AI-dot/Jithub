@@ -42,14 +42,14 @@ fn matches_name(path: &Path, expected: &str) -> bool {
     if name == expected {
         return true;
     }
-    let Some(stem) = expected.strip_suffix(".exe") else {
+    let Some((stem, ext @ ("exe" | "dmg"))) = expected.rsplit_once('.') else {
         return false;
     };
     name.strip_prefix(stem)
         .and_then(|tail| tail.strip_prefix(" ("))
-        .and_then(|tail| tail.strip_suffix(").exe"))
+        .and_then(|tail| tail.strip_suffix(&format!(").{ext}")))
         .and_then(|n| n.parse::<u16>().ok())
-        .is_some_and(|n| (1..1000).contains(&n) && name == format!("{stem} ({n}).exe"))
+        .is_some_and(|n| (1..1000).contains(&n) && name == format!("{stem} ({n}).{ext}"))
 }
 
 fn prepare(db: &mut Storage, directory: &Path, id: i64) -> Result<(PathBuf, Manifest)> {
@@ -103,6 +103,10 @@ fn verified_file(path: &Path, release: &Manifest) -> Result<File> {
         opts.share_mode(FILE_SHARE_READ)
             .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT);
     }
+    #[cfg(target_os = "macos")]
+    if path.symlink_metadata().map_err(|_| MISSING)?.is_symlink() {
+        return Err(INVALID.into());
+    }
     let mut file = opts.open(path).map_err(|_| MISSING)?;
     let metadata = file.metadata().map_err(|_| MISSING)?;
     if !metadata.is_file() || metadata.len() != release.size {
@@ -120,7 +124,7 @@ pub async fn install_update(app: Shared, id: i64) -> Result<()> {
     let (path, release) = prepare(&mut *lock(&app.db)?, &app.queue.directory, id)?;
     let result = tauri::async_runtime::spawn_blocking(move || {
         let _file = verified_file(&path, &release)?;
-        crate::windows::launch_update(&path)
+        crate::platform::launch_update(&path)
     })
     .await
     .unwrap_or_else(|_| Err("无法启动安装程序，请重试".into()));
@@ -134,6 +138,23 @@ pub async fn install_update(app: Shared, id: i64) -> Result<()> {
 mod tests {
     use super::*;
     use crate::update::Source;
+
+    #[test]
+    fn renamed_disk_images_keep_their_extension() {
+        let expected = "Jithub-1.2.3-macos-x64.dmg";
+        assert!(matches_name(
+            Path::new("Jithub-1.2.3-macos-x64 (1).dmg"),
+            expected
+        ));
+        assert!(!matches_name(
+            Path::new("Jithub-1.2.3-macos-x64 (1).exe"),
+            expected
+        ));
+        assert!(!matches_name(
+            Path::new("Jithub-1.2.3-macos-x64 (0).dmg"),
+            expected
+        ));
+    }
 
     #[tokio::test]
     async fn only_verified_current_update_can_launch_and_failed_checks_allow_retry() {
@@ -150,7 +171,7 @@ mod tests {
             published_at: "2026-12-19T00:00:00Z".into(),
             notes: String::new(),
         }
-        .validate()
+        .validate("windows-x64")
         .unwrap();
         let name = m.file.replace(".exe", " (2).exe");
         let path = root.join(&name);

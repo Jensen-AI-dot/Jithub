@@ -1,7 +1,7 @@
 {
   "name": "jithub",
   "private": true,
-  "version": "0.2.4",
+  "version": "0.2.5",
   "type": "module",
   "scripts": {
     "dev": "cargo build --release --locked --manifest-path src-tauri/Cargo.toml --features preview --bin jithub-preview && vite --host 127.0.0.1 --port 1420 --strictPort",
@@ -9,7 +9,8 @@
     "test": "node --test tests/*.test.mjs",
     "tauri": "tauri",
     "desktop": "tauri dev",
-    "package": "tauri build --no-bundle"
+    "package": "tauri build --no-bundle",
+    "package:mac": "tauri build --bundles app,dmg"
   },
   "dependencies": {
     "@tauri-apps/api": "2.13.0",
@@ -17,10 +18,13 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-markdown": "10.1.0",
-    "remark-gfm": "4.0.1"
+    "remark-gfm": "4.0.1",
+    "remark-parse": "11.0.0",
+    "unified": "11.0.5"
   },
   "devDependencies": {
     "@tauri-apps/cli": "2.13.1",
+    "@types/mdast": "4.0.4",
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",

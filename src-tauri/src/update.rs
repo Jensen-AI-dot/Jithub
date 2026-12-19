@@ -55,21 +55,29 @@ pub struct Check {
     pub release: Manifest,
 }
 
+fn installer_name(version: &str, target: &str) -> Result<String> {
+    match target {
+        "windows-x64" => Ok(format!("Jithub-{version}-windows-x64-Setup.exe")),
+        "macos-arm64" | "macos-x64" => Ok(format!("Jithub-{version}-{target}.dmg")),
+        _ => Err(INVALID.into()),
+    }
+}
+
 impl Manifest {
     fn parse(bytes: &[u8]) -> Result<Self> {
         if bytes.len() > 16384 {
             return Err(INVALID.into());
         }
         let item: Self = serde_json::from_slice(bytes).map_err(|_| INVALID)?;
-        item.validate()
+        item.validate("windows-x64")
     }
-    fn validate(self) -> Result<Self> {
+    fn validate(self, target: &str) -> Result<Self> {
         let item = self;
         let version = Version::parse(&item.version).map_err(|_| INVALID)?;
         if !version.pre.is_empty()
             || !version.build.is_empty()
-            || item.target != "windows-x64"
-            || item.file != format!("Jithub-{version}-windows-x64-Setup.exe")
+            || item.target != target
+            || item.file != installer_name(&version.to_string(), target)?
             || !(1024..=256 * 1024 * 1024).contains(&item.size)
             || item.sha256.len() != 64
             || !item
@@ -149,6 +157,10 @@ fn read_latest() -> Result<Manifest> {
 }
 
 pub async fn check() -> Result<Check> {
+    if cfg!(target_os = "macos") {
+        // ModelScope's installer manifest is Windows-only.
+        return github::latest().await?.check(VERSION, Source::GitHub);
+    }
     if !cfg!(all(target_os = "windows", target_arch = "x86_64")) {
         return Err("此更新渠道只提供 Windows x64 安装版".into());
     }

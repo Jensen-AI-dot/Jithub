@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { CheckCircle2, CircleAlert, FileDown, FolderOpen, LoaderCircle, RefreshCw, RotateCw, Trash2, X } from 'lucide-react'
-import { active, bytes, type Item, type Transfer } from './model'
+import { active, manager, bytes, type Item, type Transfer } from './model'
 import { Empty, Grid, Icon, type Actions } from './ui'
 import * as api from './bridge'
 import { InstallUpdateButton, type UpdateState } from './Update'
@@ -10,6 +10,7 @@ type LibraryProps = {
   scanning: boolean; scan: () => void; browse: () => void; installing: string
 }
 export function Library({ saved, items, index, actions, scanning, scan, browse, installing }: LibraryProps) {
+  const mac = actions.platform === 'macos'
   const [updatesOnly, setUpdatesOnly] = useState(false)
   const local = items.filter(i => i.fullName in actions.installed)
   const view = saved ? [...actions.saved].flatMap(id => index.get(id) ?? []) :
@@ -21,15 +22,15 @@ export function Library({ saved, items, index, actions, scanning, scan, browse, 
     </div>
     {!saved && <>
       <div className="tabs"><button aria-pressed={!updatesOnly} onClick={() => setUpdatesOnly(false)}>已安装 {local.length}</button><button aria-pressed={updatesOnly} onClick={() => setUpdatesOnly(true)}>可更新 {actions.updates.size}</button></div>
-      {installing && <div role="status" className="inline installing"><LoaderCircle size={18} className="spin"/>WinGet 正在处理 {index.get(installing)?.title ?? installing}</div>}
+      {installing && <div role="status" className="inline installing"><LoaderCircle size={18} className="spin"/>{manager[actions.platform]} 正在处理 {index.get(installing)?.title ?? installing}</div>}
     </>}
     {view.length > 0 ? <>
       <Grid items={view} actions={actions} library={!saved}/>
-      {!saved && <p className="hint">仅显示在 Windows 安装记录中匹配到的目录应用。更新提示基于本地目录，便携版可能无法识别。</p>}
+      {!saved && <p className="hint">{mac ? '仅显示在系统或个人“应用程序”文件夹中匹配到的应用。更新提示基于本地目录。' : '仅显示在 Windows 安装记录中匹配到的目录应用。更新提示基于本地目录，便携版可能无法识别。'}</p>}
     </> : saved ? <Empty title="还没有收藏" detail="点击应用旁的爱心，就能在这里找到它。" action={browse}/> :
-      scanning ? <div className="empty"><LoaderCircle className="spin"/><p>正在读取 Windows 安装记录…</p></div> :
+      scanning ? <div className="empty"><LoaderCircle className="spin"/><p>{mac ? '正在扫描“应用程序”文件夹…' : '正在读取 Windows 安装记录…'}</p></div> :
       updatesOnly ? <Empty title="没有发现可用更新" detail="仅比较可以识别的版本号。"/> :
-      <Empty title="还没有匹配到应用" detail={api.desktop ? '仅显示应用目录中有 Windows 安装记录的软件，便携版可能无法识别。' : '请在 Jithub 桌面版中查看已安装的软件。'} action={browse}/>}
+      <Empty title="还没有匹配到应用" detail={!api.desktop ? '请在 Jithub 桌面版中查看已安装的软件。' : mac ? '仅识别“应用程序”文件夹中与目录匹配的 .app。' : '仅显示应用目录中有 Windows 安装记录的软件，便携版可能无法识别。'} action={browse}/>}
   </>
 }
 

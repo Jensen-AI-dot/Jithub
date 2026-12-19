@@ -1,3 +1,4 @@
+use crate::{Platform, PLATFORM};
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -38,6 +39,14 @@ fn valid_timestamp(value: &str) -> bool {
 }
 
 pub fn parse(data: &str) -> Result<Catalog> {
+    parse_for(data, PLATFORM)
+}
+
+pub(crate) fn parse_for(data: &str, platform: Platform) -> Result<Catalog> {
+    let key = match platform {
+        Platform::Windows => "windows",
+        Platform::Macos => "macos",
+    };
     let mut catalog: Catalog = serde_json::from_str(data).map_err(|_| "目录格式无效")?;
     let mut seen = HashSet::new();
     catalog.apps.retain(|a| {
@@ -47,7 +56,7 @@ pub fn parse(data: &str) -> Result<Catalog> {
         let Some((owner, name)) = id.split_once('/') else {
             return false;
         };
-        let w = &a["downloads"]["windows"];
+        let file = &a["downloads"][key];
         valid_repo(id)
             && a["owner"] == owner
             && a["name"] == name
@@ -65,22 +74,22 @@ pub fn parse(data: &str) -> Result<Catalog> {
             && a["topics"]
                 .as_array()
                 .is_some_and(|ts| ts.iter().all(Value::is_string))
-            && w["file"] == true
-            && w["size"].is_u64()
-            && w["name"].is_string()
-            && w["url"].as_str().is_some_and(|url| {
+            && file["file"] == true
+            && file["size"].is_u64()
+            && file["name"].is_string()
+            && file["url"].as_str().is_some_and(|url| {
                 url.starts_with(&format!("https://github.com/{id}/releases/download/"))
             })
             && seen.insert(id.to_ascii_lowercase())
     });
     if catalog.apps.is_empty() || !valid_timestamp(&catalog.generated_at) {
-        return Err("未找到有效的 Windows 目录".into());
+        return Err("未找到适用于当前系统的有效目录".into());
     }
     Ok(catalog)
 }
 
 // Only the bundled list may identify an independent Scoop entry. Remote fields cannot grant that status.
-fn merged(mut catalog: Catalog) -> Result<Catalog> {
+fn merged(mut catalog: Catalog, platform: Platform) -> Result<Catalog> {
     let mut index = std::collections::HashMap::new();
     for (i, a) in catalog.apps.iter_mut().enumerate() {
         if let Some(fields) = a.as_object_mut() {
@@ -90,7 +99,10 @@ fn merged(mut catalog: Catalog) -> Result<Catalog> {
         }
         index.insert(a["fullName"].as_str().unwrap().to_ascii_lowercase(), i);
     }
-    for mut app in parse(ADDITIONS)?.apps {
+    if platform == Platform::Macos {
+        return Ok(catalog);
+    }
+    for mut app in parse_for(ADDITIONS, Platform::Windows)?.apps {
         let id = app["fullName"].as_str().unwrap().to_ascii_lowercase();
         app["localCategory"] = app["categories"][0].clone();
         if let Some(&i) = index.get(&id) {
@@ -130,7 +142,9 @@ impl Storage {
         db.execute_batch("PRAGMA busy_timeout=3000;
           CREATE TABLE IF NOT EXISTS saved(repo TEXT PRIMARY KEY, added INTEGER NOT NULL DEFAULT (unixepoch()));
           CREATE TABLE IF NOT EXISTS cache(id INTEGER PRIMARY KEY, payload TEXT NOT NULL);
+          CREATE TABLE IF NOT EXISTS monthly_icons(repo TEXT PRIMARY KEY COLLATE NOCASE, webp BLOB NOT NULL);
           CREATE TABLE IF NOT EXISTS readmes(repo TEXT PRIMARY KEY,body TEXT NOT NULL,path TEXT NOT NULL,clipped INTEGER NOT NULL,stamp INTEGER NOT NULL);
+          CREATE TABLE IF NOT EXISTS readme_zh(repo TEXT PRIMARY KEY,revision TEXT NOT NULL,translations TEXT NOT NULL);
           CREATE TABLE IF NOT EXISTS transfers(id INTEGER PRIMARY KEY AUTOINCREMENT, repo TEXT NOT NULL, name TEXT NOT NULL,
             size INTEGER NOT NULL, done INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL, message TEXT NOT NULL DEFAULT '',
             created INTEGER NOT NULL DEFAULT (unixepoch()), digest TEXT NOT NULL DEFAULT '', path TEXT);
@@ -148,13 +162,13 @@ impl Storage {
             .unwrap_or(seed);
         Ok(Self {
             db,
-            catalog: merged(catalog)?,
+            catalog: merged(catalog, PLATFORM)?,
             installer: Default::default(),
         })
     }
 
     pub fn save_catalog(&mut self, data: &str) -> Result<Catalog> {
-        let next = merged(parse(data)?)?;
+        let next = merged(parse(data)?, PLATFORM)?;
         if next.generated_at < self.catalog.generated_at {
             return Err("远端目录时间较早，已保留本地版本".into());
         }
@@ -269,6 +283,28 @@ pub fn lock<T>(m: &Mutex<T>) -> Result<std::sync::MutexGuard<'_, T>> {
 mod tests {
     use super::*;
     #[test]
+    fn mac_catalog_excludes_scoop_and_untrusted_package_metadata() {
+        let mut seed = parse_for(SEED, Platform::Macos).unwrap();
+        seed.apps[0]["manifest"] = "fake".into();
+        let mac = merged(seed, Platform::Macos).unwrap();
+        assert_eq!(mac.apps.len(), 225);
+        assert!(mac
+            .apps
+            .iter()
+            .all(|app| app["manifest"].is_null() && app["downloads"]["macos"]["file"] == true));
+        assert!(mac.apps.iter().any(|app| app["fullName"] == "iina/iina"));
+        assert!(parse_for(ADDITIONS, Platform::Macos).is_err());
+        let mut db = Storage::new(Connection::open_in_memory().unwrap()).unwrap();
+        let expected = if PLATFORM == Platform::Macos {
+            225
+        } else {
+            404
+        };
+        assert_eq!(db.catalog.apps.len(), expected);
+        assert_eq!(db.save_catalog(SEED).unwrap().apps.len(), expected);
+    }
+    #[cfg(not(target_os = "macos"))]
+    #[test]
     fn curated_directory_and_rollback() {
         let mut s = Storage::new(Connection::open_in_memory().unwrap()).unwrap();
         assert_eq!(parse(SEED).unwrap().apps.len(), 253);
@@ -276,13 +312,13 @@ mod tests {
         assert_eq!(s.catalog.apps.len(), total);
         assert!(s.require("localsend/localsend").is_ok());
         assert_eq!(s.save_catalog(SEED).unwrap().apps.len(), total);
-        let again = merged(s.catalog.clone()).unwrap();
+        let again = merged(s.catalog.clone(), PLATFORM).unwrap();
         assert_eq!(again.apps.len(), total);
         let mut newer = parse(SEED).unwrap();
         let mut entry = parse(ADDITIONS).unwrap().apps.remove(0);
         entry["fullName"] = Value::String(entry["fullName"].as_str().unwrap().to_ascii_uppercase());
         newer.apps.push(entry);
-        let merged = merged(newer).unwrap();
+        let merged = merged(newer, PLATFORM).unwrap();
         assert_eq!(merged.apps.len(), total);
         assert!(merged.apps[253]["manifest"].is_null());
         assert!(s

@@ -1,8 +1,8 @@
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 use jithub::{
-    charts, download as downloads, project, release as releases,
+    charts, download as downloads, monthly, platform, project, release as releases,
     store::{lock, Catalog, Result, Transfer},
-    update, windows, Services, Shared, Startup,
+    translation, update, Services, Shared, Startup,
 };
 use std::collections::BTreeMap;
 use tauri::{Emitter, Manager, State};
@@ -30,6 +30,22 @@ async fn sync_catalog(app: State<'_, Shared>) -> Result<Catalog> {
     app.sync_catalog().await
 }
 #[tauri::command]
+async fn refresh_monthly(app: State<'_, Shared>) -> Result<monthly::Monthly> {
+    monthly::refresh(&app).await
+}
+#[tauri::command]
+async fn monthly_icons(
+    repos: Vec<String>,
+    app: State<'_, Shared>,
+) -> Result<BTreeMap<String, String>> {
+    monthly::monthly_icons(&app, repos).await
+}
+#[tauri::command]
+fn open_monthly(number: u32, repo: Option<String>, app: State<'_, Shared>) -> Result<()> {
+    let url = monthly::Monthly::cached(&*lock(&app.db)?).github_url(number, repo.as_deref())?;
+    platform::open_github(&url)
+}
+#[tauri::command]
 async fn refresh_charts(manual: bool, app: State<'_, Shared>) -> Result<charts::Charts> {
     charts::refresh(&app, manual).await
 }
@@ -38,12 +54,26 @@ async fn readme(repo: String, app: State<'_, Shared>) -> Result<project::Readme>
     project::readme(&app, &repo).await
 }
 #[tauri::command]
+async fn translate_readme(
+    repo: String,
+    revision: String,
+    ranges: Vec<[usize; 2]>,
+    app: State<'_, Shared>,
+) -> Result<translation::Translations> {
+    translation::translate(&app, &repo, &revision, &ranges).await
+}
+#[tauri::command]
 async fn release(repo: String, app: State<'_, Shared>) -> Result<releases::Release> {
     releases::release(repo, &app.client, &app.db, &app.releases).await
 }
 #[tauri::command]
-fn download(repo: String, name: String, app: State<'_, Shared>) -> Result<Transfer> {
-    downloads::start(app.inner().clone(), repo, name)
+fn download(
+    repo: String,
+    name: String,
+    source: Option<downloads::Source>,
+    app: State<'_, Shared>,
+) -> Result<Transfer> {
+    downloads::start(app.inner().clone(), repo, name, source.unwrap_or_default())
 }
 #[tauri::command]
 fn remove_transfer(id: i64, app: State<'_, Shared>) -> Result<()> {
@@ -69,7 +99,7 @@ async fn installed(app: State<'_, Shared>) -> Result<BTreeMap<String, String>> {
         .iter()
         .filter_map(|a| a["fullName"].as_str().map(String::from))
         .collect();
-    tauri::async_runtime::spawn_blocking(move || windows::inventory(repos))
+    tauri::async_runtime::spawn_blocking(move || platform::inventory(repos))
         .await
         .map_err(|e| e.to_string())
 }
@@ -77,7 +107,7 @@ async fn installed(app: State<'_, Shared>) -> Result<BTreeMap<String, String>> {
 async fn install(repo: String, upgrade: bool, app: State<'_, Shared>) -> Result<()> {
     lock(&app.db)?.require(&repo)?;
     releases::approved(&app.releases, &repo)?;
-    tauri::async_runtime::spawn_blocking(move || windows::install(&repo, upgrade))
+    tauri::async_runtime::spawn_blocking(move || platform::install(&repo, upgrade))
         .await
         .map_err(|e| e.to_string())?
 }
@@ -90,12 +120,12 @@ fn github(repo: String, releases: bool, app: State<'_, Shared>) -> Result<()> {
         "https://github.com/{repo}{}",
         if releases { "/releases" } else { "" }
     );
-    windows::open_github(&url)
+    platform::open_github(&url)
 }
 
 #[tauri::command]
 fn search_github(query: String) -> Result<()> {
-    windows::open_github(github_search_url(&query)?.as_str())
+    platform::open_github(github_search_url(&query)?.as_str())
 }
 
 fn github_search_url(query: &str) -> Result<url::Url> {
@@ -113,7 +143,7 @@ fn github_search_url(query: &str) -> Result<url::Url> {
 fn main() {
     let builder = tauri::Builder::default();
     // Only one queue owns the on-disk transfer state at a time.
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| {
         if let Some(window) = app.get_webview_window("main") {
             let _ = window.unminimize();
@@ -143,6 +173,9 @@ fn main() {
             download_update,
             install_update,
             sync_catalog,
+            refresh_monthly,
+            monthly_icons,
+            open_monthly,
             refresh_charts,
             favorite,
             installed,
@@ -151,6 +184,7 @@ fn main() {
             search_github,
             release,
             readme,
+            translate_readme,
             download,
             remove_transfer,
             cancel,

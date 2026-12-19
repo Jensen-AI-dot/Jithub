@@ -1,6 +1,6 @@
 import {invoke, isTauri} from '@tauri-apps/api/core'
 import {listen} from '@tauri-apps/api/event'
-import type {Charts,Catalog,Startup,Transfer,Release,Readme} from './model.ts'
+import type {Charts,Catalog,DownloadSource,Monthly,Startup,Transfer,Release,Readme,TextRange,Translations} from './model.ts'
 
 export const desktop=isTauri()
 async function call<T>(cmd:string,args:Record<string,unknown>={}):Promise<T>{
@@ -28,10 +28,18 @@ export const downloadUpdate=(sha256:string)=>invoke<Transfer>('download_update',
 export const installUpdate=(id:number)=>invoke<void>('install_update',{id})
 export const refreshCharts=(manual:boolean)=>call<Charts>('refresh_charts',{manual})
 export const sync=()=>call<Catalog>('sync_catalog')
+export const refreshMonthly=()=>call<Monthly>('refresh_monthly')
+export const monthlyIcons=(repos:string[])=>call<Record<string,string>>('monthly_icons',{repos})
+export async function openMonthly(number:number,repo?:string):Promise<void>{
+  if(desktop)return invoke('open_monthly',{number,repo:repo??null})
+  const path=repo??`521xueweihan/HelloGitHub/blob/master/content/HelloGitHub${number}.md`
+  window.open(`https://github.com/${path}`,'_blank','noopener,noreferrer')
+}
 export const installed=():Promise<Record<string,string>>=>desktop?invoke<Record<string,string>>('installed'):Promise.resolve({})
 export const release=(repo:string)=>call<Release>('release',{repo})
 export const readme=(repo:string)=>call<Readme>('readme',{repo})
-export const download=(repo:string,name:string)=>call<Transfer>('download',{repo,name})
+export const translateReadme=(repo:string,revision:string,ranges:TextRange[])=>call<Translations>('translate_readme',{repo,revision,ranges})
+export const download=(repo:string,name:string,source:DownloadSource)=>call<Transfer>('download',{repo,name,source})
 export const removeTransfer=(id:number)=>call<void>('remove_transfer',{id})
 export const cancel=(id:number)=>call<void>('cancel',{id})
 export const reveal=(id?:number)=>call<void>('reveal',{id:id??null})

@@ -1,5 +1,4 @@
 use crate::store::Result;
-use serde::Serialize;
 use std::collections::BTreeMap;
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
@@ -53,21 +52,11 @@ fn winget() -> Option<PathBuf> {
     path.symlink_metadata().ok().map(|_| path)
 }
 
-#[derive(Serialize)]
-pub struct Machine {
-    pub arch: &'static str,
-    pub packages: BTreeMap<&'static str, &'static str>,
-    pub directory: String,
-}
-pub fn machine(directory: &Path) -> Machine {
-    Machine {
-        arch: architecture(),
-        packages: if winget().is_some() {
-            PACKAGES.iter().copied().collect()
-        } else {
-            BTreeMap::new()
-        },
-        directory: directory.display().to_string(),
+pub fn packages() -> BTreeMap<&'static str, &'static str> {
+    if winget().is_some() {
+        PACKAGES.iter().copied().collect()
+    } else {
+        BTreeMap::new()
     }
 }
 
@@ -230,7 +219,7 @@ pub fn open_github(_: &str) -> Result<()> {
     Err("仅支持在 Windows 上打开 GitHub".into())
 }
 
-pub fn explorer(path: &Path, select: bool) -> Result<()> {
+pub fn reveal(path: &Path, select: bool) -> Result<()> {
     if !path.exists() {
         return Err("未找到文件，可能已被移动".into());
     }

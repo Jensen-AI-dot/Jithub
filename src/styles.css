@@ -1,5 +1,5 @@
 :root {
-  font-family: 'Segoe UI Variable Text', 'Microsoft YaHei UI', sans-serif;
+  font-family: 'Segoe UI Variable Text', 'Microsoft YaHei UI', -apple-system, 'PingFang SC', sans-serif;
   font-size: 15px;
   font-synthesis: none;
   line-height: 1.5;
@@ -166,11 +166,21 @@ strong { font-weight: 650 }
 .rank-grid .meta { display: none }
 .ranking { width: 30px; text-align: center; font-variant-numeric: tabular-nums; font-size: 1rem; font-weight: 650; flex: none }
 .rank-grid article:nth-child(-n+3) .ranking { color: var(--blue) }
-.charts .rank-grid .meta { display: flex }
+.charts .rank-grid .meta, .monthly .projects .meta, .search .projects .meta { display: flex }
 .explore .rank-grid .tile { min-height: 86px }
 .explore .rank-grid { margin-top: -8px }
 .library .meta { display: block }
 .library .hint { margin-top: 23px }
+
+/* HelloGitHub */
+.monthly .filters { flex-wrap: wrap; margin-bottom: 5px }
+.monthly .filters .link { margin-left: auto; min-height: 36px }
+.monthly .hint { margin-top: 24px }
+.projects .info { flex: 1 }
+.projects .meta span { overflow: hidden; text-overflow: ellipsis }
+.projects .desc { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2 }
+.projects .get { display: inline-flex; align-items: center; justify-content: center; flex: none }
+.projects .app-info:hover .get { background: var(--fill); color: white }
 
 /* Application details */
 .detail { width: min(1620px, max(84vw, min(1100px, calc(100vw - 48px)))); max-width: none; height: 92dvh; padding: 0; max-height: none; border: none; border-radius: 20px; background: var(--panel); color: var(--ink); box-shadow: 0 25px 90px #03132a40; overscroll-behavior: contain; animation: appear .18s ease-out }
@@ -197,6 +207,12 @@ strong { font-weight: 650 }
 .alert { display: flex; gap: 10px; align-items: center; color: var(--danger) }
 .actions { flex-wrap: wrap; margin-top: 13px }
 .actions:empty { display: none }
+.mirror-links { margin-top: 15px; color: var(--muted); font-size: var(--sm) }
+.mirror-links .inline { flex-wrap: wrap; justify-content: space-between; gap: 5px 12px }
+.mirror-links input { width: 100%; margin-top: 6px; padding: 6px; background: var(--soft); border: 1px solid var(--line); border-radius: 6px }
+.mirror-links details { margin-top: 6px }
+.mirror-links summary { width: fit-content; color: var(--blue) }
+.mirror-links details p { margin-top: 4px; user-select: all; overflow-wrap: anywhere; font-variant-numeric: tabular-nums }
 .package-panel .hint, .confirmation .inline { margin-top: 14px }
 .detail-inner section { margin-top: 26px }
 .detail-inner h2 { margin-bottom: 13px }
@@ -211,6 +227,14 @@ strong { font-weight: 650 }
 .repository { margin-top: 0 }
 .detail-sidebar, .project-info { min-width: 0 }
 @media (width < 960px) {
+  .detail {
+    width: calc(100vw - 20px);
+    max-width: calc(100vw - 20px);
+    min-width: 0;
+    height: calc(100dvh - 20px);
+    max-height: calc(100dvh - 20px);
+    margin: auto;
+  }
   .detail-inner { display: grid; grid-template-rows: auto minmax(0,1fr) }
   .modal-top { padding: 8px 12px 4px }
   .detail-columns { overflow-y: auto; overscroll-behavior: contain; padding: 0 32px 32px; scrollbar-gutter: stable }
@@ -253,12 +277,18 @@ strong { font-weight: 650 }
 /* Project documentation */
 .detail-inner .doc-switch { margin-bottom: 16px; font-size: 17px }
 .detail-inner .guide { line-height: 1.85; margin-bottom: 10px; color: var(--ink) }
-.doc-source { margin: 22px 0 10px; color: var(--muted); font-size: var(--sm); font-weight: 600 }
+.doc-source { margin: 22px 0 10px; color: var(--muted); font-size: var(--sm); font-weight: 600; overflow-wrap: anywhere }
+.doc-source.inline, .doc-translation { flex-wrap: wrap; gap: 3px 12px }
+.doc-translation { display: inline-flex; align-items: center; font-weight: 400; font-variant-numeric: tabular-nums }
+.doc-translation .link { min-height: 30px }
+.doc-translation .inline { gap: 5px }
+.doc-translation .error { color: var(--danger); flex-basis: 100% }
 .doc-preview { max-height: 335px; overflow: hidden; mask-image: linear-gradient(#000 83%,transparent) }
 .expand-doc { margin-top: 10px }
 .expand-doc[aria-expanded=true] svg { transform: rotate(180deg) }
 .prose { line-height: 1.75; color: var(--muted); font-size: 14px }
 .prose > * + * { margin-top: 12px }
+.prose p:empty { display: none }
 .prose :is(h3,h4,h5,h6,strong) { color: var(--ink) }
 .prose h3 { font-size: 17px; margin-top: 18px }
 .prose :is(ul,ol) { padding-left: 22px }
@@ -422,7 +452,7 @@ summary { color: var(--blue); width: max-content; font-size: var(--sm) }
   .shelf { margin-top: 23px }
   .section-top { margin-bottom: 12px }
   .page-title h1 { font-size: 24px }
-  .detail { width: calc(100vw - 20px); max-width: none; max-height: 94dvh; border-radius: 16px }
+  .detail { max-height: 94dvh; border-radius: 16px }
   .detail-columns { padding: 0 16px 22px }
   .app-heading { padding-right: 0; gap: 11px }
   .app-heading .app-icon { width: 54px; height: 54px }

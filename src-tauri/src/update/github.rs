@@ -59,15 +59,19 @@ fn notes(body: &str) -> String {
     text.trim_end().to_owned()
 }
 
-fn parse(body: &str) -> Result<Manifest> {
+fn parse(body: &str, target: &str) -> Result<Manifest> {
     let release: Release = serde_json::from_str(body).map_err(|_| INVALID)?;
     if release.draft || release.prerelease {
         return Err(INVALID.into());
     }
     let version = release.tag_name.strip_prefix('v').ok_or(INVALID)?;
-    let name = format!("Jithub-{version}-windows-x64-Setup.exe");
+    let name = super::installer_name(version, target).map_err(|_| INVALID)?;
     let mut installers = release.assets.iter().filter(|a| a.name == name);
-    let asset = installers.next().ok_or(INVALID)?;
+    let asset = installers.next().ok_or(if target.starts_with("macos-") {
+        "GitHub 最新正式版暂未提供适用于这台 Mac 的安装包"
+    } else {
+        INVALID
+    })?;
     if installers.next().is_some() || asset.url != url(version, &name) {
         return Err(INVALID.into());
     }
@@ -78,14 +82,14 @@ fn parse(body: &str) -> Result<Manifest> {
         .ok_or(INVALID)?;
     Manifest {
         version: version.into(),
-        target: "windows-x64".into(),
+        target: target.into(),
         file: name,
         size: asset.size,
         sha256: sha256.into(),
         published_at: release.published_at,
         notes: notes(release.body.as_deref().unwrap_or_default()),
     }
-    .validate()
+    .validate(target)
     .map_err(|_| INVALID.into())
 }
 
@@ -132,7 +136,16 @@ pub(super) async fn latest() -> Result<Manifest> {
     if response.status() != 200 {
         return Err(format!("{NETWORK}（HTTP {}）", response.status().as_u16()));
     }
-    parse(&crate::release::limited(response).await?)
+    let target = if cfg!(target_os = "macos") {
+        if crate::platform::architecture() == "ARM64" {
+            "macos-arm64"
+        } else {
+            "macos-x64"
+        }
+    } else {
+        "windows-x64"
+    };
+    parse(&crate::release::limited(response).await?, target)
 }
 
 pub(crate) async fn response(asset: &Asset) -> Result<Response> {
@@ -149,12 +162,28 @@ mod tests {
     use serde_json::json;
 
     #[test]
+    fn mac_updates_require_the_right_architecture_and_checksum() {
+        let file = "Jithub-1.2.3-macos-arm64.dmg";
+        let mut release = json!({"tag_name":"v1.2.3", "draft":false, "prerelease":false,
+            "published_at":"2026-12-19T01:00:00Z",
+            "assets":[{"name":file,"size":2048,"digest":format!("sha256:{}", "a".repeat(64)),"browser_download_url":url("1.2.3",file)}]});
+        assert_eq!(
+            parse(&release.to_string(), "macos-arm64").unwrap().file,
+            file
+        );
+        assert!(parse(&release.to_string(), "macos-x64").is_err());
+        assert!(parse(&release.to_string(), "windows-x64").is_err());
+        release["assets"][0]["digest"] = json!(null);
+        assert!(parse(&release.to_string(), "macos-arm64").is_err());
+    }
+
+    #[test]
     fn requires_the_stable_tag_exact_installer_and_github_digest() {
         let file = "Jithub-1.2.3-windows-x64-Setup.exe";
         let data = json!({"tag_name":"v1.2.3", "draft":false, "prerelease":false,
             "published_at":"2026-12-19T01:00:00Z", "body":"## 更新内容\n- **更新** `Jithub`\n## SHA-256\n...",
             "assets":[{"name":file,"size":1024,"digest":format!("sha256:{}", "a".repeat(64)),"browser_download_url":url("1.2.3",file)}]});
-        let m = parse(&data.to_string()).unwrap();
+        let m = parse(&data.to_string(), "windows-x64").unwrap();
         assert_eq!(m.notes, "• 更新 Jithub");
         assert_eq!(m.sha256, "a".repeat(64));
         for (path, value) in [
@@ -172,7 +201,7 @@ mod tests {
         ] {
             let mut bad = data.clone();
             *bad.pointer_mut(path).unwrap() = value;
-            assert!(parse(&bad.to_string()).is_err(), "{path}");
+            assert!(parse(&bad.to_string(), "windows-x64").is_err(), "{path}");
         }
     }
 }

@@ -13,14 +13,40 @@ use std::io::{self, BufRead, Write};
 enum Command {
     Startup {},
     SyncCatalog {},
+    RefreshMonthly {},
+    MonthlyIcons {
+        repos: Vec<String>,
+    },
     CheckUpdate {},
-    RefreshCharts { manual: bool },
-    Readme { repo: String },
-    Release { repo: String },
-    Download { repo: String, name: String },
-    RemoveTransfer { id: i64 },
-    Cancel { id: i64 },
-    Reveal { id: Option<i64> },
+    RefreshCharts {
+        manual: bool,
+    },
+    Readme {
+        repo: String,
+    },
+    TranslateReadme {
+        repo: String,
+        revision: String,
+        ranges: Vec<[usize; 2]>,
+    },
+    Release {
+        repo: String,
+    },
+    Download {
+        repo: String,
+        name: String,
+        #[serde(default)]
+        source: download::Source,
+    },
+    RemoveTransfer {
+        id: i64,
+    },
+    Cancel {
+        id: i64,
+    },
+    Reveal {
+        id: Option<i64>,
+    },
     History {},
 }
 async fn dispatch(app: Shared, cmd: Command) -> Result<Value> {
@@ -33,11 +59,24 @@ async fn dispatch(app: Shared, cmd: Command) -> Result<Value> {
         Command::RefreshCharts { manual } => json!(jithub::charts::refresh(&app, manual).await?),
         Command::CheckUpdate {} => json!(jithub::update::check().await?),
         Command::SyncCatalog {} => json!(app.sync_catalog().await?),
+        Command::RefreshMonthly {} => json!(jithub::monthly::refresh(&app).await?),
+        Command::MonthlyIcons { repos } => {
+            json!(jithub::monthly::monthly_icons(&app, repos).await?)
+        }
         Command::Readme { repo } => json!(project::readme(&app, &repo).await?),
+        Command::TranslateReadme {
+            repo,
+            revision,
+            ranges,
+        } => {
+            json!(jithub::translation::translate(&app, &repo, &revision, &ranges).await?)
+        }
         Command::Release { repo } => {
             json!(release::release(repo, &app.client, &app.db, &app.releases).await?)
         }
-        Command::Download { repo, name } => json!(download::start(app, repo, name)?),
+        Command::Download { repo, name, source } => {
+            json!(download::start(app, repo, name, source)?)
+        }
         Command::RemoveTransfer { id } => {
             lock(&app.db)?.remove_transfer(id)?;
             Value::Null
@@ -103,6 +142,12 @@ mod tests {
             json!({"cmd":"download_update","sha256":"hash"}),
             json!({"cmd":"check_update","url":"https://other"}),
             json!({"cmd":"download","repo":"a/b","name":"a.exe","url":"https://other"}),
+            json!({"cmd":"download","repo":"a/b","name":"a.exe","source":"https://other"}),
+            json!({"cmd":"download","repo":"a/b","name":"a.exe","source":"mirror","mirror":"https://other"}),
+            json!({"cmd":"refresh_monthly","repo":"a/b"}),
+            json!({"cmd":"monthly_icons","repos":["a/b"],"url":"https://other"}),
+            json!({"cmd":"translate_readme","repo":"a/b","revision":"v","ranges":[[0,5]],"text":"custom text"}),
+            json!({"cmd":"translate_readme","repo":"a/b","revision":"v","ranges":[],"url":"https://other"}),
             json!({"cmd":"reveal","path":"C:/"}),
         ] {
             assert!(serde_json::from_value::<Command>(args).is_err());

@@ -1,18 +1,16 @@
 import {useState,type ReactNode} from 'react'
 import {ArrowRight,ArrowUpRight,ChevronLeft,ChevronRight,Heart,Star,PackageOpen,Check,ArrowDownToLine,LoaderCircle,ArrowUpCircle,SearchX} from 'lucide-react'
-import type {Item} from './model.ts'
+import type {Item,Platform} from './model.ts'
 import type {CategoryId} from './upstream/categories.ts'
 import {labels,hot} from './model.ts'
-import icons from './icons.json'
+import {localIcon} from './artwork.ts'
 
-const local=new Set(icons)
 const colors=['#3e66cf','#167c78','#8156b2','#406489','#926034','#af416b']
 export const imageAllowed=(url:string)=>/^https:\/\/(raw\.githubusercontent\.com|user-images\.githubusercontent\.com|github\.com\/user-attachments|private-user-images\.githubusercontent\.com)\//.test(url)
-export function Icon({item}:{item:Item}){
-  const key=item.fullName.replace('/','__')
-  const [failed,setFailed]=useState(false)
-  const src=local.has(key)?`/icons/${key}.webp`:imageAllowed(item.icon??'')?item.icon:undefined
-  return <span className="app-icon">{src && !failed?<img src={src} loading="lazy" draggable={false} onError={()=>setFailed(true)} alt=""/>:
+export function Icon({item,webp}:{item:Pick<Item,'fullName'|'title'|'icon'>;webp?:string}){
+  const [failed,setFailed]=useState<string>()
+  const src=localIcon(item.fullName) ?? (webp ? `data:image/webp;base64,${webp}` : imageAllowed(item.icon??'') ? item.icon : undefined)
+  return <span className="app-icon">{src && failed!==src?<img src={src} loading="lazy" draggable={false} onError={()=>setFailed(src)} alt=""/>:
     <span style={{background:colors[item.title.charCodeAt(0)%colors.length]}}>{item.title.slice(0,1).toUpperCase()}</span>}</span>
 }
 
@@ -40,7 +38,7 @@ export function Showcase({items,open}:{items:Map<string,Item>;open:(item:Item)=>
 export function Section({title,action,children}:{title:string;action?:()=>void;children:ReactNode}){
   return <section className="shelf"><div className="section-top"><h2>{title}</h2>{action&&<button className="link" onClick={action}>查看全部 <ChevronRight size={15}/></button>}</div>{children}</section>
 }
-export type Actions={open:(i:Item,files?:boolean)=>void; save:(i:Item)=>void; saved:Set<string>;installed:Record<string,string>;updates:Set<string>;busy:Set<string>}
+export type Actions={platform:Platform;open:(i:Item,files?:boolean)=>void; save:(i:Item)=>void; saved:Set<string>;installed:Record<string,string>;updates:Set<string>;busy:Set<string>}
 export function Grid({items,actions,ranked=false,library=false,group}:{items:Item[];actions:Actions;ranked?:boolean;library?:boolean;group?:CategoryId|''}){
   return <div className={ranked?'rank-grid':'app-grid'}>{items.map((a,idx)=>{
     const key=a.fullName, liked=actions.saved.has(key), installed=key in actions.installed, update=actions.updates.has(key), busy=actions.busy.has(key)

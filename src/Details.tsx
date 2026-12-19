@@ -1,9 +1,10 @@
-import {useState,useEffect,useRef} from 'react'
-import {ArrowDownToLine, ArrowUpRight, ChevronLeft, ChevronRight, ExternalLink, Heart, LoaderCircle, PackageCheck, RotateCw, ShieldAlert, Star, X} from 'lucide-react'
+import {lazy,Suspense,useState,useEffect,useRef} from 'react'
+import {ArrowDownToLine, ArrowUpRight, ChevronLeft, ChevronRight, Copy, ExternalLink, Heart, LoaderCircle, PackageCheck, RotateCw, ShieldAlert, Star, X} from 'lucide-react'
 import * as api from './bridge.ts'
-import ProjectInfo from './ProjectInfo.tsx'
-import {active,bytes,labels,type Catalog,type Item,type Machine,type Transfer,type Release} from './model.ts'
+import {active,bytes,labels,manager,platformLabel,type Catalog,type DownloadSource,type Item,type Machine,type Transfer,type Release} from './model.ts'
 import {Icon,imageAllowed,type Actions} from './ui.tsx'
+
+const ProjectInfo = lazy(() => import('./ProjectInfo.tsx'))
 
 function Screenshots({urls}:{urls:string[]}){
   const [failed,setFailed]=useState<string[]>([])
@@ -18,12 +19,41 @@ function Screenshots({urls}:{urls:string[]}){
 }
 
 type Props={toast:string;catalog:Catalog;item:Item;machine:Machine;actions:Actions;transfer?:Transfer;focusFile:boolean; installing:string; close:()=>void; downloads:()=>void; notice:(msg:string)=>void; onDownload:(t:Transfer)=>void; install:(item:Item)=>void}
+function CopyMirror({url,notice}:{url:string;notice:Props['notice']}){
+  const [manual,setManual]=useState(false)
+  async function copy(){
+    try{
+      await navigator.clipboard.writeText(url)
+      setManual(false)
+      notice('已复制镜像链接。用其他工具下载后，请自行核对校验值。')
+    }catch{
+      setManual(true)
+      notice('无法写入剪贴板，请手动复制镜像链接。')
+    }
+  }
+  return <>
+    <div className="inline"><span>第三方镜像 gh-proxy.com</span>
+      <button className="link" onClick={copy}><Copy size={14}/>复制镜像链接</button>
+    </div>
+    {manual&&<input readOnly autoFocus aria-label="镜像链接" value={url} onFocus={e=>e.currentTarget.select()}/>}
+  </>
+}
+
+function MirrorLinks({url,digest,notice}:{url:string;digest:string;notice:Props['notice']}){
+  const [algorithm,hash]=digest.split(':')
+  return <div className="mirror-links">
+    <CopyMirror key={url} url={url} notice={notice}/>
+    <details><summary>查看 {algorithm==='sha512'?'SHA-512':'SHA-256'} 校验值</summary><p>{hash}</p></details>
+  </div>
+}
+
 export default function Details({toast,catalog,item:a,machine,actions,transfer,focusFile,installing,close,downloads,notice,onDownload,install}:Props){
   const dialog=useRef<HTMLDialogElement>(null)
   const [result,setResult]=useState<Release>()
   const [err,setErr]=useState(''),[again,retry]=useState(0),[file,setFile]=useState('')
-  const [submitting,setSubmit]=useState(false),[confirm,setConfirm]=useState(false)
+  const [submitting,setSubmit]=useState<DownloadSource>(),[confirm,setConfirm]=useState(false)
   const id=a.fullName, liked=actions.saved.has(id), present=id in actions.installed
+  const mac=machine.platform==='macos', source=manager[machine.platform]
   const pkg=machine.packages[id], update=actions.updates.has(id)
   const pending=transfer&&active(transfer)
   const chosen=result?.assets.find(asset=>asset.name===file)
@@ -40,10 +70,10 @@ export default function Details({toast,catalog,item:a,machine,actions,transfer,f
     return ()=>{disposed=true}
   },[id,again,catalog])
   useEffect(()=>{if(focusFile&&chosen)dialog.current?.querySelector<HTMLButtonElement>('.download-file')?.focus({preventScroll:true})},[focusFile,chosen])
-  async function submit(){
-    if(!chosen)return
-    setSubmit(true)
-    try{onDownload(await api.download(id,chosen.name));downloads()}catch(e){notice(String(e))}finally{setSubmit(false)}
+  async function submit(source:DownloadSource){
+    if(!chosen||submitting||pending||confirm||(source==='mirror'&&!chosen.mirror))return
+    setSubmit(source)
+    try{onDownload(await api.download(id,chosen.name,source));downloads()}catch(e){notice(String(e))}finally{setSubmit(undefined)}
   }
   return <dialog ref={dialog} className="detail" aria-label={a.title} onCancel={e=>{e.preventDefault();if(confirm)setConfirm(false);else close()}} onClick={e=>{if(e.target===dialog.current)close()}}>
     <div className="detail-inner">
@@ -54,23 +84,29 @@ export default function Details({toast,catalog,item:a,machine,actions,transfer,f
       <p className="app-summary">{a.summary}</p>
       {present&&<p className="local-version">已安装 {actions.installed[id]}{update?' · 目录中有较新版本':''}</p>}
       <div className="package-panel">
-        <div className="section-top"><strong>Windows · {machine.arch}</strong>{!result?.held&&<button className="link" onClick={()=>github(true)}>全部发行版 <ExternalLink size={14}/></button>}</div>
+        <div className="section-top"><strong>{platformLabel[machine.platform]} · {mac?(machine.arch==='ARM64'?'Apple Silicon':'Intel'):machine.arch}</strong>{!result?.held&&<button className="link" onClick={()=>github(true)}>全部发行版 <ExternalLink size={14}/></button>}</div>
         {err?<div className="inline status-row"><span>{err}</span><button className="secondary" onClick={()=>retry(again+1)}><RotateCw size={15}/>重试</button></div>:
           !result?<div className="inline status-row"><LoaderCircle className="spin" size={17}/>正在检查最新版本与可用安装包…</div>:
           result.held?<p className="alert"><ShieldAlert/>来源已暂停此项目的下载，请暂缓安装。</p>:<>
            {result.fallback&&<p className="hint">未取得最新的 Windows 包，提供 Scoop 目录版本 {result.tag}。</p>}
-           {chosen&&<div className="file-choice">{result.assets.length>1?<select aria-label="选择发布文件" title={file} value={file} onChange={e=>setFile(e.target.value)}>{result.assets.map(a=><option key={a.name} value={a.name}>{a.name}</option>)}</select>:<span>{file}</span>}<span>{bytes(chosen.size)}</span></div>}
+           {chosen&&<div className="file-choice">{result.assets.length>1?<select aria-label="选择发布文件" title={file} disabled={!!submitting||confirm} value={file} onChange={e=>setFile(e.target.value)}>{result.assets.map(a=><option key={a.name} value={a.name}>{a.name}</option>)}</select>:<span>{file}</span>}<span>{bytes(chosen.size)}</span></div>}
            {!chosen&&<p>未找到适合这台电脑的下载文件，可查看全部发行版。</p>}
-           {confirm?<div className="confirmation"><p>将通过 WinGet {present?'更新':'安装'} <strong>{pkg}</strong>。以 WinGet 源提供的版本为准，可能需要 Windows 确认。</p><div className="inline"><button className="primary" onClick={()=>{setConfirm(false);install(a)}}>确认{present?'更新':'安装'}</button><button className="secondary" onClick={()=>setConfirm(false)}>取消</button></div></div>:<div className="inline actions">
-            {pending?<button className="primary" onClick={downloads}>查看下载进度 <ArrowUpRight size={16}/></button>:chosen&&<button className="primary download-file" disabled={submitting} onClick={submit}><ArrowDownToLine size={16}/>{submitting?'正在加入队列…':'下载文件'}</button>}
-            {pkg&&(!present||update)&&<button className="secondary" disabled={!!installing} onClick={()=>setConfirm(true)}><PackageCheck size={16}/>{installing===id?'正在处理…':`WinGet ${present?'更新':'安装'}`}</button>}
+           {confirm?<div className="confirmation"><p>将通过 {source} {present?'更新':'安装'} <strong>{pkg}</strong>。{mac?'以 Homebrew Cask 提供的版本为准，仅可升级由 Homebrew 管理的应用。':'以 WinGet 源提供的版本为准，可能需要 Windows 确认。'}</p><div className="inline"><button className="primary" onClick={()=>{setConfirm(false);install(a)}}>确认{present?'更新':'安装'}</button><button className="secondary" onClick={()=>setConfirm(false)}>取消</button></div></div>:<div className="inline actions">
+            {pending?<button className="primary" onClick={downloads}>查看下载进度 <ArrowUpRight size={16}/></button>:chosen&&<>
+              <button className="primary download-file" disabled={!!submitting} onClick={()=>submit('github')}><ArrowDownToLine size={16}/>{submitting==='github'?'正在加入队列…':chosen.mirror?'GitHub 直连':'下载文件'}</button>
+              {chosen.mirror&&<button className="secondary" disabled={!!submitting} onClick={()=>submit('mirror')}>{submitting==='mirror'?'正在加入队列…':'镜像下载'}</button>}
+            </>}
+            {pkg&&(!present||update)&&<button className="secondary" disabled={!!installing||!!submitting} onClick={()=>setConfirm(true)}><PackageCheck size={16}/>{installing===id?'正在处理…':`${source} ${present?'更新':'安装'}`}</button>}
            </div>}
-           {chosen&&<p className="hint">{chosen.digest?`下载后校验 ${chosen.digest.startsWith('sha512:')?'SHA-512':'SHA-256'}。`:'GitHub 未提供校验值，请核对来源。'}{result.status==='unlisted'?'GetFoss 未收录，请核对来源。':result.status==='unknown'?'暂时无法获取收录方的安全状态。':result.status==='unscanned'?'GetFoss 尚未扫描此项目。':''}</p>}
+           {!confirm&&chosen?.mirror&&chosen.digest&&<MirrorLinks url={chosen.mirror} digest={chosen.digest} notice={notice}/>}
+           {chosen&&<p className="hint">{chosen.digest?'在 Jithub 内下载会自动校验文件。':'GitHub 未提供校验值，请核对来源。'}{result.status==='unlisted'?'GetFoss 未收录，请核对来源。':result.status==='unknown'?'暂时无法获取收录方的安全状态。':result.status==='unscanned'?'GetFoss 尚未扫描此项目。':''}</p>}
            </>}
       </div>
       <button className="link repository" onClick={()=>github(false)}>访问 GitHub 仓库 <ExternalLink size={14}/></button>
       </div>
-      <ProjectInfo item={a} result={result} shots={Array.isArray(a.screenshots)&&<Screenshots urls={a.screenshots}/>}/>
+      <Suspense fallback={<section className="project-info muted" role="status">正在加载项目介绍…</section>}>
+        <ProjectInfo platform={machine.platform} item={a} result={result} shots={Array.isArray(a.screenshots)&&<Screenshots urls={a.screenshots}/>}/>
+      </Suspense>
       </div>
     </div>
     {toast&&<div className="toast" role="status">{toast}</div>}

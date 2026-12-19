@@ -1,11 +1,17 @@
 import { useMemo, useState } from 'react'
 import { ArrowUpRight, ChevronDown, SlidersHorizontal } from 'lucide-react'
 import { CATEGORY_ORDER, type CategoryId } from './upstream/categories'
-import { labels, query, type Item, type SortMode } from './model'
+import { labels, platformLabel, query, type Item, type SortMode } from './model'
 import { Empty, Grid, Section, Showcase, type Actions } from './ui'
 import {ChartStatus,type ChartState} from './Charts'
 import * as api from './bridge'
+import { Projects, type MonthlyState } from './Monthly'
+import { searchIssues, type PickedProject } from './issues'
 
+const macPicks = [
+  'iina/iina', 'p0deje/Maccy', 'exelban/stats', 'MonitorControl/MonitorControl', 'utmapp/UTM',
+  'pqrs-org/Karabiner-Elements', 'CodeEditApp/CodeEdit', 'Homebrew/brew',
+]
 const picks = [
   'microsoft/PowerToys', 'rustdesk/rustdesk', 'siyuan-note/siyuan',
   'Flow-Launcher/Flow.Launcher', 'GopeedLab/gopeed', 'qier222/YesPlayMusic',
@@ -14,22 +20,28 @@ const picks = [
   'FreeCAD/FreeCAD', 'pbatard/rufus', 'marktext/marktext',
 ]
 
-type CatalogProps = { items: Item[]; actions: Actions }
+const featuredRepos = { windows: picks, macos: [...macPicks, ...picks] }
+
+type CatalogProps = { items: Item[]; actions: Actions; monthly: MonthlyState }
 export type BrowsePage = 'explore' | 'apps' | 'charts' | 'picks' | 'recent' | 'search'
-export function Explore({ items, index, actions, go }: CatalogProps & { index: Map<string, Item>; go: (page: BrowsePage) => void }) {
+export function Explore({ items, index, actions, go, monthly }: CatalogProps & { index: Map<string, Item>; go: (page: BrowsePage | 'monthly') => void }) {
+  const latest = monthly.issues[0]
   const popular = useMemo(() => query(items, ''), [items])
   const recent = useMemo(() => query(items, '', 'recent'), [items])
-  const featured = picks.flatMap(key => index.get(key) ?? [])
+  const featured = featuredRepos[actions.platform].flatMap(key => index.get(key) ?? [])
   return <>
     <Showcase items={index} open={actions.open}/>
     {featured.length > 0 && <Section title="精选应用" action={() => go('picks')}><Grid items={featured.slice(0, 6)} actions={actions}/></Section>}
+    <Section title={`HelloGitHub · 第 ${latest.number} 期`} action={() => go('monthly')}>
+      <Projects projects={latest.projects.slice(0, 4)} monthly={monthly} actions={actions}/>
+    </Section>
     <Section title="热门排行" action={() => go('charts')}><Grid ranked items={popular.slice(0, 6)} actions={actions}/></Section>
     <Section title="近期活跃" action={() => go('recent')}><Grid items={recent.slice(0, 6)} actions={actions}/></Section>
   </>
 }
 
 const titles = { apps: '全部应用', charts: '热门排行', picks: '精选应用', recent: '近期活跃', search: '搜索结果' }
-export function Browse({ page, items, actions, text, notice, chart }: CatalogProps & {
+export function Browse({ page, items, actions, text, notice, chart, monthly }: CatalogProps & {
   chart: ChartState; page: Exclude<BrowsePage, 'explore'>; text: string; notice: (s: string) => void
 }) {
   const [group, setGroup] = useState<CategoryId | ''>('')
@@ -38,14 +50,15 @@ export function Browse({ page, items, actions, text, notice, chart }: CatalogPro
   const search = page === 'search', ranked = page === 'charts'
   const view = useMemo(() => {
     const base = group ? items.filter(app => app.groups.includes(group)) : items
-    if (page === 'picks') return picks.flatMap(key => base.find(app => app.fullName === key) ?? [])
+    if (page === 'picks') return featuredRepos[actions.platform].flatMap(key => base.find(app => app.fullName === key) ?? [])
     return query(base, text, page === 'recent' ? 'recent' : sort)
-  }, [items, page, text, group, sort])
+  }, [items, page, text, group, sort, actions.platform])
+  const projects = useMemo(() => search && !group ? searchIssues(monthly.issues, text, view) : [], [search, group, monthly.issues, text, view])
   const githubSearch = () => api.searchGithub(text).catch(e => notice(String(e)))
   return <>
-    <div className="page-title"><h1>{titles[page]} <small>{view.length}</small></h1>
+    <div className="page-title"><h1>{titles[page]} <small>{view.length + projects.length}</small></h1>
       {search && <button className="link" onClick={githubSearch}>在 GitHub 搜索 <ArrowUpRight size={16}/></button>}
-      {page === 'apps' && <span className="muted">Windows</span>}
+      {page === 'apps' && <span className="muted">{platformLabel[actions.platform]}</span>}
       {ranked && <ChartStatus chart={chart} items={items}/>}
     </div>
     {ranked && <p className="chart-caption">按 GitHub 星标数排序，在前台每 5 分钟自动刷新。</p>}
@@ -63,7 +76,16 @@ export function Browse({ page, items, actions, text, notice, chart }: CatalogPro
       </label>}
     </div>}
     {view.length > 0 ? <Grid group={group} ranked={ranked} items={view.slice(0, limit)} actions={actions}/> :
-      <Empty search title="没有找到匹配的应用" detail={group ? '试试其他分类或选择全部分类。' : '可以换个关键词，或在 GitHub 上继续搜索。'}/>}
+      !projects.length && <Empty search title="没有找到匹配的应用" detail={group ? '试试其他分类或选择全部分类。' : '可以换个关键词，或在 GitHub 上继续搜索。'}/>}
     {view.length > limit && <button className="secondary more" onClick={() => setLimit(n => n + 36)}>加载更多 <ChevronDown size={16}/></button>}
+    {projects.length > 0 && <ProjectResults key={text} projects={projects} actions={actions} monthly={monthly}/>}
   </>
+}
+
+function ProjectResults({ projects, actions, monthly }: { projects: PickedProject[]; actions: Actions; monthly: MonthlyState }) {
+  const [limit, setLimit] = useState(36)
+  return <Section title={`HelloGitHub 每月精选 · ${projects.length}`}>
+    <Projects projects={projects.slice(0, limit)} actions={actions} monthly={monthly} showIssue/>
+    {projects.length > limit && <button className="secondary more" onClick={() => setLimit(n => n + 36)}>加载更多项目 <ChevronDown size={16}/></button>}
+  </Section>
 }

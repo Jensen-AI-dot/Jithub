@@ -17,6 +17,26 @@ test('only Windows entries are indexed, with usable Chinese categories', () => {
   assert.deepEqual(new Set(items.flatMap(a => a.groups)), new Set(Object.keys(labels)))
 })
 
+test('Mac indexes its own files, including Mac-only apps, without Scoop additions', () => {
+  const mac = prepare([...seed.apps, ...extra.apps], 'macos')
+  assert.equal(mac.length, 225)
+  assert.ok(mac.every(a => a.downloads.macos.file && !a.manifest && a.groups.length))
+  assert.equal(mac.filter(a => !a.downloads.windows?.file).length, 75)
+  assert.equal(query(mac, '剪贴板')[0].fullName, 'p0deje/Maccy')
+  assert.ok(mac.some(a => a.fullName === 'iina/iina'))
+  assert.ok(!mac.some(a => a.fullName === 'microsoft/PowerToys'))
+  assert.deepEqual(prepare(seed.apps, 'windows'), items)
+})
+
+test('Mac update history matches the verified DMG for just the selected architecture', () => {
+  const file = 'Jithub-1.2.3-macos-arm64.dmg'
+  const release = {file, size:1024, sha256:'f'.repeat(64)}
+  const job = {name:file.replace('.dmg',' (1).dmg'), repo:'@jithub', size:1024, done:1024, digest:release.sha256, status:'complete'}
+  for (const name of [file.replace('arm64','x64'), file.replace('.dmg',' (0).dmg'), file.replace('.dmg',' (1).exe')])
+    assert.equal(updateTransfer([{...job,name}],release), undefined)
+  assert.equal(updateTransfer([job],release), job)
+})
+
 test('bundled Windows additions merge without case collisions or stray icons', () => {
   const additions = prepare(extra.apps)
   const all = [...items, ...additions]
@@ -129,4 +149,15 @@ test('executable, window and frontend consistently use Jithub branding', () => {
   assert.ok(existsSync('public/jithub.svg'))
   for (const icon of config.bundle.icon) assert.ok(existsSync(`src-tauri/${icon}`))
   assert.equal(existsSync('public/logo.png'), false)
+})
+
+test('only the macOS override enables app and DMG bundles with a native icon', () => {
+  const mac = JSON.parse(read('src-tauri/tauri.macos.conf.json'))
+  assert.equal(config.bundle.active, false)
+  assert.equal(mac.bundle.active, true)
+  assert.deepEqual(mac.bundle.targets, ['app', 'dmg'])
+  assert.ok(mac.bundle.icon.includes('icons/icon.icns'))
+  const icon = readFileSync('src-tauri/icons/icon.icns')
+  assert.equal(icon.toString('ascii', 0, 4), 'icns')
+  assert.equal(icon.readUInt32BE(4), icon.length)
 })
