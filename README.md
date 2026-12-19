@@ -8,7 +8,7 @@
 
 [查看最新正式版](https://github.com/Jensen-AI-dot/Jithub/releases/latest) · [查看更新日志](CHANGELOG.md)
 
-**升级到 v0.2.3 需要手动下载。** 本版仅在 GitHub 发布。请先下载下方安装包，再退出旧版并运行安装程序。想继续免安装使用，请选择便携版 ZIP。
+**v0.2.3 安装包已同步至 GitHub 和魔搭社区。** 使用 v0.2.1 或 v0.2.2 的用户可以在应用内下载更新。想继续免安装使用，请选择便携版 ZIP。
 
 **[v0.2.3 发布说明与 SHA-256 校验值](https://github.com/Jensen-AI-dot/Jithub/releases/tag/v0.2.3)** · Windows x64 · 需要 Microsoft Edge WebView2 运行时
 
@@ -47,7 +47,9 @@ Jithub 内置了 404 款应用，涵盖效率办公、开发工具、影音播�
 
 ## 更新 Jithub
 
-**从 v0.2.2 或更早版本升级**　旧版只从魔搭社区检查更新，不会提示本次升级。请从 [GitHub Releases](https://github.com/Jensen-AI-dot/Jithub/releases/tag/v0.2.3) 下载安装版，退出 Jithub 后运行安装程序并选择原安装位置。
+**从 v0.2.1 或 v0.2.2 升级**　在「设置 → Jithub 更新」中点击「检查更新」，从魔搭社区下载安装包。校验通过后点击「显示文件」，退出 Jithub，再运行安装程序并选择原安装位置。
+
+**使用 v0.2.0 或下载失败时**　请从 [GitHub Releases](https://github.com/Jensen-AI-dot/Jithub/releases/tag/v0.2.3) 下载 v0.2.3，退出 Jithub 后安装。想继续免安装使用，请下载便携版 ZIP。
 
 **从 v0.2.3 开始**　启动时优先从 GitHub Releases 检查正式版，也可在「设置 → Jithub 更新」中手动检查。GitHub 不可用时会尝试[魔搭社区](https://www.modelscope.cn/studios/Jensen1994/Jithub)。如果下载中断，备用来源必须提供大小和 SHA-256 都一致的安装包。
 
