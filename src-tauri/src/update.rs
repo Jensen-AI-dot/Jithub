@@ -1,9 +1,9 @@
-//! Read a single, shallow Git tree. There is no checkout, Git executable, Studio runtime or account.
+//! Prefer a stable GitHub release. ModelScope provides the fallback manifest and LFS objects.
 use crate::{
     download,
     release::Asset,
-    store::{Result, Transfer},
-    Shared,
+    store::{lock, Result, Transfer},
+    Services, Shared,
 };
 use git2::{AutotagOption, FetchOptions, RemoteCallbacks, RemoteRedirect, Repository};
 use reqwest::{header::HeaderValue, Client, Response};
@@ -24,7 +24,13 @@ const NETWORK: &str = "无法读取魔搭更新仓库，请检查网络后重试
 const PACKAGE: &str = "无法读取魔搭安装包，请重新检查更新";
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-#[derive(Debug, Deserialize, Serialize)]
+mod github;
+pub(crate) use github::response as github_response;
+mod installer;
+pub use installer::install_update;
+pub(crate) use installer::Installer;
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Manifest {
     version: String,
@@ -35,8 +41,16 @@ pub struct Manifest {
     published_at: String,
     notes: String,
 }
+#[derive(Clone, Copy, Debug, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Source {
+    GitHub,
+    ModelScope,
+}
+
 #[derive(Serialize)]
 pub struct Check {
+    pub source: Source,
     pub available: bool,
     pub release: Manifest,
 }
@@ -47,6 +61,10 @@ impl Manifest {
             return Err(INVALID.into());
         }
         let item: Self = serde_json::from_slice(bytes).map_err(|_| INVALID)?;
+        item.validate()
+    }
+    fn validate(self) -> Result<Self> {
+        let item = self;
         let version = Version::parse(&item.version).map_err(|_| INVALID)?;
         if !version.pre.is_empty()
             || !version.build.is_empty()
@@ -65,10 +83,11 @@ impl Manifest {
         }
         Ok(item)
     }
-    fn check(self, current: &str) -> Result<Check> {
+    fn check(self, current: &str, source: Source) -> Result<Check> {
         let available = Version::parse(&self.version).map_err(|_| INVALID)?
             > Version::parse(current).map_err(|_| INVALID)?;
         Ok(Check {
+            source,
             available,
             release: self,
         })
@@ -119,9 +138,6 @@ fn fetch(repo: &Repository, branch: &str) -> std::result::Result<git2::Oid, git2
     repo.refname_to_id("refs/remotes/origin/channel")
 }
 fn read_latest() -> Result<Manifest> {
-    if !cfg!(all(target_os = "windows", target_arch = "x86_64")) {
-        return Err("此更新渠道只提供 Windows x64 安装版".into());
-    }
     let dir = tempfile::tempdir().map_err(|_| "无法建立临时目录")?;
     let repo = Repository::init_bare(dir.path()).map_err(|_| "无法初始化更新检查")?;
     let id = fetch(&repo, BRANCH).map_err(|_| NETWORK)?;
@@ -133,16 +149,23 @@ fn read_latest() -> Result<Manifest> {
 }
 
 pub async fn check() -> Result<Check> {
+    if !cfg!(all(target_os = "windows", target_arch = "x86_64")) {
+        return Err("此更新渠道只提供 Windows x64 安装版".into());
+    }
     static READING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
     let guard = READING.try_lock().map_err(|_| "正在检查更新，请稍后重试")?;
+    if let Ok(release) = github::latest().await {
+        return release.check(VERSION, Source::GitHub);
+    }
     let task = tauri::async_runtime::spawn_blocking(move || {
         let _guard = guard;
-        read_latest()?.check(VERSION)
+        read_latest()?.check(VERSION, Source::ModelScope)
     });
     tokio::time::timeout(Duration::from_secs(25), task)
         .await
         .map_err(|_| "检查更新超时，请稍后重试")?
         .map_err(|_| NETWORK)?
+        .map_err(|e| format!("GitHub 暂不可用，{e}"))
 }
 
 // A changed branch cannot silently substitute a different download after the user clicks.
@@ -152,14 +175,23 @@ fn approved(check: Check, expected: &str) -> Result<Asset> {
         return Err("版本信息已变化，请重新检查更新".into());
     }
     Ok(Asset {
+        url: match check.source {
+            Source::GitHub => github::url(&m.version, &m.file),
+            Source::ModelScope => String::new(),
+        },
         name: m.file,
         size: m.size,
         digest: Some(format!("sha256:{}", m.sha256)),
-        url: String::new(),
     })
 }
+pub async fn check_desktop(app: &Services) -> Result<Check> {
+    let current = check().await?;
+    lock(&app.db)?.installer.remember(&current)?;
+    Ok(current)
+}
+
 pub async fn download_update(app: Shared, sha256: String) -> Result<Transfer> {
-    let asset = approved(check().await?, &sha256)?;
+    let asset = approved(check_desktop(&app).await?, &sha256)?;
     download::enqueue(app, ID.into(), asset)
 }
 
@@ -184,9 +216,14 @@ fn action(batch: &Value, oid: &str, size: u64) -> Result<(Url, Option<HeaderValu
         .ok_or(PACKAGE)?;
     // ModelScope issues a temporary per-object authorization even for a public repository.
     // Never cache it, forward arbitrary headers, or attach it to other destinations.
-    let auth = match download["header"].as_object()
-        .and_then(|h| h.iter().find(|(k, _)| k.eq_ignore_ascii_case("authorization")))
-        .map_or(&Value::Null, |(_, value)| value) {
+    let auth = match download["header"]
+        .as_object()
+        .and_then(|h| {
+            h.iter()
+                .find(|(k, _)| k.eq_ignore_ascii_case("authorization"))
+        })
+        .map_or(&Value::Null, |(_, value)| value)
+    {
         Value::Null => None,
         Value::String(value) if url.host_str() == Some("lfs.modelscope.cn") => {
             let mut header = HeaderValue::from_str(value).map_err(|_| PACKAGE)?;
@@ -199,7 +236,7 @@ fn action(batch: &Value, oid: &str, size: u64) -> Result<(Url, Option<HeaderValu
 }
 
 // Standard Git LFS batch API. Only resolve a short-lived transfer URL once a queue slot is free.
-pub(crate) async fn response(asset: &Asset) -> Result<Response> {
+pub(crate) async fn modelscope_response(asset: &Asset) -> Result<Response> {
     const LFS: &str = "application/vnd.git-lfs+json";
     let client = Client::builder()
         .https_only(true)
@@ -264,7 +301,12 @@ mod tests {
     }
     #[test]
     fn stable_newer_exact_package_only() {
-        let check = |s| parse(&fixture()).unwrap().check(s).unwrap();
+        let check = |s| {
+            parse(&fixture())
+                .unwrap()
+                .check(s, Source::ModelScope)
+                .unwrap()
+        };
         let digest = "1".repeat(64);
         assert!(approved(check("0.1.0"), &digest).is_ok());
         assert!(approved(check("0.1.0"), "changed").is_err());
@@ -330,7 +372,11 @@ mod tests {
         let (_, auth) = action(&issued, "abc", 1024).unwrap();
         assert!(auth.unwrap().is_sensitive());
         issued["objects"][0]["actions"]["download"]["header"] = json!({"authorization":"test"});
-        assert!(action(&issued, "abc", 1024).unwrap().1.unwrap().is_sensitive());
+        assert!(action(&issued, "abc", 1024)
+            .unwrap()
+            .1
+            .unwrap()
+            .is_sensitive());
         for url in [
             "https://notmodelscope.cn/",
             "http://modelscope.cn/",
@@ -345,12 +391,15 @@ mod tests {
     #[tokio::test]
     #[ignore = "verifies the latest public update over Git and LFS after publication"]
     async fn live_update() {
-        let current = check().await.unwrap();
-        assert!(!current.available);
-        assert_eq!(current.release.version, std::env::var("JITHUB_EXPECTED_VERSION").unwrap_or_else(|_| VERSION.into()));
         let m = read_latest().unwrap();
+        let current = m.clone().check(VERSION, Source::ModelScope).unwrap();
+        assert!(!current.available);
+        assert_eq!(
+            current.release.version,
+            std::env::var("JITHUB_EXPECTED_VERSION").unwrap_or_else(|_| VERSION.into())
+        );
         let sha = m.sha256.clone();
-        let asset = approved(m.check("0.1.0").unwrap(), &sha).unwrap();
+        let asset = approved(m.check("0.1.0", Source::ModelScope).unwrap(), &sha).unwrap();
         let dir = tempfile::tempdir().unwrap();
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
         let app = crate::Services::open(":memory:".into(), dir.path().into(), move |t| {
@@ -375,6 +424,26 @@ mod tests {
             "{} up to date. Simulated 0.1.0 downloaded {} {} SHA-256 {}",
             VERSION, file.name, file.size, file.digest
         );
+    }
+    #[tokio::test]
+    #[ignore = "checks the public GitHub API and the actual release asset, without fallback"]
+    async fn live_github_update() {
+        use sha2::{Digest, Sha256};
+        let m = github::latest().await.unwrap();
+        println!("GitHub {} {} {} {}", m.version, m.file, m.size, m.sha256);
+        let sha = m.sha256.clone();
+        let asset = approved(m.check("0.1.0", Source::GitHub).unwrap(), &sha).unwrap();
+        let mut r = github_response(&asset).await.unwrap();
+        assert_eq!(r.status(), 200);
+        let mut hash = Sha256::new();
+        let mut size = 0;
+        while let Some(chunk) = r.chunk().await.unwrap() {
+            size += chunk.len() as u64;
+            assert!(size <= asset.size);
+            hash.update(chunk);
+        }
+        assert_eq!(size, asset.size);
+        assert_eq!(format!("{:x}", hash.finalize()), sha);
     }
     #[test]
     #[ignore = "reads the public Studio Git repository"]

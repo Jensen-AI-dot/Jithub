@@ -121,6 +121,8 @@ pub struct Transfer {
 pub struct Storage {
     pub db: Connection,
     pub catalog: Catalog,
+    // Session-only approval, protected by the same mutex as transfer creation.
+    pub(crate) installer: crate::update::Installer,
 }
 
 impl Storage {
@@ -147,6 +149,7 @@ impl Storage {
         Ok(Self {
             db,
             catalog: merged(catalog)?,
+            installer: Default::default(),
         })
     }
 
@@ -195,13 +198,17 @@ impl Storage {
         self.db.execute(sql, [repo]).map_err(|e| e.to_string())?;
         self.saved()
     }
-    pub fn remove_failed(&self, id: i64) -> Result<()> {
-        let removed = self.db.execute(
-            "DELETE FROM transfers WHERE id=?1 AND status='failed'",
-            [id],
-        ).map_err(|e| e.to_string())?;
+    pub fn remove_transfer(&self, id: i64) -> Result<()> {
+        self.installer.ensure_idle()?;
+        let removed = self
+            .db
+            .execute(
+                "DELETE FROM transfers WHERE id=?1 AND status IN ('complete','failed','cancelled')",
+                [id],
+            )
+            .map_err(|e| e.to_string())?;
         if removed == 0 {
-            return Err("只能删除下载失败的记录".into());
+            return Err("记录不存在或下载尚未结束".into());
         }
         Ok(())
     }
@@ -226,6 +233,7 @@ impl Storage {
             .map_err(|e| e.to_string())
     }
     pub fn add(&self, repo: &str, name: &str, size: u64) -> Result<Transfer> {
+        self.installer.ensure_idle()?;
         if repo != crate::update::ID {
             self.require(repo)?;
         }
@@ -298,18 +306,37 @@ mod tests {
         assert!(valid_timestamp("2024-02-29T00:00:00.000Z"));
     }
     #[test]
+    fn only_finished_records_can_be_removed_and_files_are_kept() {
+        let s = Storage::new(Connection::open_in_memory().unwrap()).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("example.exe");
+        std::fs::write(&file, b"saved").unwrap();
+        for status in ["complete", "cancelled", "failed"] {
+            let mut t = s.add(crate::update::ID, "example.exe", 5).unwrap();
+            assert!(s.remove_transfer(t.id).is_err());
+            t.status = "downloading".into();
+            s.update(&t, None).unwrap();
+            assert!(s.remove_transfer(t.id).is_err());
+            t.status = status.into();
+            s.update(&t, file.to_str()).unwrap();
+            s.remove_transfer(t.id).unwrap();
+            assert!(s.history().unwrap().is_empty());
+            assert_eq!(std::fs::read(&file).unwrap(), b"saved");
+        }
+    }
+    #[test]
     fn persistent_library_and_interrupted_transfer() {
         let s = Storage::new(Connection::open_in_memory().unwrap()).unwrap();
         let id = "Genymobile/scrcpy";
         s.favorite(id, true).unwrap();
         s.favorite(id, true).unwrap();
         let job = s.add(id, "a.zip", 81).unwrap();
-        assert!(s.remove_failed(job.id).is_err());
+        assert!(s.remove_transfer(job.id).is_err());
         assert!(s.add(id, "a.zip", 81).is_err());
         let s = Storage::new(s.db).unwrap();
         assert_eq!(s.history().unwrap()[0].status, "failed");
         let other = s.add(id, "b.zip", 81).unwrap();
-        s.remove_failed(job.id).unwrap();
+        s.remove_transfer(job.id).unwrap();
         assert_eq!(s.history().unwrap().len(), 1);
         assert_eq!(s.history().unwrap()[0].id, other.id);
         assert_eq!(s.saved().unwrap(), [id]);

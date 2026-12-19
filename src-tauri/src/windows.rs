@@ -108,6 +108,94 @@ pub fn install(repo: &str, upgrade: bool) -> Result<()> {
     }
 }
 
+#[cfg(not(windows))]
+pub(crate) fn launch_update(_: &Path) -> Result<()> {
+    Err("仅支持在 Windows 上安装更新".into())
+}
+
+// Let Windows handle the normal security prompt. Do not close Jithub until the
+// installer has checked its destination and opened a handle to this process.
+#[cfg(windows)]
+pub(crate) fn launch_update(path: &Path) -> Result<()> {
+    use std::os::windows::{
+        ffi::OsStrExt,
+        io::{AsRawHandle, FromRawHandle, OwnedHandle},
+    };
+    use windows_sys::Win32::{
+        Foundation::{
+            GetLastError, ERROR_ALREADY_EXISTS, ERROR_CANCELLED, WAIT_OBJECT_0, WAIT_TIMEOUT,
+        },
+        System::{
+            Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED},
+            Threading::{CreateEventW, WaitForMultipleObjects},
+        },
+        UI::{
+            Shell::{
+                ShellExecuteExW, SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW,
+            },
+            WindowsAndMessaging::SW_SHOWNORMAL,
+        },
+    };
+    struct Apartment;
+    impl Drop for Apartment {
+        fn drop(&mut self) {
+            // Created only after successful CoInitializeEx on this thread.
+            unsafe { CoUninitialize() };
+        }
+    }
+    const ERROR: &str = "无法启动安装程序，请重试或手动安装";
+    let pid = std::process::id();
+    let name: Vec<_> = format!("Local\\JithubUpdateReady-{pid}\0")
+        .encode_utf16()
+        .collect();
+    let args: Vec<_> = format!("/S /JITHUBUPDATE={pid}\0").encode_utf16().collect();
+    let file: Vec<_> = path.as_os_str().encode_wide().chain([0]).collect();
+    // All strings are NUL-terminated and live through ShellExecuteExW. The two
+    // successful calls transfer ownership of real kernel handles to us.
+    unsafe {
+        if CoInitializeEx(std::ptr::null(), COINIT_APARTMENTTHREADED as u32) < 0 {
+            return Err(ERROR.into());
+        }
+        let _apartment = Apartment;
+        let event = CreateEventW(std::ptr::null(), 1, 0, name.as_ptr());
+        let existed = GetLastError() == ERROR_ALREADY_EXISTS;
+        if event.is_null() {
+            return Err(ERROR.into());
+        }
+        let ready = OwnedHandle::from_raw_handle(event);
+        if existed {
+            return Err("已有安装程序在等待，请稍后重试".into());
+        }
+        let mut info = SHELLEXECUTEINFOW {
+            cbSize: std::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
+            fMask: SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC,
+            lpFile: file.as_ptr(),
+            lpParameters: args.as_ptr(),
+            nShow: SW_SHOWNORMAL,
+            ..Default::default()
+        };
+        if ShellExecuteExW(&mut info) == 0 {
+            return Err(if GetLastError() == ERROR_CANCELLED {
+                "已取消安装"
+            } else {
+                ERROR
+            }
+            .into());
+        }
+        if info.hProcess.is_null() {
+            return Err(ERROR.into());
+        }
+        let child = OwnedHandle::from_raw_handle(info.hProcess);
+        let handles = [child.as_raw_handle(), ready.as_raw_handle()];
+        match WaitForMultipleObjects(2, handles.as_ptr(), 0, 60_000) {
+            n if n == WAIT_OBJECT_0 + 1 => Ok(()),
+            WAIT_OBJECT_0 => Err("安装程序已退出，请检查安装位置和可用空间后重试".into()),
+            WAIT_TIMEOUT => Err("等待安装程序超时，请稍后重试".into()),
+            _ => Err(ERROR.into()),
+        }
+    }
+}
+
 pub fn explorer(path: &Path, select: bool) -> Result<()> {
     if !path.exists() {
         return Err("未找到文件，可能已被移动".into());

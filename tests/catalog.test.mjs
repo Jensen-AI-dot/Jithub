@@ -90,13 +90,23 @@ test('an early transfer event wins over late IPC responses and out-of-order chun
 test('update status only follows the selected release, even after a filename collision', () => {
   const release = { file:'Jithub-0.2.1-windows-x64-Setup.exe', size:1200, sha256:'f'.repeat(64) }
   const activeJob = { repo:'@jithub', name:release.file, size:1200, status:'downloading', digest:'' }
-  const renamed = { ...activeJob, name:'Jithub-0.2.1-windows-x64-Setup (1).exe', status:'complete', digest:release.sha256 }
+  const renamed = { ...activeJob, name:'Jithub-0.2.1-windows-x64-Setup (1).exe', status:'complete', done:1200, digest:release.sha256 }
   const unrelated = [ {...activeJob,name:'Jithub-0.2.1-windows-x64.zip'}, {...activeJob,size:1199}, {...activeJob,repo:'test/app'},
-    {...activeJob,status:'complete',digest:'1'.repeat(64)} ]
+    {...renamed,repo:'test/app'}, {...renamed,name:'Jithub-0.2.1-windows-x64.zip'}, {...renamed,done:1199},
+    {...renamed,name:'Jithub-0.2.1-windows-x64-Setup (0).exe'}, {...renamed,digest:'1'.repeat(64)} ]
   assert.equal(updateTransfer(unrelated,release),undefined)
   assert.equal(updateTransfer([activeJob]),undefined)
   assert.equal(updateTransfer([activeJob,renamed],release),activeJob)
   assert.equal(updateTransfer([...unrelated,renamed],release),renamed)
+})
+
+test('switching download sources resets progress and rejects stale chunks', () => {
+  const first = { id: 4, repo: '@jithub', status: 'downloading', done: 950, message: '' }
+  const next = { ...first, done: 0, message: '从魔搭重新下载' }
+  const list = putTransfer([first], next)
+  assert.deepEqual(list, [next])
+  assert.deepEqual(putTransfer(list, first), list)
+  assert.equal(putTransfer(list, {...next,done:125})[0].done, 125)
 })
 
 test('offline app icons and storefront art ship with the application', () => {

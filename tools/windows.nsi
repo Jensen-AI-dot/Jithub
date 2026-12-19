@@ -9,6 +9,11 @@ CRCCheck force
 !include "MUI2.nsh"
 !include "x64.nsh"
 !include "WordFunc.nsh"
+!include "FileFunc.nsh"
+
+Var UpdatePid
+Var NewExe
+Var Updating
 
 !define APPREG "Software\Microsoft\Windows\CurrentVersion\Uninstall\app.jithub.desktop"
 !define WEBVIEW "SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
@@ -88,6 +93,61 @@ Function .onInit
       !insertmacro StopWithMessage "已安装更新版本的 Jithub，请保留当前版本。"
     ${EndIf}
   ${EndIf}
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/JITHUBUPDATE=" $UpdatePid
+  ${If} ${Errors}
+    StrCpy $UpdatePid ""
+    ClearErrors
+    Return
+  ${EndIf}
+  IntFmt $0 "%u" $UpdatePid
+  ${If} $0 S!= $UpdatePid
+  ${OrIf} $0 == 0
+  ${OrIfNot} ${Silent}
+    !insertmacro StopWithMessage "更新参数无效，请从 Jithub 重新安装更新。"
+  ${EndIf}
+  ReadRegStr $0 HKCU "${APPREG}" "InstallLocation"
+  ${If} $0 != ""
+    StrCpy $INSTDIR $0
+  ${Else}
+    StrCpy $INSTDIR "$LOCALAPPDATA\Programs\Jithub"
+  ${EndIf}
+FunctionEnd
+
+; Pin the old process before notifying it. Never force-close an application.
+Function WaitForJithub
+  StrCpy $0 $UpdatePid
+  System::Call 'kernel32::OpenProcess(i 0x100000, i 0, i r0) p.r1'
+  ${If} $1 == 0
+    !insertmacro StopWithMessage "无法连接正在运行的 Jithub。"
+  ${EndIf}
+  System::Call 'kernel32::OpenEventW(i 2, i 0, w "Local\JithubUpdateReady-$UpdatePid") p.r2'
+  StrCpy $3 0
+  ${If} $2 != 0
+    System::Call 'kernel32::SetEvent(p r2) i.r3'
+    System::Call 'kernel32::CloseHandle(p r2)'
+  ${EndIf}
+  ${If} $3 == 0
+    System::Call 'kernel32::CloseHandle(p r1)'
+    !insertmacro StopWithMessage "未收到 Jithub 的更新请求。"
+  ${EndIf}
+  System::Call 'kernel32::WaitForSingleObject(p r1, i 30000) i.r3'
+  System::Call 'kernel32::CloseHandle(p r1)'
+  ${If} $3 != 0
+    !insertmacro StopWithMessage "Jithub 尚未退出，请重试。"
+  ${EndIf}
+  StrCpy $Updating 1
+FunctionEnd
+
+Function .onInstFailed
+  ${If} $UpdatePid != ""
+  ${AndIf} $NewExe != ""
+    Delete "$NewExe"
+  ${EndIf}
+  ${If} $Updating == 1
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Jithub 更新未完成。请检查磁盘空间和安装目录后，手动运行已下载的安装程序。"
+  ${EndIf}
 FunctionEnd
 
 Function ValidateFolder
@@ -127,10 +187,29 @@ FunctionEnd
 Section "Jithub 和开始菜单快捷方式" Main
   SectionIn RO
   Call ValidateFolder
-  !insertmacro CheckClosed
   SetErrorLevel 0
   SetOutPath "$INSTDIR"
-  File "${PAYLOAD}\Jithub.exe"
+  ${If} $UpdatePid != ""
+    ; Fully extract the new executable before asking the old one to exit.
+    ClearErrors
+    GetTempFileName $NewExe "$INSTDIR"
+    ${If} ${Errors}
+      !insertmacro StopWithMessage "无法在安装目录中写入更新文件。"
+    ${EndIf}
+  ${Else}
+    !insertmacro CheckClosed
+    StrCpy $NewExe "$INSTDIR\Jithub.exe"
+  ${EndIf}
+  File "/oname=$NewExe" "${PAYLOAD}\Jithub.exe"
+  ${If} $UpdatePid != ""
+    Call WaitForJithub
+    !insertmacro CheckClosed
+    System::Call 'kernel32::MoveFileExW(w "$NewExe", w "$INSTDIR\Jithub.exe", i 9) i.r0'
+    ${If} $0 == 0
+      !insertmacro StopWithMessage "无法替换 Jithub 程序文件。"
+    ${EndIf}
+    StrCpy $NewExe ""
+  ${EndIf}
   File "${PAYLOAD}\WebView2Loader.dll"
   File "${PAYLOAD}\LICENSE"
   File "${PAYLOAD}\THIRD-PARTY-NOTICES.txt"
@@ -159,7 +238,8 @@ Section "Jithub 和开始菜单快捷方式" Main
 SectionEnd
 
 Section "创建桌面快捷方式"
-  ${IfNot} ${FileExists} "$DESKTOP\Jithub.lnk"
+  ${If} $UpdatePid == ""
+  ${AndIfNot} ${FileExists} "$DESKTOP\Jithub.lnk"
     ClearErrors
     CreateShortcut "$DESKTOP\Jithub.lnk" "$INSTDIR\Jithub.exe"
     ${IfNot} ${Errors}
@@ -167,6 +247,16 @@ Section "创建桌面快捷方式"
     ${EndIf}
   ${EndIf}
 SectionEnd
+
+Function .onInstSuccess
+  ${If} $Updating == 1
+    ClearErrors
+    Exec '"$INSTDIR\Jithub.exe"'
+    ${If} ${Errors}
+      MessageBox MB_OK|MB_ICONINFORMATION "更新已完成，请从开始菜单打开 Jithub。"
+    ${EndIf}
+  ${EndIf}
+FunctionEnd
 
 Function un.onInit
   SetShellVarContext current

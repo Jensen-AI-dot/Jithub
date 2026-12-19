@@ -67,8 +67,9 @@ def prepare(out, stage):
     instructions = (
         f'Jithub {version} · Windows x64 安装版\n\n'
         '从开始菜单打开 Jithub。在详情页选择 Windows 安装包，下载中心会显示进度和保存位置。\n'
-        '启动时会检查魔搭更新，也可在「设置 → Jithub 更新」中下载 Windows x64 安装包。\n'
-        '校验通过后点击「显示文件」，退出 Jithub，双击新版安装程序并选择原安装位置。\n'
+        '启动时优先从 GitHub 检查正式版，连接失败时使用魔搭。也可在「设置 → Jithub 更新」中手动检查。\n'
+        '下载安装包并通过校验后，在设置或下载中心点击「安装并重启」。安装前会再次校验，只重启 Jithub。\n'
+        '下载中心可删除已完成、失败和已取消的记录，已下载的文件会保留。\n'
         '在 Windows 的「设置 → 应用」中可卸载 Jithub，收藏、下载记录和已下载文件会保留。\n'
         '程序需要 Microsoft Edge WebView2 运行时。此版本未做代码签名。\n\n'
         f"{manifest['notes']}\n"

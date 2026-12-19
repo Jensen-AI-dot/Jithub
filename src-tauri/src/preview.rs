@@ -18,7 +18,7 @@ enum Command {
     Readme { repo: String },
     Release { repo: String },
     Download { repo: String, name: String },
-    RemoveFailed { id: i64 },
+    RemoveTransfer { id: i64 },
     Cancel { id: i64 },
     Reveal { id: Option<i64> },
     History {},
@@ -38,8 +38,8 @@ async fn dispatch(app: Shared, cmd: Command) -> Result<Value> {
             json!(release::release(repo, &app.client, &app.db, &app.releases).await?)
         }
         Command::Download { repo, name } => json!(download::start(app, repo, name)?),
-        Command::RemoveFailed { id } => {
-            lock(&app.db)?.remove_failed(id)?;
+        Command::RemoveTransfer { id } => {
+            lock(&app.db)?.remove_transfer(id)?;
             Value::Null
         }
         Command::Cancel { id } => {
@@ -99,6 +99,7 @@ mod tests {
     fn preview_cannot_install_or_supply_urls_or_paths() {
         for args in [
             json!({"cmd":"install","repo":"microsoft/PowerToys"}),
+            json!({"cmd":"install_update","id":1}),
             json!({"cmd":"download_update","sha256":"hash"}),
             json!({"cmd":"check_update","url":"https://other"}),
             json!({"cmd":"download","repo":"a/b","name":"a.exe","url":"https://other"}),

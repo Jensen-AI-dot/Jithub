@@ -12,8 +12,14 @@ fn startup(app: State<'_, Shared>) -> Result<Startup> {
     app.startup()
 }
 #[tauri::command]
-async fn check_update() -> Result<update::Check> {
-    update::check().await
+async fn check_update(app: State<'_, Shared>) -> Result<update::Check> {
+    update::check_desktop(&app).await
+}
+#[tauri::command]
+async fn install_update(id: i64, app: State<'_, Shared>, handle: tauri::AppHandle) -> Result<()> {
+    update::install_update(app.inner().clone(), id).await?;
+    handle.exit(0);
+    Ok(())
 }
 #[tauri::command]
 async fn download_update(sha256: String, app: State<'_, Shared>) -> Result<Transfer> {
@@ -40,8 +46,8 @@ fn download(repo: String, name: String, app: State<'_, Shared>) -> Result<Transf
     downloads::start(app.inner().clone(), repo, name)
 }
 #[tauri::command]
-fn remove_failed(id: i64, app: State<'_, Shared>) -> Result<()> {
-    lock(&app.db)?.remove_failed(id)
+fn remove_transfer(id: i64, app: State<'_, Shared>) -> Result<()> {
+    lock(&app.db)?.remove_transfer(id)
 }
 #[tauri::command]
 fn cancel(id: i64, app: State<'_, Shared>) -> Result<()> {
@@ -140,6 +146,7 @@ fn main() {
             startup,
             check_update,
             download_update,
+            install_update,
             sync_catalog,
             refresh_charts,
             favorite,
@@ -150,7 +157,7 @@ fn main() {
             release,
             readme,
             download,
-            remove_failed,
+            remove_transfer,
             cancel,
             reveal
         ])

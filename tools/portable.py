@@ -88,8 +88,9 @@ def build(binary, notes, out):
     files['使用说明.txt'] = (f'Jithub {version} · Windows x64\n\n'
         '请完整解压，保留同目录的 WebView2Loader.dll，双击 Jithub.exe 启动。需要 Microsoft Edge WebView2 运行时。\n'
         '打开应用详情，选择适合的 Windows 文件并下载。下载中心可查看进度、取消任务和定位文件。安装前请核对发布者。\n'
-        '程序启动会检查魔搭社区的公开更新，也可以在“设置 → Jithub 更新”中手动检查。\n'
-        '从 0.2.1 起，应用内更新下载 Windows x64 安装包。校验通过后，请退出 Jithub 再运行安装程序。\n'
+        '下载中心可删除已完成、失败和已取消的记录，已下载的文件会保留。\n'
+        '启动时优先从 GitHub 检查正式版，连接失败时使用魔搭。也可在「设置 → Jithub 更新」中手动检查。\n'
+        '应用内提供 Windows x64 安装包。点击「安装并重启」会切换到安装版，保留原便携版文件夹。\n'
         '如果希望继续免安装使用，请单独下载新版便携 ZIP，完整解压到新文件夹后再启动。\n'
         '收藏和下载历史保存在本机用户目录。文件校验用于验证传输完整性，此便携版未做代码签名。\n\n'
         f'{notes}\n').replace('\n', '\r\n').encode('utf-8-sig')

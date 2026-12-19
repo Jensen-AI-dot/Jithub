@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { CheckCircle2, CircleAlert, FileDown, FolderOpen, LoaderCircle, RefreshCw, RotateCw, X } from 'lucide-react'
+import { CheckCircle2, CircleAlert, FileDown, FolderOpen, LoaderCircle, RefreshCw, RotateCw, Trash2, X } from 'lucide-react'
 import { active, bytes, type Item, type Transfer } from './model'
 import { Empty, Grid, Icon, type Actions } from './ui'
 import * as api from './bridge'
+import { InstallUpdateButton, type UpdateState } from './Update'
 
 type LibraryProps = {
   saved: boolean; items: Item[]; index: Map<string, Item>; actions: Actions
@@ -34,8 +35,8 @@ export function Library({ saved, items, index, actions, scanning, scan, browse, 
 
 const states = {queued: '等待中', downloading: '正在下载', complete: '已完成', cancelled: '已取消', failed: '下载失败'}
 const date = new Intl.DateTimeFormat('zh-CN', {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', year:'numeric'})
-export function Downloads({ history, index, actions, notice, browse, showUpdate, removeFailed }: {
-  removeFailed: (id: number) => Promise<void>
+export function Downloads({ history, index, actions, notice, browse, showUpdate, removeTransfer, update }: {
+  update: UpdateState; removeTransfer: (id: number) => Promise<void>
   showUpdate: () => void; history: Transfer[]; index: Map<string, Item>; actions: Actions; notice: (message: string) => void; browse: () => void
 }) {
   const run = (task: Promise<void>) => task.catch(e => notice(String(e)))
@@ -60,11 +61,14 @@ export function Downloads({ history, index, actions, notice, browse, showUpdate,
           {t.message && t.message !== states[t.status] && <p className="hint">{t.message}</p>}
           {finished && t.digest && <details><summary>SHA-256</summary><p>{t.digest}</p></details>}
         </div>
-        {working ? <button className="secondary" onClick={() => run(api.cancel(t.id))}><X size={15}/>取消</button> :
-          finished ? <button className="secondary" onClick={() => run(api.reveal(t.id))}><FolderOpen size={16}/>显示文件</button> :
-          t.repo === '@jithub' ? <button className="secondary" onClick={showUpdate}>查看更新</button> :
-          item && <button className="secondary" onClick={() => actions.open(item, true)}><RotateCw size={15}/>重试</button>}
-        {t.status === 'failed' && <button className="link" aria-label={`删除记录 ${t.name}`} onClick={() => run(removeFailed(t.id))}>删除记录</button>}
+        <div className="transfer-actions">
+          {update.ready?.id === t.id && <InstallUpdateButton state={update}/>}
+          {working ? <button className="secondary" onClick={() => run(api.cancel(t.id))}><X size={15}/>取消</button> :
+            finished ? <button className="secondary" onClick={() => run(api.reveal(t.id))}><FolderOpen size={16}/>显示文件</button> :
+            t.repo === '@jithub' ? <button className="secondary" onClick={showUpdate}>查看更新</button> :
+            item && <button className="secondary" onClick={() => actions.open(item, true)}><RotateCw size={15}/>重试</button>}
+          {!working && <button className="remove-transfer" disabled={update.operation === 'install'} title="只移除记录，保留本地文件" aria-label={`删除记录 ${t.name}`} onClick={() => run(removeTransfer(t.id))}><Trash2 size={16}/>删除记录</button>}
+        </div>
       </article>
     })}</div>
   </>

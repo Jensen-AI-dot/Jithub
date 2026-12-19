@@ -14,7 +14,7 @@ use std::{
 };
 use tokio::{
     fs,
-    io::AsyncWriteExt,
+    io::{AsyncSeekExt, AsyncWriteExt},
     sync::{oneshot, Semaphore},
 };
 
@@ -59,8 +59,24 @@ async fn stream(
     t: &mut Transfer,
     notify: impl Fn(&Transfer),
 ) -> Result<()> {
-    let mut response = if t.repo == crate::update::ID {
-        crate::update::response(asset).await?
+    let response = if t.repo == crate::update::ID {
+        if !asset.url.is_empty() {
+            if let Ok(response) = crate::update::github_response(asset).await {
+                match save_response(response, asset, part, t, &notify).await {
+                    Ok(()) => return Ok(()),
+                    Err(StreamError::Local(e)) => return Err(e.into()),
+                    Err(StreamError::Remote(_)) => {}
+                }
+            }
+            // LFS is addressed by the exact digest and size approved on GitHub.
+            // Never append bytes from a different attempt or retry a disk error.
+            part.rewind().await.map_err(|_| "无法重置下载文件")?;
+            part.set_len(0).await.map_err(|_| "无法重置下载文件")?;
+            t.done = 0;
+            t.message = "GitHub 下载未完成，正在从魔搭重新下载".into();
+            notify(t);
+        }
+        crate::update::modelscope_response(asset).await?
     } else {
         client
             .get(&asset.url)
@@ -68,8 +84,32 @@ async fn stream(
             .await
             .map_err(|_| "无法连接 GitHub，请检查网络后重试")?
     };
+    save_response(response, asset, part, t, &notify)
+        .await
+        .map_err(|e| match e {
+            StreamError::Local(message) => message.into(),
+            StreamError::Remote(message) => message,
+        })
+}
+
+enum StreamError {
+    Local(&'static str),
+    Remote(String),
+}
+
+async fn save_response(
+    mut response: reqwest::Response,
+    asset: &Asset,
+    part: &mut fs::File,
+    t: &mut Transfer,
+    notify: &impl Fn(&Transfer),
+) -> std::result::Result<(), StreamError> {
+    use StreamError::{Local, Remote};
     if !response.status().is_success() {
-        return Err(format!("下载失败（HTTP {}）", response.status().as_u16()));
+        return Err(Remote(format!(
+            "下载失败（HTTP {}）",
+            response.status().as_u16()
+        )));
     }
     let mut hash = Sha256::new();
     let mut extra = asset
@@ -78,13 +118,17 @@ async fn stream(
         .filter(|s| s.starts_with("sha512:"))
         .map(|_| Sha512::new());
     let mut last = Instant::now();
-    while let Some(chunk) = response.chunk().await.map_err(|_| "网络连接中断，请重试")? {
+    while let Some(chunk) = response
+        .chunk()
+        .await
+        .map_err(|_| Remote("网络连接中断，请重试".into()))?
+    {
         if t.done + chunk.len() as u64 > asset.size {
-            return Err("下载文件超出预期大小".into());
+            return Err(Remote("下载文件超出预期大小".into()));
         }
         part.write_all(&chunk)
             .await
-            .map_err(|_| "无法写入文件，请检查剩余空间")?;
+            .map_err(|_| Local("无法写入文件，请检查剩余空间"))?;
         hash.update(&chunk);
         if let Some(h) = extra.as_mut() {
             h.update(&chunk)
@@ -95,10 +139,12 @@ async fn stream(
             last = Instant::now();
         }
     }
-    part.sync_all().await.map_err(|_| "无法保存下载文件")?;
+    part.sync_all()
+        .await
+        .map_err(|_| Local("无法保存下载文件"))?;
     let checksum = format!("{:x}", hash.finalize());
     let sha512 = extra.map(|h| format!("{:x}", h.finalize()));
-    verify(asset, t.done, &checksum, sha512.as_deref())?;
+    verify(asset, t.done, &checksum, sha512.as_deref()).map_err(Remote)?;
     t.digest = checksum;
     Ok(())
 }

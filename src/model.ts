@@ -115,13 +115,22 @@ export function bytes(n:number){
 }
 export const active=(t:Transfer)=>t.status==='queued'||t.status==='downloading'
 export function updateTransfer(history:Transfer[], release?:{file:string;size:number;sha256:string}){
-  if(!release)return undefined
-  return history.find(t=>t.repo==='@jithub' && t.size===release.size && (
-    t.status==='complete' ? t.digest===release.sha256 : t.name===release.file
-  ))
+  if(!release || !release.file.endsWith('-Setup.exe'))return undefined
+  const stem=release.file.slice(0,-4)
+  return history.find(t=>{
+    if(t.repo!=='@jithub' || t.size!==release.size)return false
+    if(t.status!=='complete')return t.name===release.file
+    const sameName=t.name===release.file || (t.name.startsWith(stem) && /^ \([1-9]\d{0,2}\)\.exe$/.test(t.name.slice(stem.length)))
+    return sameName && t.done===t.size && t.digest===release.sha256
+  })
 }
 export function putTransfer(old:Transfer[],t:Transfer){
   const found=old.find(a=>a.id===t.id)
-  if(found && (!active(found) || (found.status==='downloading' && (t.status==='queued' || (t.status==='downloading' && t.done<found.done)))))return old
+  if(found && !active(found))return old
+  if(found?.status==='downloading'){
+    if(t.status==='queued')return old
+    // A source switch starts a new file at zero. Ignore late chunks from the first attempt.
+    if(t.status==='downloading' && (found.message===t.message ? t.done<found.done : !t.message))return old
+  }
   return [t,...old.filter(a=>a.id!==t.id)].sort((a,b)=>b.id-a.id)
 }

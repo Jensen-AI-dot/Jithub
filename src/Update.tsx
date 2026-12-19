@@ -1,63 +1,89 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowDownToLine, FolderOpen, RefreshCw } from 'lucide-react'
+import { ArrowDownToLine, FolderOpen, RefreshCw, RotateCw } from 'lucide-react'
 import { version } from '../package.json'
 import * as api from './bridge'
 import { active, bytes, updateTransfer, type Transfer } from './model'
 
-export function useUpdate(history:Transfer[]) {
+export function useUpdate(history: Transfer[], winget: string, receive: (t: Transfer) => void, notice: (s: string) => void) {
   const [check, setCheck] = useState<api.Check>()
-  const [busy, setBusy] = useState(false)
+  const [operation, setOperation] = useState<'check' | 'download' | 'install'>()
   const [error, setError] = useState('')
   const pending = useRef(false)
   const refresh = useCallback(async () => {
     if (pending.current) return
     pending.current = true
-    setBusy(true)
+    setOperation('check')
     setError('')
     try { setCheck(await api.checkUpdate()) }
-    catch (e) { setCheck(undefined); setError(String(e)) }
-    finally { pending.current = false; setBusy(false) }
+    catch (e) { setError(String(e)) }
+    finally { pending.current = false; setOperation(undefined) }
   }, [])
   useEffect(() => { if (api.desktop) void refresh() }, [refresh])
   const transfer = updateTransfer(history, check?.release)
-  return { check, busy, error, refresh, transfer }
+  const ready = api.desktop && check?.available && transfer?.status === 'complete' ? transfer : undefined
+  async function download() {
+    if (!check?.available || !api.desktop || pending.current) return
+    pending.current = true
+    setOperation('download')
+    try { receive(await api.downloadUpdate(check.release.sha256)) }
+    catch (e) { notice(String(e)) }
+    finally { pending.current = false; setOperation(undefined) }
+  }
+  async function install() {
+    if (!ready || pending.current) return
+    if (winget) return notice('请等待 WinGet 完成安装后再更新 Jithub')
+    if (history.some(active)) return notice('请等待其他下载完成，或先在下载中心取消任务')
+    pending.current = true
+    setOperation('install')
+    try { await api.installUpdate(ready.id) }
+    catch (e) {
+      pending.current = false
+      setOperation(undefined)
+      notice(String(e))
+    }
+  }
+  return { check, operation, error, refresh, transfer, ready, install, download }
 }
 export type UpdateState = ReturnType<typeof useUpdate>
 
-export function Update({state, receive, notice}:{state:UpdateState; receive:(t:Transfer)=>void; notice:(s:string)=>void}) {
-  const { check, busy, error, refresh, transfer } = state
-  const [submitting, setSubmitting] = useState(false)
-  const release = check?.release
+export function InstallUpdateButton({ state }: { state: UpdateState }) {
+  if (!state.ready) return null
+  const installing = state.operation === 'install'
+  return <button className="primary" disabled={!!state.operation} onClick={() => void state.install()} title="安装更新后只重启 Jithub">
+    <RotateCw size={16} className={installing ? 'spin' : ''}/>{installing ? '正在安装…' : '安装并重启'}
+  </button>
+}
+
+export function Update({ state, notice }: { state: UpdateState; notice: (s: string) => void }) {
+  const { check, operation, error, refresh, transfer, ready, download } = state
+  const checking = operation === 'check'
   const downloading = transfer && active(transfer)
-  const ready = transfer?.status === 'complete' && transfer.digest === release?.sha256
-  const message = busy ? '正在检查更新…' : error || (!check ? '从魔搭社区检查新版本' :
-    check.available ? `可更新至 ${check.release.version} · Windows x64 安装版 · ${bytes(check.release.size)}` :
-    check.release.version === version ? '已是最新版本' : '当前版本高于公开版本')
-  async function download() {
-    if (!check?.available || !api.desktop || submitting) return
-    setSubmitting(true)
-    try { receive(await api.downloadUpdate(check.release.sha256)) }
-    catch (e) { notice(String(e)) }
-    finally { setSubmitting(false) }
-  }
+  const source = check?.source === 'github' ? 'GitHub' : '魔搭社区'
+  const message = checking ? '正在检查更新…' : !check ? error || '优先从 GitHub 检查，连接失败时使用魔搭' :
+    check.available ? `可更新至 ${check.release.version} · Windows x64 安装版 · ${bytes(check.release.size)} · ${source}` :
+    `${check.release.version === version ? '已是最新版本' : '当前版本高于公开版本'} · ${source}`
   return <div className="setting app-update">
-    <div><strong>Jithub 更新</strong><p role="status">当前版本 {version} · {message}</p></div>
-    <button className="secondary" disabled={busy || submitting || downloading} onClick={() => void refresh()}>
-      <RefreshCw size={16} className={busy ? 'spin' : ''}/>检查更新
+    <div><strong>Jithub 更新</strong><p role="status">当前版本 {version} · {message}</p>
+      {check && error && <p role="alert">{error}，以下为上次检查结果。</p>}
+    </div>
+    <button className="secondary" disabled={!!operation || downloading} onClick={() => void refresh()}>
+      <RefreshCw size={16} className={checking ? 'spin' : ''}/>检查更新
     </button>
-    {check?.available && !error && <div className="update-notes">
-      <p>{check.release.notes}</p>
+    {check?.available && <div className="update-notes">
+      {check.release.notes && <p>{check.release.notes}</p>}
       {!api.desktop ? <p>请在桌面版中下载更新。</p> : downloading ? <>
+        {transfer.message && <p>{transfer.message}</p>}
         <progress aria-label="Jithub 更新下载进度" max={transfer.size} value={transfer.done}/>
         <div className="inline"><span>{bytes(transfer.done)} / {bytes(transfer.size)}</span>
           <button className="link" onClick={() => api.cancel(transfer.id).catch(e => notice(String(e)))}>取消下载</button></div>
       </> : <>
-        {ready ? <p>安装包已通过 SHA-256 校验。点击「显示文件」，退出 Jithub 后双击安装程序。已安装的用户请选择原安装位置，收藏和下载记录会保留。</p> :
-          <p>{transfer?.status === 'failed' ? transfer.message : '下载后会校验 SHA-256。请退出 Jithub 后运行安装程序。'}</p>}
+        {ready ? <p>已通过 SHA-256 校验。安装后会重新打开 Jithub，收藏和下载记录都会保留。</p> :
+          <p>{transfer?.status === 'failed' ? transfer.message : '下载后会校验 SHA-256。便携版用户如需保留免安装方式，请下载新版 ZIP。'}</p>}
         <div className="inline">
-          {ready && <button className="primary" onClick={() => api.reveal(transfer.id).catch(e => notice(String(e)))}><FolderOpen size={16}/>显示文件</button>}
-          <button className={ready ? 'link' : 'primary'} disabled={busy || submitting} onClick={() => void download()}>
-            <ArrowDownToLine size={16}/>{submitting ? '正在核对版本…' : ready || transfer ? '重新下载' : '下载安装包'}
+          <InstallUpdateButton state={state}/>
+          {ready && <button className="secondary" onClick={() => api.reveal(ready.id).catch(e => notice(String(e)))}><FolderOpen size={16}/>显示文件</button>}
+          <button className={ready ? 'link' : 'primary'} disabled={!!operation} onClick={() => void download()}>
+            <ArrowDownToLine size={16}/>{operation === 'download' ? '正在核对版本…' : transfer ? '重新下载' : '下载安装包'}
           </button>
         </div>
       </>}

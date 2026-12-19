@@ -6,14 +6,16 @@
 
 ## 下载 Jithub
 
-v0.2.2 支持逐条删除失败的下载记录。应用内更新遇到临时授权失效时，会重新获取授权并重试一次。[查看更新日志](CHANGELOG.md)
+[查看最新正式版](https://github.com/Jensen-AI-dot/Jithub/releases/latest) · [查看更新日志](CHANGELOG.md)
 
-**[v0.2.2 发布说明与 SHA-256 校验值](https://github.com/Jensen-AI-dot/Jithub/releases/tag/v0.2.2)** · Windows x64 · 需要 Microsoft Edge WebView2 运行时
+**升级到 v0.2.3 需要手动下载。** 本版仅在 GitHub 发布。请先下载下方安装包，再退出旧版并运行安装程序。想继续免安装使用，请选择便携版 ZIP。
+
+**[v0.2.3 发布说明与 SHA-256 校验值](https://github.com/Jensen-AI-dot/Jithub/releases/tag/v0.2.3)** · Windows x64 · 需要 Microsoft Edge WebView2 运行时
 
 | 版本 | 大小 | 使用方式 |
 | --- | ---: | --- |
-| [下载安装版（推荐）](https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.2.2/Jithub-0.2.2-windows-x64-Setup.exe) | 8.3 MB | 下载后运行安装程序，适合日常使用。 |
-| [下载便携版 ZIP](https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.2.2/Jithub-0.2.2-windows-x64.zip) | 10.3 MB | 完整解压到新文件夹，保留同目录的 `WebView2Loader.dll`，双击 `Jithub.exe`。 |
+| [下载安装版（推荐）](https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.2.3/Jithub-0.2.3-windows-x64-Setup.exe) | 8.3 MB | 下载后运行安装程序，适合日常使用。 |
+| [下载便携版 ZIP](https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.2.3/Jithub-0.2.3-windows-x64.zip) | 10.3 MB | 完整解压到新文件夹，保留同目录的 `WebView2Loader.dll`，双击 `Jithub.exe`。 |
 
 当前版本尚未进行代码签名。下载后可对照发布页核对文件的 SHA-256。
 
@@ -27,7 +29,7 @@ v0.2.2 支持逐条删除失败的下载记录。应用内更新遇到临时授�
 
 ### 按分类浏览 404 款 Windows 应用
 
-v0.2.2 内置了 404 款应用，涵盖效率办公、开发工具、影音播放、系统工具等类别。想在手机和电脑之间传文件，可以在「网络传输」里找到 LocalSend。知道软件名时，按 `Ctrl + K` 直接搜索应用、分类或 GitHub 仓库。
+Jithub 内置了 404 款应用，涵盖效率办公、开发工具、影音播放、系统工具等类别。想在手机和电脑之间传文件，可以在「网络传输」里找到 LocalSend。知道软件名时，按 `Ctrl + K` 直接搜索应用、分类或 GitHub 仓库。
 
 热门排行按 GitHub 星标数排序，应用在前台时每 5 分钟尝试刷新一次。遇到想试的软件，点一下爱心，稍后就能在「我的收藏」里找到它。
 
@@ -39,17 +41,19 @@ v0.2.2 内置了 404 款应用，涵盖效率办公、开发工具、影音播�
 
 ![RustDesk 详情页，左侧为 Windows x64 安装包，右侧为项目说明和截图](docs/screenshots/03-RustDesk.png)
 
-- **下载中心** 支持查看进度、取消任务、重试、删除失败记录和定位文件。项目提供校验值时，Jithub 会在下载后核对文件。
+- **下载中心** 支持查看进度、取消任务、重试和定位文件。项目提供校验值时，Jithub 会在下载后核对文件。v0.2.3 起，已完成、失败和已取消的任务都能单独「删除记录」，磁盘上的文件会保留。
 - **软件库** 帮你查看已识别的本机应用。部分应用可以通过 WinGet 安装或更新。
 - **本地记录** 收藏和下载历史保存在本机用户目录。
 
 ## 更新 Jithub
 
-Jithub 会在启动时通过[魔搭社区](https://www.modelscope.cn/studios/Jensen1994/Jithub)检查更新，也可以在「设置 → Jithub 更新」中手动检查。
+**从 v0.2.2 或更早版本升级**　旧版只从魔搭社区检查更新，不会提示本次升级。请从 [GitHub Releases](https://github.com/Jensen-AI-dot/Jithub/releases/tag/v0.2.3) 下载安装版，退出 Jithub 后运行安装程序并选择原安装位置。
 
-如果旧版更新时提示 HTTP 403，请退出 Jithub，手动下载并运行上方的安装版。自动重试功能从 v0.2.2 开始生效。
+**从 v0.2.3 开始**　启动时优先从 GitHub Releases 检查正式版，也可在「设置 → Jithub 更新」中手动检查。GitHub 不可用时会尝试[魔搭社区](https://www.modelscope.cn/studios/Jensen1994/Jithub)。如果下载中断，备用来源必须提供大小和 SHA-256 都一致的安装包。
 
-从 v0.2.1 起，应用内更新提供 Windows x64 安装程序。下载并通过 SHA-256 校验后，请退出 Jithub，再运行安装程序。希望继续免安装使用，可以到 [Releases](https://github.com/Jensen-AI-dot/Jithub/releases/latest) 下载新版便携 ZIP，解压到新文件夹后启动。
+下次有新版本时，在设置中下载更新。校验通过后，可在设置或下载中心点击「安装并重启」。Jithub 会再次核对文件，等安装程序准备好再退出，安装完成后自动打开。只重启 Jithub，收藏、下载记录和本地文件都会保留。第三方软件的下载记录不会出现此按钮。
+
+**便携版用户**　点击「安装并重启」会切换到 Windows x64 安装版，原便携版文件夹会保留。想继续免安装使用，请从 GitHub Releases 下载新版便携 ZIP，完整解压到新文件夹后启动。
 
 ## 技术与开源许可
 

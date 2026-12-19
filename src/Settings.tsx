@@ -1,5 +1,5 @@
 import { ArrowUpRight, FolderOpen, Monitor, Moon, RefreshCw, Sun } from 'lucide-react'
-import type { Machine, Transfer } from './model'
+import type { Machine } from './model'
 import { Update, type UpdateState } from './Update'
 import * as api from './bridge'
 import license from '../LICENSE?raw'
@@ -13,15 +13,15 @@ export function getTheme(): Theme {
 }
 
 type Props = {
-  update: UpdateState; receive: (entry: Transfer) => void
+  update: UpdateState
   machine: Machine; theme: Theme; onTheme: (theme: Theme) => void; count: number; date: string
   sync: () => void; syncing: boolean; notice: (message: string) => void
 }
-export default function Settings({ update, receive, machine, theme, onTheme, count, date, sync, syncing, notice }: Props) {
+export default function Settings({ update, machine, theme, onTheme, count, date, sync, syncing, notice }: Props) {
   return <div className="settings">
     <div className="page-title"><h1>设置</h1></div>
     <section>
-      <Update state={update} receive={receive} notice={notice}/>
+      <Update state={update} notice={notice}/>
       <div className="setting"><strong>外观</strong>
         <div className="segmented" role="group" aria-label="外观">{themes.map(([value, label, Glyph]) =>
           <button key={value} aria-pressed={theme === value} onClick={() => onTheme(value)}><Glyph size={16}/>{label}</button>)}</div>

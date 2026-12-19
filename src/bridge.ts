@@ -22,16 +22,17 @@ export function favorite(repo:string,saved:boolean,prior:string[]):Promise<strin
   const list=saved?[repo,...prior]:prior.filter(x=>x!==repo)
   localStorage.setItem('preview.saved',JSON.stringify(list));return Promise.resolve(list)
 }
-export type Check = { available:boolean; release:{version:string;target:string;file:string;size:number;sha256:string;publishedAt:string;notes:string} }
+export type Check = { source:'github'|'modelscope'; available:boolean; release:{version:string;target:string;file:string;size:number;sha256:string;publishedAt:string;notes:string} }
 export const checkUpdate=()=>call<Check>('check_update')
 export const downloadUpdate=(sha256:string)=>invoke<Transfer>('download_update',{sha256})
+export const installUpdate=(id:number)=>invoke<void>('install_update',{id})
 export const refreshCharts=(manual:boolean)=>call<Charts>('refresh_charts',{manual})
 export const sync=()=>call<Catalog>('sync_catalog')
 export const installed=():Promise<Record<string,string>>=>desktop?invoke<Record<string,string>>('installed'):Promise.resolve({})
 export const release=(repo:string)=>call<Release>('release',{repo})
 export const readme=(repo:string)=>call<Readme>('readme',{repo})
 export const download=(repo:string,name:string)=>call<Transfer>('download',{repo,name})
-export const removeFailed=(id:number)=>call<void>('remove_failed',{id})
+export const removeTransfer=(id:number)=>call<void>('remove_transfer',{id})
 export const cancel=(id:number)=>call<void>('cancel',{id})
 export const reveal=(id?:number)=>call<void>('reveal',{id:id??null})
 export const install=(repo:string,upgrade:boolean)=>invoke<void>('install',{repo,upgrade})

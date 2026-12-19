@@ -6,6 +6,9 @@ import type { Startup } from './model'
 import App from './App'
 import './styles.css'
 
+// Suppress the WebView menu across pages, dialogs and startup screens.
+window.addEventListener('contextmenu', event => event.preventDefault(), { capture: true })
+
 function Bootstrap() {
   const [data, setData] = useState<Startup>()
   const [error, setError] = useState('')

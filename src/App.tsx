@@ -40,7 +40,6 @@ export default function App({ initial }: { initial: Startup }) {
     timer.current = window.setTimeout(() => setToast(''), 4200)
   }, [])
   const chart = useCharts(initial.charts)
-  const update = useUpdate(history)
   const items = useMemo(() => prepare(withCharts(catalog,chart.data)), [catalog,chart.data])
   const index = useMemo(() => new Map(items.map(a => [a.fullName, a])), [items])
   const updates = useMemo(() => new Set(items.filter(i => newer(installed[i.fullName], i.version)).map(i => i.fullName)), [items, installed])
@@ -58,6 +57,7 @@ export default function App({ initial }: { initial: Startup }) {
   const receive = useCallback((entry: Transfer) => {
     setHistory(old => putTransfer(old, entry))
   }, [])
+  const update = useUpdate(history, installing, receive, notice)
   useEffect(() => {
     const unsubscribe = api.transfers((t, replay) => {
       receive(t)
@@ -106,6 +106,7 @@ export default function App({ initial }: { initial: Startup }) {
   }
   async function install(item: Item) {
     if (installing) return
+    if (update.operation === 'install') return notice('正在安装 Jithub 更新，请稍候')
     const upgrade = item.fullName in installed
     setInstalling(item.fullName)
     try {
@@ -153,11 +154,12 @@ export default function App({ initial }: { initial: Startup }) {
       <main ref={main}><div className={'content ' + section}>
         {section === 'explore' ? <Explore items={items} index={index} actions={actions} go={go}/> :
           section === 'saved' || section === 'library' ? <Library key={section} saved={section === 'saved'} items={items} index={index} actions={actions} scanning={scanning} scan={scan} browse={browse} installing={installing}/> :
-          section === 'downloads' ? <Downloads removeFailed={async id => {
-            await api.removeFailed(id)
+          section === 'downloads' ? <Downloads update={update} removeTransfer={async id => {
+            await api.removeTransfer(id)
             setHistory(old => old.filter(t => t.id !== id))
+            notice('已删除下载记录')
           }} showUpdate={() => go('settings')} history={history} index={index} actions={actions} notice={notice} browse={browse}/> :
-          section === 'settings' ? <Settings update={update} receive={receive} machine={initial.machine} theme={theme} onTheme={setTheme} count={items.length} date={date} sync={sync} syncing={syncing} notice={notice}/> :
+          section === 'settings' ? <Settings update={update} machine={initial.machine} theme={theme} onTheme={setTheme} count={items.length} date={date} sync={sync} syncing={syncing} notice={notice}/> :
           <Browse chart={chart} key={section} items={items} actions={actions} page={section} text={text.trim()} notice={notice}/>}
       </div></main>
     </div>
