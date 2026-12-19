@@ -363,7 +363,7 @@ mod tests {
     #[test]
     fn persistent_library_and_interrupted_transfer() {
         let s = Storage::new(Connection::open_in_memory().unwrap()).unwrap();
-        let id = "Genymobile/scrcpy";
+        let id = "rustdesk/rustdesk";
         s.favorite(id, true).unwrap();
         s.favorite(id, true).unwrap();
         let job = s.add(id, "a.zip", 81).unwrap();
