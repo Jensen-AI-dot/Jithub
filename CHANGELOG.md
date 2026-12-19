@@ -1,5 +1,18 @@
 # 更新日志
 
+## [v0.2.5](https://github.com/Jensen-AI-dot/Jithub/releases/tag/v0.2.5) · 2026-12-19
+
+- **新增 Mac 版**　提供 Apple Silicon 和 Intel 两种 DMG。内置 225 个提供 Mac 下载的项目，按芯片筛选安装包。支持 ⌘ K 搜索、在访达中定位下载文件，以及通过 Homebrew Cask 安装部分应用。
+- **README 中文翻译**　优先显示作者提供的中文说明。点击「翻译成中文」后，待翻译的正文会分批发送给哔哩哔哩。译文保存在本机，支持暂停、继续和切回原文。
+- **HelloGitHub 每月精选**　内置第 105 至 128 期，共 969 个项目。可按期号、分类和关键词浏览，离线也能查看图标和中文简介。
+- **镜像下载**　有校验值的应用安装包可选择第三方镜像 gh-proxy.com。Jithub 会核对文件大小和 SHA-256 或 SHA-512，也可复制镜像链接后自行校验。
+
+**Mac 首次安装**　打开 DMG，把 Jithub 拖入“应用程序”。本版使用临时签名，未经过 Apple 公证。如果首次启动提示无法验证开发者，请先核对下载来源和 SHA-256。确认可信后，可按 [Apple 的说明](https://support.apple.com/zh-cn/102445) 前往“系统设置 → 隐私与安全性”，选择“仍要打开”。若提示文件损坏或含有恶意软件，请停止安装。
+
+**Windows 升级**　v0.2.3 及以上版本可在「设置 → Jithub 更新」中下载安装包，校验通过后点击「安装并重启」。更早版本可直接下载 EXE，退出 Jithub 后安装。想继续使用便携版，请将 ZIP 完整解压到新文件夹，保留同目录下的 `WebView2Loader.dll`。
+
+[与 v0.2.4 对比](https://github.com/Jensen-AI-dot/Jithub/compare/v0.2.4...v0.2.5)
+
 ## [v0.2.4](https://github.com/Jensen-AI-dot/Jithub/releases/tag/v0.2.4) · 2026-12-19
 
 - **在 GitHub 搜索**　修复了点击搜索按钮时误打开本地文件夹的问题。现在会在默认浏览器中按当前关键词搜索 GitHub 仓库。搜索 `C++` 或 `C#` 时，加号和井号也会保留。
