@@ -8,14 +8,14 @@
 
 [查看最新正式版](https://github.com/Jensen-AI-dot/Jithub/releases/latest) · [查看更新日志](CHANGELOG.md)
 
-**v0.2.3 安装包已同步至 GitHub 和魔搭社区。** 使用 v0.2.1 或 v0.2.2 的用户可以在应用内下载更新。想继续免安装使用，请选择便携版 ZIP。
+**v0.2.4 修复了「在 GitHub 搜索」误打开本地文件夹的问题。** 现在可在默认浏览器中查看搜索结果、项目仓库和全部发行版。
 
-**[v0.2.3 发布说明与 SHA-256 校验值](https://github.com/Jensen-AI-dot/Jithub/releases/tag/v0.2.3)** · Windows x64 · 需要 Microsoft Edge WebView2 运行时
+**[v0.2.4 发布说明与 SHA-256 校验值](https://github.com/Jensen-AI-dot/Jithub/releases/tag/v0.2.4)** · Windows x64 · 需要 Microsoft Edge WebView2 运行时
 
 | 版本 | 大小 | 使用方式 |
 | --- | ---: | --- |
-| [下载安装版（推荐）](https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.2.3/Jithub-0.2.3-windows-x64-Setup.exe) | 8.3 MB | 下载后运行安装程序，适合日常使用。 |
-| [下载便携版 ZIP](https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.2.3/Jithub-0.2.3-windows-x64.zip) | 10.3 MB | 完整解压到新文件夹，保留同目录的 `WebView2Loader.dll`，双击 `Jithub.exe`。 |
+| [下载安装版（推荐）](https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.2.4/Jithub-0.2.4-windows-x64-Setup.exe) | 8.3 MB | 下载后运行安装程序，适合日常使用。 |
+| [下载便携版 ZIP](https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.2.4/Jithub-0.2.4-windows-x64.zip) | 10.3 MB | 完整解压到新文件夹，保留同目录的 `WebView2Loader.dll`，双击 `Jithub.exe`。 |
 
 当前版本尚未进行代码签名。下载后可对照发布页核对文件的 SHA-256。
 
@@ -47,13 +47,13 @@ Jithub 内置了 404 款应用，涵盖效率办公、开发工具、影音播�
 
 ## 更新 Jithub
 
+**使用 v0.2.3 及以上版本**　在「设置 → Jithub 更新」中点击「检查更新」并下载安装包。校验通过后，可在设置或下载中心点击「安装并重启」。安装完成后会自动打开 Jithub，保留收藏、下载记录和本地文件。
+
+Jithub 启动时优先从 GitHub Releases 检查正式版，GitHub 不可用时会尝试[魔搭社区](https://www.modelscope.cn/studios/Jensen1994/Jithub)。两个渠道提供相同的安装包，切换来源时会重新下载并核对文件大小和 SHA-256。
+
 **从 v0.2.1 或 v0.2.2 升级**　在「设置 → Jithub 更新」中点击「检查更新」，从魔搭社区下载安装包。校验通过后点击「显示文件」，退出 Jithub，再运行安装程序并选择原安装位置。
 
-**使用 v0.2.0 或下载失败时**　请从 [GitHub Releases](https://github.com/Jensen-AI-dot/Jithub/releases/tag/v0.2.3) 下载 v0.2.3，退出 Jithub 后安装。想继续免安装使用，请下载便携版 ZIP。
-
-**从 v0.2.3 开始**　启动时优先从 GitHub Releases 检查正式版，也可在「设置 → Jithub 更新」中手动检查。GitHub 不可用时会尝试[魔搭社区](https://www.modelscope.cn/studios/Jensen1994/Jithub)。如果下载中断，备用来源必须提供大小和 SHA-256 都一致的安装包。
-
-下次有新版本时，在设置中下载更新。校验通过后，可在设置或下载中心点击「安装并重启」。Jithub 会再次核对文件，等安装程序准备好再退出，安装完成后自动打开。只重启 Jithub，收藏、下载记录和本地文件都会保留。第三方软件的下载记录不会出现此按钮。
+**使用 v0.2.0 或下载失败时**　请从 [GitHub Releases](https://github.com/Jensen-AI-dot/Jithub/releases/tag/v0.2.4) 下载 v0.2.4，退出 Jithub 后安装。
 
 **便携版用户**　点击「安装并重启」会切换到 Windows x64 安装版，原便携版文件夹会保留。想继续免安装使用，请从 GitHub Releases 下载新版便携 ZIP，完整解压到新文件夹后启动。
 

@@ -1,5 +1,16 @@
 # 更新日志
 
+## [v0.2.4](https://github.com/Jensen-AI-dot/Jithub/releases/tag/v0.2.4) · 2026-12-19
+
+- **在 GitHub 搜索**　修复了点击搜索按钮时误打开本地文件夹的问题。现在会在默认浏览器中按当前关键词搜索 GitHub 仓库。搜索 `C++` 或 `C#` 时，加号和井号也会保留。
+- **打开项目链接**　应用详情中的仓库链接、「全部发行版」和设置中的 GetFoss 链接也会使用默认浏览器打开。如果打开失败，Jithub 会提示你检查系统默认浏览器。
+
+**从 v0.2.3 升级**　在「设置 → Jithub 更新」中下载安装包，校验通过后点击「安装并重启」。使用 v0.2.1 或 v0.2.2 时，下载完成后请先退出 Jithub，再运行安装程序。
+
+**继续使用便携版**　请[下载 v0.2.4 便携版 ZIP](https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.2.4/Jithub-0.2.4-windows-x64.zip)，完整解压到新文件夹。点击「安装并重启」会切换到安装版。
+
+[与 v0.2.3 对比](https://github.com/Jensen-AI-dot/Jithub/compare/v0.2.3...v0.2.4)
+
 ## [v0.2.3](https://github.com/Jensen-AI-dot/Jithub/releases/tag/v0.2.3) · 2026-12-19
 
 - **安装并重启**　从 v0.2.3 起，后续更新包下载并校验通过后，可在「设置 → Jithub 更新」或「下载中心」点击「安装并重启」。安装前会再次核对 SHA-256。安装完成后只重启 Jithub，保留收藏和下载记录。

@@ -90,29 +90,24 @@ fn github(repo: String, releases: bool, app: State<'_, Shared>) -> Result<()> {
         "https://github.com/{repo}{}",
         if releases { "/releases" } else { "" }
     );
-    open_github(&url)
+    windows::open_github(&url)
 }
 
 #[tauri::command]
 fn search_github(query: String) -> Result<()> {
+    windows::open_github(github_search_url(&query)?.as_str())
+}
+
+fn github_search_url(query: &str) -> Result<url::Url> {
     let text = query.trim();
     if text.is_empty() || text.chars().count() > 180 {
         return Err("请输入 1 到 180 个字符".into());
     }
-    let url = url::Url::parse_with_params(
+    url::Url::parse_with_params(
         "https://github.com/search",
         &[("type", "repositories"), ("q", text)],
     )
-    .map_err(|_| "无法生成搜索地址")?;
-    open_github(url.as_str())
-}
-
-fn open_github(url: &str) -> Result<()> {
-    std::process::Command::new("explorer.exe")
-        .arg(url)
-        .spawn()
-        .map_err(|_| "无法打开默认浏览器")?;
-    Ok(())
+    .map_err(|_| "无法生成搜索地址".into())
 }
 
 fn main() {
@@ -163,4 +158,24 @@ fn main() {
         ])
         .run(tauri::generate_context!())
         .expect("Jithub failed to start");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::github_search_url;
+
+    #[test]
+    fn github_search_preserves_the_repository_query() {
+        assert_eq!(
+            github_search_url(" fast-anything ").unwrap().as_str(),
+            "https://github.com/search?type=repositories&q=fast-anything"
+        );
+        let query = "中文 C++ & C#";
+        let url = github_search_url(query).unwrap();
+        let mut params = url.query_pairs();
+        assert_eq!(params.next().unwrap().1, "repositories");
+        assert_eq!(params.next().unwrap().1, query);
+        assert!(params.next().is_none());
+        assert!(url.fragment().is_none());
+    }
 }

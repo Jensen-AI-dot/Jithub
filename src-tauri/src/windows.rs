@@ -196,6 +196,40 @@ pub(crate) fn launch_update(path: &Path) -> Result<()> {
     }
 }
 
+#[cfg(windows)]
+pub fn open_github(url: &str) -> Result<()> {
+    use windows_sys::{
+        core::w,
+        Win32::UI::{
+            Shell::{ShellExecuteExW, SEE_MASK_FLAG_NO_UI, SHELLEXECUTEINFOW},
+            WindowsAndMessaging::SW_SHOWNORMAL,
+        },
+    };
+    if !url.starts_with("https://github.com/") || url.contains('\0') {
+        return Err("无效的 GitHub 地址".into());
+    }
+    // Give the complete URL to the default HTTPS handler. Explorer is for local paths.
+    let target: Vec<_> = url.encode_utf16().chain([0]).collect();
+    let mut info = SHELLEXECUTEINFOW {
+        cbSize: std::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
+        fMask: SEE_MASK_FLAG_NO_UI,
+        lpVerb: w!("open"),
+        lpFile: target.as_ptr(),
+        nShow: SW_SHOWNORMAL,
+        ..Default::default()
+    };
+    // The synchronous Tauri command runs on the WebView STA. Both strings live through the call.
+    if unsafe { ShellExecuteExW(&mut info) } == 0 {
+        return Err("无法打开 GitHub，请检查系统默认浏览器".into());
+    }
+    Ok(())
+}
+
+#[cfg(not(windows))]
+pub fn open_github(_: &str) -> Result<()> {
+    Err("仅支持在 Windows 上打开 GitHub".into())
+}
+
 pub fn explorer(path: &Path, select: bool) -> Result<()> {
     if !path.exists() {
         return Err("未找到文件，可能已被移动".into());
