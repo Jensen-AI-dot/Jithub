@@ -195,6 +195,16 @@ impl Storage {
         self.db.execute(sql, [repo]).map_err(|e| e.to_string())?;
         self.saved()
     }
+    pub fn remove_failed(&self, id: i64) -> Result<()> {
+        let removed = self.db.execute(
+            "DELETE FROM transfers WHERE id=?1 AND status='failed'",
+            [id],
+        ).map_err(|e| e.to_string())?;
+        if removed == 0 {
+            return Err("只能删除下载失败的记录".into());
+        }
+        Ok(())
+    }
     pub fn history(&self) -> Result<Vec<Transfer>> {
         let mut stmt=self.db.prepare("SELECT id,repo,name,size,done,status,message,created,digest FROM transfers ORDER BY id DESC").map_err(|e|e.to_string())?;
         let rows = stmt
@@ -293,10 +303,15 @@ mod tests {
         let id = "Genymobile/scrcpy";
         s.favorite(id, true).unwrap();
         s.favorite(id, true).unwrap();
-        s.add(id, "a.zip", 81).unwrap();
+        let job = s.add(id, "a.zip", 81).unwrap();
+        assert!(s.remove_failed(job.id).is_err());
         assert!(s.add(id, "a.zip", 81).is_err());
         let s = Storage::new(s.db).unwrap();
         assert_eq!(s.history().unwrap()[0].status, "failed");
+        let other = s.add(id, "b.zip", 81).unwrap();
+        s.remove_failed(job.id).unwrap();
+        assert_eq!(s.history().unwrap().len(), 1);
+        assert_eq!(s.history().unwrap()[0].id, other.id);
         assert_eq!(s.saved().unwrap(), [id]);
         assert!(s.favorite(id, false).unwrap().is_empty());
     }

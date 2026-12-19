@@ -110,7 +110,7 @@ def build(binary, notes, out):
     text = json.dumps(manifest, ensure_ascii=False, indent=2) + '\n'
     if len(text.encode('utf-8')) > 16384 or not 1024 <= manifest['size'] <= 256 * 1024 * 1024:
         raise ValueError('Package or manifest outside the client limits')
-    (out / 'latest.json').write_text(text, encoding='utf-8', newline='\n')
+    (out / 'portable.json').write_text(text, encoding='utf-8', newline='\n')
     print(text)
 
 

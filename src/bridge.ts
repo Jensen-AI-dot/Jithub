@@ -31,6 +31,7 @@ export const installed=():Promise<Record<string,string>>=>desktop?invoke<Record<
 export const release=(repo:string)=>call<Release>('release',{repo})
 export const readme=(repo:string)=>call<Readme>('readme',{repo})
 export const download=(repo:string,name:string)=>call<Transfer>('download',{repo,name})
+export const removeFailed=(id:number)=>call<void>('remove_failed',{id})
 export const cancel=(id:number)=>call<void>('cancel',{id})
 export const reveal=(id?:number)=>call<void>('reveal',{id:id??null})
 export const install=(repo:string,upgrade:boolean)=>invoke<void>('install',{repo,upgrade})

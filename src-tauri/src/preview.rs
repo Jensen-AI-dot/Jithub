@@ -18,6 +18,7 @@ enum Command {
     Readme { repo: String },
     Release { repo: String },
     Download { repo: String, name: String },
+    RemoveFailed { id: i64 },
     Cancel { id: i64 },
     Reveal { id: Option<i64> },
     History {},
@@ -37,6 +38,10 @@ async fn dispatch(app: Shared, cmd: Command) -> Result<Value> {
             json!(release::release(repo, &app.client, &app.db, &app.releases).await?)
         }
         Command::Download { repo, name } => json!(download::start(app, repo, name)?),
+        Command::RemoveFailed { id } => {
+            lock(&app.db)?.remove_failed(id)?;
+            Value::Null
+        }
         Command::Cancel { id } => {
             download::cancel(id, &app.queue)?;
             Value::Null

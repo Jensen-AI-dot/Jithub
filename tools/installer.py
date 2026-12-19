@@ -2,8 +2,8 @@
 
 Requires NSIS 3.13 (makensis on PATH or --makensis) and Python Pillow.
 Run python tools/installer.py --notes "本版更新说明" after the Tauri release build.
-Omit --notes to reuse an existing portable package. Produces latest-installer.json
-for 0.2.1+ and keeps latest.json for ZIP-only 0.2.0 readers. Does not publish files.
+Omit --notes to reuse an existing portable package. Only upload the contents of modelscope/<version>/ to the updates branch.
+The portable archive and portable.json stay outside the update channel.
 """
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -42,7 +42,7 @@ def wizard_art(dest):
 
 
 def prepare(out, stage):
-    manifest = json.loads((out / 'latest.json').read_bytes())
+    manifest = json.loads((out / 'portable.json').read_bytes())
     version = json.loads((ROOT / 'package.json').read_bytes())['version']
     stem = f'Jithub-{version}-windows-x64'
     if not re.fullmatch(r'(0|[1-9]\d*)(\.(0|[1-9]\d*)){2}', version) or \
@@ -52,7 +52,7 @@ def prepare(out, stage):
     archive = out / manifest['file']
     with archive.open('rb') as src:
         if archive.stat().st_size != manifest['size'] or hashlib.file_digest(src, 'sha256').hexdigest() != manifest['sha256']:
-            raise ValueError('Portable archive does not match latest.json')
+            raise ValueError('Portable archive does not match portable.json')
         src.seek(0)
         with zipfile.ZipFile(src) as z:
             if set(z.namelist()) != FILES or len(z.namelist()) != len(FILES):
@@ -98,7 +98,12 @@ def build(out, compiler, temp_root):
             raise ValueError('Installer manifest exceeds the client limit')
         dest = out / setup.name
         shutil.copyfile(setup, dest)
-        (out / 'latest-installer.json').write_text(text, encoding='utf-8', newline='\n')
+        channel = out / 'modelscope' / version
+        channel.mkdir(parents=True, exist_ok=True)
+        if any(p.name not in {setup.name, 'latest-installer.json'} for p in channel.iterdir()):
+            raise ValueError('Unexpected files in the ModelScope upload directory')
+        shutil.copyfile(setup, channel / setup.name)
+        (channel / 'latest-installer.json').write_text(text, encoding='utf-8', newline='\n')
         checksums = ''.join(f"{m['sha256']}  {m['file']}\n" for m in (portable, installer))
         (out / 'SHA256SUMS.txt').write_text(checksums, encoding='ascii')
         print(checksums)

@@ -153,7 +153,10 @@ export default function App({ initial }: { initial: Startup }) {
       <main ref={main}><div className={'content ' + section}>
         {section === 'explore' ? <Explore items={items} index={index} actions={actions} go={go}/> :
           section === 'saved' || section === 'library' ? <Library key={section} saved={section === 'saved'} items={items} index={index} actions={actions} scanning={scanning} scan={scan} browse={browse} installing={installing}/> :
-          section === 'downloads' ? <Downloads showUpdate={() => go('settings')} history={history} index={index} actions={actions} notice={notice} browse={browse}/> :
+          section === 'downloads' ? <Downloads removeFailed={async id => {
+            await api.removeFailed(id)
+            setHistory(old => old.filter(t => t.id !== id))
+          }} showUpdate={() => go('settings')} history={history} index={index} actions={actions} notice={notice} browse={browse}/> :
           section === 'settings' ? <Settings update={update} receive={receive} machine={initial.machine} theme={theme} onTheme={setTheme} count={items.length} date={date} sync={sync} syncing={syncing} notice={notice}/> :
           <Browse chart={chart} key={section} items={items} actions={actions} page={section} text={text.trim()} notice={notice}/>}
       </div></main>

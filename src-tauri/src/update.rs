@@ -184,7 +184,9 @@ fn action(batch: &Value, oid: &str, size: u64) -> Result<(Url, Option<HeaderValu
         .ok_or(PACKAGE)?;
     // ModelScope issues a temporary per-object authorization even for a public repository.
     // Never cache it, forward arbitrary headers, or attach it to other destinations.
-    let auth = match &download["header"]["Authorization"] {
+    let auth = match download["header"].as_object()
+        .and_then(|h| h.iter().find(|(k, _)| k.eq_ignore_ascii_case("authorization")))
+        .map_or(&Value::Null, |(_, value)| value) {
         Value::Null => None,
         Value::String(value) if url.host_str() == Some("lfs.modelscope.cn") => {
             let mut header = HeaderValue::from_str(value).map_err(|_| PACKAGE)?;
@@ -218,13 +220,22 @@ pub(crate) async fn response(asset: &Asset) -> Result<Response> {
         .as_deref()
         .and_then(|s| s.strip_prefix("sha256:"))
         .ok_or(INVALID)?;
+    let response = fetch_object(&client, oid, asset.size, LFS).await?;
+    if matches!(response.status().as_u16(), 401 | 403) {
+        // Request a fresh per-object grant once. Never retry with the rejected token.
+        return fetch_object(&client, oid, asset.size, LFS).await;
+    }
+    Ok(response)
+}
+
+async fn fetch_object(client: &Client, oid: &str, size: u64, media: &str) -> Result<Response> {
     let batch = client
         .post(format!("{REPO}/info/lfs/objects/batch"))
-        .header("Accept", LFS)
-        .header("Content-Type", LFS)
+        .header("Accept", media)
+        .header("Content-Type", media)
         .json(
             &json!({"operation":"download", "transfers":["basic"], "ref":{"name":BRANCH},
-                     "objects":[{"oid":oid, "size":asset.size}]}),
+                     "objects":[{"oid":oid, "size":size}]}),
         )
         .timeout(Duration::from_secs(20))
         .send()
@@ -233,7 +244,7 @@ pub(crate) async fn response(asset: &Asset) -> Result<Response> {
         .map_err(|_| PACKAGE)?;
     let body = crate::release::limited(batch).await?;
     let data: Value = serde_json::from_str(&body).map_err(|_| PACKAGE)?;
-    let (url, auth) = action(&data, oid, asset.size)?;
+    let (url, auth) = action(&data, oid, size)?;
     let mut request = client.get(url);
     if let Some(auth) = auth {
         request = request.header(reqwest::header::AUTHORIZATION, auth);
@@ -318,6 +329,8 @@ mod tests {
             json!("https://lfs.modelscope.cn/file");
         let (_, auth) = action(&issued, "abc", 1024).unwrap();
         assert!(auth.unwrap().is_sensitive());
+        issued["objects"][0]["actions"]["download"]["header"] = json!({"authorization":"test"});
+        assert!(action(&issued, "abc", 1024).unwrap().1.unwrap().is_sensitive());
         for url in [
             "https://notmodelscope.cn/",
             "http://modelscope.cn/",
@@ -334,7 +347,7 @@ mod tests {
     async fn live_update() {
         let current = check().await.unwrap();
         assert!(!current.available);
-        assert_eq!(current.release.version, VERSION);
+        assert_eq!(current.release.version, std::env::var("JITHUB_EXPECTED_VERSION").unwrap_or_else(|_| VERSION.into()));
         let m = read_latest().unwrap();
         let sha = m.sha256.clone();
         let asset = approved(m.check("0.1.0").unwrap(), &sha).unwrap();

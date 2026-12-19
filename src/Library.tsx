@@ -34,7 +34,8 @@ export function Library({ saved, items, index, actions, scanning, scan, browse, 
 
 const states = {queued: '等待中', downloading: '正在下载', complete: '已完成', cancelled: '已取消', failed: '下载失败'}
 const date = new Intl.DateTimeFormat('zh-CN', {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', year:'numeric'})
-export function Downloads({ history, index, actions, notice, browse, showUpdate }: {
+export function Downloads({ history, index, actions, notice, browse, showUpdate, removeFailed }: {
+  removeFailed: (id: number) => Promise<void>
   showUpdate: () => void; history: Transfer[]; index: Map<string, Item>; actions: Actions; notice: (message: string) => void; browse: () => void
 }) {
   const run = (task: Promise<void>) => task.catch(e => notice(String(e)))
@@ -63,6 +64,7 @@ export function Downloads({ history, index, actions, notice, browse, showUpdate 
           finished ? <button className="secondary" onClick={() => run(api.reveal(t.id))}><FolderOpen size={16}/>显示文件</button> :
           t.repo === '@jithub' ? <button className="secondary" onClick={showUpdate}>查看更新</button> :
           item && <button className="secondary" onClick={() => actions.open(item, true)}><RotateCw size={15}/>重试</button>}
+        {t.status === 'failed' && <button className="link" aria-label={`删除记录 ${t.name}`} onClick={() => run(removeFailed(t.id))}>删除记录</button>}
       </article>
     })}</div>
   </>

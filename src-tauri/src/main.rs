@@ -40,6 +40,10 @@ fn download(repo: String, name: String, app: State<'_, Shared>) -> Result<Transf
     downloads::start(app.inner().clone(), repo, name)
 }
 #[tauri::command]
+fn remove_failed(id: i64, app: State<'_, Shared>) -> Result<()> {
+    lock(&app.db)?.remove_failed(id)
+}
+#[tauri::command]
 fn cancel(id: i64, app: State<'_, Shared>) -> Result<()> {
     downloads::cancel(id, &app.queue)
 }
@@ -146,6 +150,7 @@ fn main() {
             release,
             readme,
             download,
+            remove_failed,
             cancel,
             reveal
         ])
