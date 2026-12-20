@@ -1,7 +1,7 @@
 {
   "name": "jithub",
   "private": true,
-  "version": "0.2.5",
+  "version": "0.3.5",
   "type": "module",
   "scripts": {
     "dev": "cargo build --release --locked --manifest-path src-tauri/Cargo.toml --features preview --bin jithub-preview && vite --host 127.0.0.1 --port 1420 --strictPort",
@@ -15,6 +15,7 @@
   "dependencies": {
     "@tauri-apps/api": "2.13.0",
     "lucide-react": "1.94.0",
+    "pinyin-pro": "3.29.5",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-markdown": "10.1.0",

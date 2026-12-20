@@ -1,6 +1,7 @@
 import {invoke, isTauri} from '@tauri-apps/api/core'
 import {listen} from '@tauri-apps/api/event'
 import type {Charts,Catalog,DownloadSource,Monthly,Startup,Transfer,Release,Readme,TextRange,Translations} from './model.ts'
+import type {Inventory,Operation} from './software.ts'
 
 export const desktop=isTauri()
 async function call<T>(cmd:string,args:Record<string,unknown>={}):Promise<T>{
@@ -35,15 +36,18 @@ export async function openMonthly(number:number,repo?:string):Promise<void>{
   const path=repo??`521xueweihan/HelloGitHub/blob/master/content/HelloGitHub${number}.md`
   window.open(`https://github.com/${path}`,'_blank','noopener,noreferrer')
 }
-export const installed=():Promise<Record<string,string>>=>desktop?invoke<Record<string,string>>('installed'):Promise.resolve({})
+export const installed=()=>invoke<Inventory>('installed')
+export const manage=(repo:string,operation:Operation,version?:string)=>invoke<void>('manage',{repo,operation,version:version??null})
 export const release=(repo:string)=>call<Release>('release',{repo})
 export const readme=(repo:string)=>call<Readme>('readme',{repo})
 export const translateReadme=(repo:string,revision:string,ranges:TextRange[])=>call<Translations>('translate_readme',{repo,revision,ranges})
+export const translateNotes=(repo:string,revision:string,ranges:TextRange[])=>call<Translations>('translate_notes',{repo,revision,ranges})
 export const download=(repo:string,name:string,source:DownloadSource)=>call<Transfer>('download',{repo,name,source})
 export const removeTransfer=(id:number)=>call<void>('remove_transfer',{id})
+export const pause=(id:number)=>call<void>('pause',{id})
+export const resumeDownload=(id:number,source?:DownloadSource)=>call<Transfer>('resume_download',{id,source})
 export const cancel=(id:number)=>call<void>('cancel',{id})
 export const reveal=(id?:number)=>call<void>('reveal',{id:id??null})
-export const install=(repo:string,upgrade:boolean)=>invoke<void>('install',{repo,upgrade})
 export async function transfers(callback:(entry:Transfer,replay?:boolean)=>void){
   if(desktop)return listen<Transfer>('transfer',e=>callback(e.payload))
   const stream=new EventSource('/__jithub/events')

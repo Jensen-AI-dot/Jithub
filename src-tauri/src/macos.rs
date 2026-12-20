@@ -49,13 +49,35 @@ pub fn packages() -> BTreeMap<&'static str, &'static str> {
     }
 }
 
-pub fn install(repo: &str, upgrade: bool) -> Result<()> {
+pub fn managed(repo: &str) -> bool {
+    let Some(prefix) = brew().and_then(Path::parent).and_then(Path::parent) else {
+        return false;
+    };
+    CASKS.iter().any(|(id, cask)| {
+        *id == repo
+            && prefix
+                .join("Caskroom")
+                .join(cask)
+                .join(".metadata")
+                .is_dir()
+    })
+}
+
+fn install_args(repo: &str, upgrade: bool) -> Result<[&'static str; 3]> {
     let (_, cask) = CASKS
         .iter()
         .find(|(id, _)| *id == repo)
         .ok_or("此应用暂不支持 Homebrew")?;
+    Ok([if upgrade { "upgrade" } else { "install" }, "--cask", cask])
+}
+
+pub fn install(repo: &str, upgrade: bool) -> Result<()> {
+    let args = install_args(repo, upgrade)?;
+    if upgrade && !managed(repo) {
+        return Err("未找到 Homebrew Cask 安装记录，请手动下载新版".into());
+    }
     let output = Command::new(brew().ok_or("未找到 Homebrew")?)
-        .args([if upgrade { "upgrade" } else { "install" }, "--cask", cask])
+        .args(args)
         .output()
         .map_err(|_| "无法启动 Homebrew")?;
     if !output.status.success() {
@@ -116,7 +138,7 @@ fn normalize(name: &str) -> String {
         .collect()
 }
 
-fn scan(repos: Vec<String>, directories: &[PathBuf]) -> BTreeMap<String, String> {
+fn bundles(repos: Vec<String>, directories: &[PathBuf]) -> BTreeMap<String, (String, PathBuf)> {
     let mut names = BTreeMap::new();
     for repo in &repos {
         let name = match repo.as_str() {
@@ -126,6 +148,9 @@ fn scan(repos: Vec<String>, directories: &[PathBuf]) -> BTreeMap<String, String>
             "webtorrent/webtorrent-desktop" => "WebTorrent",
             _ => repo.split_once('/').map_or("", |(_, name)| name),
         };
+        if repo == "siyuan-note/siyuan" {
+            names.insert("思源笔记".into(), repo);
+        }
         let key = normalize(name);
         if key.chars().count() >= 3 {
             names.insert(key, repo);
@@ -153,28 +178,65 @@ fn scan(repos: Vec<String>, directories: &[PathBuf]) -> BTreeMap<String, String>
             let Some(fields) = info.as_dictionary() else {
                 continue;
             };
-            let version = fields
-                .get("CFBundleShortVersionString")
-                .or_else(|| fields.get("CFBundleVersion"))
-                .and_then(plist::Value::as_string)
+            let version = ["CFBundleShortVersionString", "CFBundleVersion"]
+                .iter()
+                .filter_map(|key| fields.get(*key)?.as_string())
+                .map(str::trim)
+                .find(|s| !s.is_empty())
                 .unwrap_or_default();
-            found.insert((*repo).clone(), version.to_owned());
+            found.insert((*repo).clone(), (version.to_owned(), path));
         }
     }
     found
 }
 
-pub fn inventory(repos: Vec<String>) -> BTreeMap<String, String> {
+fn directories() -> Vec<PathBuf> {
     let mut directories = vec![PathBuf::from("/Applications")];
     if let Some(home) = dirs::home_dir() {
         directories.push(home.join("Applications"));
     }
-    scan(repos, &directories)
+    directories
+}
+
+fn scan(repos: Vec<String>, directories: &[PathBuf]) -> BTreeMap<String, String> {
+    bundles(repos, directories)
+        .into_iter()
+        .map(|(repo, (version, _))| (repo, version))
+        .collect()
+}
+
+pub fn inventory(repos: Vec<String>) -> BTreeMap<String, String> {
+    scan(repos, &directories())
+}
+
+pub fn uninstall_entry(repo: &str) -> Result<()> {
+    let (_, path) = bundles(vec![repo.to_owned()], &directories())
+        .remove(repo)
+        .ok_or("未找到应用，请重新检查")?;
+    reveal(&path, true)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn alternate_bundle_name_and_empty_short_version() {
+        let dir = tempfile::tempdir().unwrap();
+        let contents = dir.path().join("思源笔记.app/Contents");
+        fs::create_dir_all(&contents).unwrap();
+        let mut info = plist::Dictionary::new();
+        info.insert("CFBundleShortVersionString".into(), "  ".into());
+        info.insert("CFBundleVersion".into(), "3.1.0".into());
+        plist::Value::Dictionary(info)
+            .to_file_binary(contents.join("Info.plist"))
+            .unwrap();
+        let repo = "siyuan-note/siyuan".to_owned();
+        assert_eq!(
+            scan(vec![repo.clone()], &[dir.path().into()]),
+            BTreeMap::from([(repo, "3.1.0".into())])
+        );
+    }
 
     #[test]
     fn known_casks_and_app_bundles_only() {
@@ -184,6 +246,11 @@ mod tests {
         for (repo, _) in CASKS {
             assert!(apps.iter().any(|a| a["fullName"] == *repo));
         }
+        assert_eq!(
+            install_args("iina/iina", true).unwrap(),
+            ["upgrade", "--cask", "iina"]
+        );
+        assert!(install_args("--greedy", true).is_err());
         assert!(install("bad/command", false).is_err());
         assert!(launch_update(Path::new("fake.exe")).is_err());
         assert!(open_github("https://github.com.evil.test/").is_err());

@@ -41,6 +41,16 @@ jobs:
           lipo -archs "$app/Contents/MacOS/Jithub" | grep -w "${{ matrix.cpu }}"
           test "$(plutil -extract LSFileQuarantineEnabled raw -o - "$app/Contents/Info.plist")" = true
           codesign --verify --deep --strict "$app"
+          node tools/check-macos.mjs "$app"
+          # Catch dyld or signature failures before the first window appears.
+          "$app/Contents/MacOS/Jithub" &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          sleep 5
+          kill -0 "$pid"
+          kill "$pid"
+          wait "$pid" || true
+          trap - EXIT
           version=$(node -p "require('./package.json').version")
           file="Jithub-$version-macos-${{ matrix.arch }}.dmg"
           cp src-tauri/target/release/bundle/dmg/*.dmg "$file"

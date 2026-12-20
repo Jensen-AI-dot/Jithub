@@ -1,18 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, BookOpen, ChartNoAxesColumn, Compass, Download, Heart, LayoutGrid, LibraryBig, LoaderCircle, RefreshCw, Search, Settings2, X } from 'lucide-react'
+import { ArrowLeft, ArrowLeftRight, BookOpen, ChartNoAxesColumn, Compass, Download, Heart, LayoutGrid, LibraryBig, LoaderCircle, RefreshCw, Settings2 } from 'lucide-react'
 import * as api from './bridge'
 import {useCharts} from './Charts'
 import { MonthlyPage, useMonthly } from './Monthly'
 import {useUpdate} from './Update'
-import { platformLabel, withCharts, active, newer, prepare, putTransfer, type Item, type Startup, type Transfer } from './model'
+import { platformLabel, withCharts, active, prepare, query, putTransfer, type Item, type Startup, type Transfer } from './model'
 import { Browse, Explore, type BrowsePage } from './Browse'
+import { collections, recordListings, type Collection, type Listings } from './discovery'
+import { Alternatives } from './AlternativePage'
+import type { Topic } from './alternatives'
+import { SearchBox } from './SearchBox'
 import Details from './Details'
+import { available, runBatch, type Inventory, type Operation } from './software'
 import { Library, Downloads } from './Library'
 import Settings, { getTheme } from './Settings'
+import type { CategoryId } from './upstream/categories'
 import type { Actions } from './ui'
 
 const navigation = [
-  ['explore', '发现', Compass], ['apps', '应用分类', LayoutGrid], ['charts', '热门排行', ChartNoAxesColumn], ['monthly', '每月精选', BookOpen],
+  ['explore', '发现', Compass], ['apps', '应用分类', LayoutGrid], ['alternatives', '开源替代', ArrowLeftRight], ['charts', '热门排行', ChartNoAxesColumn], ['monthly', '每月精选', BookOpen],
   ['saved', '我的收藏', Heart], ['downloads', '下载中心', Download], ['library', '软件库', LibraryBig],
   ['settings', '设置', Settings2],
 ] as const
@@ -23,15 +29,48 @@ export default function App({ initial }: { initial: Startup }) {
   const {platform} = initial.machine
   const mac = platform === 'macos'
   const [catalog, setCatalog] = useState(initial.catalog)
+  const [topic, setTopic] = useState<Topic>()
+  const [shelf, setShelf] = useState<Collection>('picks')
+  const listingKey = 'jithub.listings.'+platform
+  const [listings, setListings] = useState(() => {
+    let prior: Listings = {}
+    try { prior = JSON.parse(localStorage.getItem(listingKey) ?? '{}') } catch { /* First local snapshot. */ }
+    return recordListings(initial.catalog.apps.filter(a => a.downloads?.[platform]?.file),prior,Date.now())
+  })
+  useEffect(() => {
+    try { localStorage.setItem(listingKey,JSON.stringify(listings)) } catch { /* Keep session dates. */ }
+  }, [listingKey,listings])
   const [saved, setSaved] = useState(initial.saved)
   const [history, setHistory] = useState(initial.history)
-  const [installed, setInstalled] = useState<Record<string, string>>({})
+  const [inventory, setInventory] = useState<Inventory>({ versions: {}, managed: [], history: [] })
+  const installed = inventory.versions
+  const [checked, setChecked] = useState('')
+  const prefKey = 'jithub.software.' + platform
+  const [preferences, setPreferences] = useState<{ignored: Record<string,string>; remind: boolean}>(() => {
+    try {
+      const data = JSON.parse(localStorage.getItem(prefKey) ?? '{}')
+      return { ignored: data.ignored ?? {}, remind: data.remind !== false }
+    } catch { return { ignored: {}, remind: true } }
+  })
+  const { ignored, remind } = preferences
+  function savePreferences(next: typeof preferences) {
+    setPreferences(next)
+    try { localStorage.setItem(prefKey,JSON.stringify(next)) }
+    catch { notice('偏好设置仅在本次使用中生效') }
+  }
+  function ignore(id: string, version?: string) {
+    const next = { ...ignored }
+    if (version) next[id] = version
+    else delete next[id]
+    savePreferences({ ignored: next, remind })
+  }
   const [installing, setInstalling] = useState('')
   const [syncing, setSyncing] = useState(false)
   const [scanning, setScanning] = useState(false)
   const [theme, setTheme] = useState(getTheme)
   const [page, setPage] = useState<Page>('explore')
   const [text, setText] = useState('')
+  const [searchGroup, setSearchGroup] = useState<CategoryId | ''>('')
   const [dialog, setDialog] = useState<Dialog>()
   const [toast, setToast] = useState('')
   const timer = useRef<number | undefined>(undefined)
@@ -44,18 +83,27 @@ export default function App({ initial }: { initial: Startup }) {
   }, [])
   const chart = useCharts(initial.charts)
   const items = useMemo(() => prepare(withCharts(catalog,chart.data), platform), [catalog,chart.data,platform])
+  const matches = useMemo(() => {
+    if (!text.trim()) return items
+    const base = searchGroup ? items.filter(app => app.groups.includes(searchGroup)) : items
+    return query(base, text)
+  }, [items, searchGroup, text])
   const index = useMemo(() => new Map(items.map(a => [a.fullName, a])), [items])
   const monthly = useMonthly(initial.monthly, items, notice)
-  const updates = useMemo(() => new Set(items.filter(i => newer(installed[i.fullName], i.version)).map(i => i.fullName)), [items, installed])
+  const updates = useMemo(() => available(items, installed, ignored), [items, installed, ignored])
   const busy = useMemo(() => new Set(history.filter(active).map(t => t.repo)), [history])
   const date = new Date(catalog.generatedAt).toLocaleString('zh-CN', {year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'})
   const section = text.trim() ? 'search' : page
-  const selected = section === 'picks' || section === 'recent' ? 'explore' : section
+  const inCollection = Object.hasOwn(collections,section)
+  const selected = inCollection ? 'explore' : section
 
-  const scan = useCallback(async () => {
+  const scan = useCallback(async (status = '') => {
     if (!api.desktop) return
     setScanning(true)
-    try { setInstalled(await api.installed()) } catch (e) { notice(String(e)) }
+    try {
+      setInventory(await api.installed())
+      if (status) setChecked(status + ' · ' + new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }))
+    } catch (e) { setChecked('扫描失败，请重新检查'); notice(String(e)) }
     finally { setScanning(false) }
   }, [notice])
   const receive = useCallback((entry: Transfer) => {
@@ -69,7 +117,7 @@ export default function App({ initial }: { initial: Startup }) {
     }).catch(() => { notice('无法接收下载进度，请重新启动 Jithub') })
     return () => { void unsubscribe.then(stop => stop?.()); window.clearTimeout(timer.current) }
   }, [notice, receive])
-  useEffect(() => { void scan() }, [catalog, scan])
+  useEffect(() => { void scan() }, [scan])
   useEffect(() => {
     const media = matchMedia('(prefers-color-scheme: dark)')
     function apply() { document.documentElement.dataset.theme = theme === 'system' ? (media.matches ? 'dark' : 'light') : theme }
@@ -80,45 +128,62 @@ export default function App({ initial }: { initial: Startup }) {
   }, [theme])
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
-      if (dialog) return
+      if (dialog || document.querySelector('dialog[open]') || event.isComposing || event.keyCode === 229) return
       if ((mac ? event.metaKey : event.ctrlKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault(); search.current?.select()
+        event.preventDefault(); search.current?.focus(); search.current?.select()
       } else if (event.key === 'Escape') {
         setText(''); search.current?.blur()
-      } else if (event.altKey && event.key === 'ArrowLeft' && (page === 'picks' || page === 'recent')) {
+      } else if (event.altKey && event.key === 'ArrowLeft' && inCollection) {
         setPage('explore')
       }
     }
     window.addEventListener('keydown', shortcut)
     return () => window.removeEventListener('keydown', shortcut)
-  }, [dialog, page, mac])
+  }, [dialog, inCollection, mac])
   useEffect(() => { main.current?.scrollTo(0, 0) }, [section, text])
 
+  function changeText(value: string) {
+    if (!text.trim()) setSearchGroup('')
+    setText(value)
+  }
   function go(next: Page) {
     setDialog(undefined); setText(''); setPage(next)
     main.current?.scrollTo(0, 0)
   }
   async function sync() {
-    if (syncing) return
+    if (syncing || scanning || installing) return
     setSyncing(true)
+    let status = '已同步目录并检查本机'
     try {
       const next = await api.sync()
+      const now = Date.now()
+      setListings(prior => recordListings(next.apps.filter(a => a.downloads?.[platform]?.file),prior,now))
       setCatalog(next)
-      notice(next.generatedAt === catalog.generatedAt ? '应用目录已是最新' : `已更新目录，共 ${next.apps.length} 个 ${platformLabel[platform]} 项目`)
-    } catch (e) { notice(`同步失败，继续使用本地目录。${e}`) }
-    finally { setSyncing(false) }
+      if (section !== 'library') notice(next.generatedAt === catalog.generatedAt ? '应用目录已是最新' : `已更新目录，共 ${next.apps.length} 个 ${platformLabel[platform]} 项目`)
+    } catch (e) {
+      status = '同步失败，已按本地目录检查'
+      notice(`同步失败，继续使用本地目录。${e}`)
+    } finally {
+      await scan(status)
+      setSyncing(false)
+    }
   }
-  async function install(item: Item) {
-    if (installing) return
+  async function manage(list: Item[], operation: Operation) {
+    if (installing || scanning || syncing || !list.length) return
     if (update.operation === 'install') return notice('正在安装 Jithub 更新，请稍候')
-    const upgrade = item.fullName in installed
-    setInstalling(item.fullName)
+    if (operation !== 'upgrade' && list.length !== 1) return
+    if (list.some(({ fullName: id }) => busy.has(id) || (operation === 'upgrade' && (!updates.has(id) || !inventory.managed.includes(id))))) {
+      return notice('应用状态已变化，请重新选择')
+    }
     try {
-      await api.install(item.fullName, upgrade)
-      notice(`${item.title} 已${upgrade ? '更新' : '安装'}`)
+      const errors = await runBatch(list.map(item => item.fullName), async id => {
+        setInstalling(id)
+        await api.manage(id, operation, installed[id])
+      })
       await scan()
-    } catch (e) { notice(String(e)) }
-    finally { setInstalling('') }
+      if (list.length > 1) notice(`更新完成 ${list.length - errors.length} 项，失败 ${errors.length} 项 · 可在操作历史查看`)
+      else notice(errors[0] || (operation === 'uninstall' ? '已打开卸载入口，操作后请重新检查' : `${list[0].title} 的${operation === 'upgrade' ? '更新' : '安装'}命令已完成`))
+    } finally { setInstalling('') }
   }
   const actions: Actions = {
     platform, saved: new Set(saved), installed, updates, busy,
@@ -136,7 +201,7 @@ export default function App({ initial }: { initial: Startup }) {
     <aside>
       <button className="brand" aria-label="Jithub 首页" onClick={() => go('explore')}><img src="/jithub.svg" alt=""/><span>Jithub</span></button>
       <nav aria-label="主导航">{navigation.map(([id, title, Glyph]) => {
-        const count = id === 'downloads' ? busy.size : id === 'library' ? updates.size : id === 'settings' && update.check?.available ? 1 : 0
+        const count = id === 'downloads' ? busy.size : id === 'library' && remind ? updates.size : id === 'settings' && update.check?.available ? 1 : 0
         return <button key={id} title={title} className={'nav-' + id} aria-label={title} aria-current={selected === id ? 'page' : undefined} onClick={() => go(id)}>
           <Glyph size={20}/><span>{title}</span>{count > 0 && <b>{count}</b>}
         </button>
@@ -144,32 +209,32 @@ export default function App({ initial }: { initial: Startup }) {
     </aside>
     <div className="workspace">
       <header><div className="toolbar">
-        {section === 'picks' || section === 'recent' ? <button aria-label="返回发现" className="icon-btn" onClick={() => go('explore')}><ArrowLeft/></button> : null}
-        <div className="search" role="search">
-          <Search size={19}/>
-          <input ref={search} aria-label="搜索应用" placeholder="搜索应用、月刊项目或 GitHub 仓库" maxLength={180} value={text} onChange={e => setText(e.target.value)} spellCheck={false}/>
-          {text ? <button className="icon-btn" aria-label="清空搜索" onClick={() => { setText(''); search.current?.focus() }}><X size={17}/></button> : <kbd>{mac ? '⌘ K' : 'Ctrl K'}</kbd>}
-        </div>
+        {inCollection ? <button aria-label="返回发现" className="icon-btn" onClick={() => go('explore')}><ArrowLeft/></button> : null}
+        <SearchBox input={search} text={text} change={changeText} mac={mac} matches={matches}/>
         <div className="tools">
-          {installing && <button className="link" onClick={() => go('library')} title={installing}><LoaderCircle className="spin" size={17}/><span>安装进度</span></button>}
-          <button className="sync" onClick={sync} disabled={syncing} aria-label="同步目录" title={`当前目录生成于 ${date}`}><RefreshCw size={17} className={syncing ? 'spin' : ''}/><span>{syncing ? '同步中…' : '同步目录'}</span></button>
+          {installing && <button className="link" onClick={() => go('library')} title={installing}><LoaderCircle className="spin" size={17}/><span>软件管理进度</span></button>}
+          <button className="sync" onClick={sync} disabled={syncing || scanning || !!installing} aria-label="同步目录" title={`当前目录生成于 ${date}`}><RefreshCw size={17} className={syncing ? 'spin' : ''}/><span>{syncing ? '同步中…' : '同步目录'}</span></button>
         </div>
       </div></header>
       <main ref={main}><div className={'content ' + section}>
-        {section === 'explore' ? <Explore items={items} index={index} actions={actions} go={go} monthly={monthly}/> :
+        {section === 'explore' ? <Explore listings={listings} shelf={shelf} select={setShelf} items={items} index={index} actions={actions} go={go} monthly={monthly}/> :
+          section === 'alternatives' ? <Alternatives items={items} actions={actions} selected={topic} select={setTopic}/> :
           section === 'monthly' ? <MonthlyPage monthly={monthly} actions={actions}/> :
-          section === 'saved' || section === 'library' ? <Library key={section} saved={section === 'saved'} items={items} index={index} actions={actions} scanning={scanning} scan={scan} browse={browse} installing={installing}/> :
-          section === 'downloads' ? <Downloads update={update} removeTransfer={async id => {
+          section === 'saved' || section === 'library' ? <Library key={section} saved={section === 'saved'} items={items} index={index} actions={actions} scanning={scanning || syncing} scan={sync} browse={browse} installing={installing}
+            inventory={inventory} checked={checked} date={date} manage={manage} packages={initial.machine.packages}
+            remind={remind} toggleReminder={() => savePreferences({ ignored, remind: !remind })} ignore={ignore}/> :
+          section === 'downloads' ? <Downloads receive={receive} update={update} removeTransfer={async id => {
             await api.removeTransfer(id)
             setHistory(old => old.filter(t => t.id !== id))
             notice('已删除下载记录')
           }} showUpdate={() => go('settings')} history={history} index={index} actions={actions} notice={notice} browse={browse}/> :
-          section === 'settings' ? <Settings update={update} machine={initial.machine} theme={theme} onTheme={setTheme} count={items.length} date={date} sync={sync} syncing={syncing} notice={notice}/> :
-          <Browse chart={chart} monthly={monthly} key={section} items={items} actions={actions} page={section} text={text.trim()} notice={notice}/>}
+          section === 'settings' ? <Settings update={update} machine={initial.machine} theme={theme} onTheme={setTheme} count={items.length} date={date} sync={sync} syncing={syncing || scanning || !!installing} notice={notice}/> :
+          <Browse compare={t => { setTopic(t); go('alternatives') }} listings={listings} searchFilter={[searchGroup, setSearchGroup]} chart={chart} monthly={monthly} key={section} items={matches} actions={actions} page={section} text={text.trim()} notice={notice}/>}
       </div></main>
     </div>
-    {dialog ? <Details key={dialog.item.fullName} catalog={catalog} item={index.get(dialog.item.fullName) ?? dialog.item} machine={initial.machine} actions={actions} focusFile={dialog.focusFile}
-      transfer={history.find(t => active(t) && t.repo === dialog.item.fullName)} installing={installing} install={install}
+    {dialog ? <Details items={items} key={dialog.item.fullName} catalog={catalog} item={index.get(dialog.item.fullName) ?? dialog.item} machine={initial.machine} actions={actions} focusFile={dialog.focusFile}
+      transfer={history.find(t => (active(t) || t.status === 'paused') && t.repo === dialog.item.fullName)} installing={installing} checking={scanning || syncing} managed={inventory.managed.includes(dialog.item.fullName)}
+      install={item => manage([item], item.fullName in installed ? 'upgrade' : 'install')}
       close={() => setDialog(undefined)} downloads={() => go('downloads')} onDownload={receive} toast={toast} notice={notice}/> :
       toast && <div className="toast" role="status">{toast}</div>}
   </div>

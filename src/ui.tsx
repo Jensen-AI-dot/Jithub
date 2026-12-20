@@ -3,10 +3,11 @@ import {ArrowRight,ArrowUpRight,ChevronLeft,ChevronRight,Heart,Star,PackageOpen,
 import type {Item,Platform} from './model.ts'
 import type {CategoryId} from './upstream/categories.ts'
 import {labels,hot} from './model.ts'
+import {searchPreview} from './search'
+import {imageAllowed} from './product'
 import {localIcon} from './artwork.ts'
 
 const colors=['#3e66cf','#167c78','#8156b2','#406489','#926034','#af416b']
-export const imageAllowed=(url:string)=>/^https:\/\/(raw\.githubusercontent\.com|user-images\.githubusercontent\.com|github\.com\/user-attachments|private-user-images\.githubusercontent\.com)\//.test(url)
 export function Icon({item,webp}:{item:Pick<Item,'fullName'|'title'|'icon'>;webp?:string}){
   const [failed,setFailed]=useState<string>()
   const src=localIcon(item.fullName) ?? (webp ? `data:image/webp;base64,${webp}` : imageAllowed(item.icon??'') ? item.icon : undefined)
@@ -39,15 +40,22 @@ export function Section({title,action,children}:{title:string;action?:()=>void;c
   return <section className="shelf"><div className="section-top"><h2>{title}</h2>{action&&<button className="link" onClick={action}>查看全部 <ChevronRight size={15}/></button>}</div>{children}</section>
 }
 export type Actions={platform:Platform;open:(i:Item,files?:boolean)=>void; save:(i:Item)=>void; saved:Set<string>;installed:Record<string,string>;updates:Set<string>;busy:Set<string>}
-export function Grid({items,actions,ranked=false,library=false,group}:{items:Item[];actions:Actions;ranked?:boolean;library?:boolean;group?:CategoryId|''}){
+export function Highlight({text,terms}:{text:string;terms:string[]}){
+  if(!terms.length)return text
+  const words=terms.map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'))
+  return text.split(new RegExp('('+words.join('|')+')','gi')).map((part,i)=>i%2?<mark key={i}>{part}</mark>:part)
+}
+
+export function Grid({items,actions,ranked=false,group,text}:{text?:string;items:Item[];actions:Actions;ranked?:boolean;group?:CategoryId|''}){
   return <div className={ranked?'rank-grid':'app-grid'}>{items.map((a,idx)=>{
+    const {terms,detail}=text?searchPreview(a,text):{terms:[],detail:a.summary}
     const key=a.fullName, liked=actions.saved.has(key), installed=key in actions.installed, update=actions.updates.has(key), busy=actions.busy.has(key)
     return <article className="tile" key={key}>
       {ranked&&<span className="ranking">{idx+1}</span>}
       <button className="app-info" onClick={()=>actions.open(a)} aria-label={`查看 ${a.title}`}>
-        <Icon item={a}/><span className="info"><strong title={a.title}>{a.title}</strong>
-        <span className="meta">{library&&installed?<>{actions.installed[key]||'已安装'}{update&&` → ${a.version}`}</>:<><span>{labels[group||a.groups[0]]}</span><i/><Star size={13}/>{hot(a.stars)}</>}</span>
-        {ranked&&<span className="desc">{a.summary}</span>}
+        <Icon item={a}/><span className="info"><strong title={a.title}><Highlight text={a.title} terms={terms}/></strong>
+        <span className="meta"><span><Highlight text={labels[group||a.groups[0]]} terms={terms}/></span><i/><Star size={13}/>{hot(a.stars)}</span>
+        {(ranked||text)&&<span className="desc" title={detail}><Highlight text={detail} terms={terms}/></span>}
         </span>
       </button>
       <button className={'save-mini icon-btn'+(liked?' liked':'')} aria-label={(liked?'取消收藏 ':'收藏 ')+a.title} title={liked?'取消收藏':'收藏'} aria-pressed={liked} onClick={()=>actions.save(a)}><Heart size={17} fill={liked?'currentColor':'none'}/></button>

@@ -5,6 +5,7 @@ pub mod macos;
 pub mod monthly;
 pub mod project;
 pub mod release;
+pub mod software;
 pub mod store;
 pub mod translation;
 pub mod update;
@@ -50,6 +51,7 @@ pub struct Services {
     pub client: Client,
     pub releases: release::Releases,
     pub queue: download::Queue,
+    pub software: tokio::sync::Mutex<()>,
     chart_sync: tokio::sync::Mutex<()>,
     monthly_sync: tokio::sync::Mutex<()>,
     translator: tokio::sync::Mutex<Client>,
@@ -72,11 +74,15 @@ impl Services {
         notify: impl Fn(&Transfer) + Send + Sync + 'static,
     ) -> Result<Shared> {
         let connection = rusqlite::Connection::open(database).map_err(|e| e.to_string())?;
+        let store = Storage::new(connection)?;
+        let queue = download::Queue::new(directory);
+        download::recover(&store, &queue)?;
         Ok(Arc::new(Self {
-            db: Mutex::new(Storage::new(connection)?),
+            db: Mutex::new(store),
             client: release::client().map_err(|e| e.to_string())?,
             releases: release::Releases::default(),
-            queue: download::Queue::new(directory),
+            queue,
+            software: tokio::sync::Mutex::new(()),
             chart_sync: tokio::sync::Mutex::new(()),
             monthly_sync: tokio::sync::Mutex::new(()),
             translator: tokio::sync::Mutex::new(translation::client().map_err(|e| e.to_string())?),

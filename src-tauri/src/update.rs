@@ -5,6 +5,7 @@ use crate::{
     store::{lock, Result, Transfer},
     Services, Shared,
 };
+#[cfg(windows)]
 use git2::{AutotagOption, FetchOptions, RemoteCallbacks, RemoteRedirect, Repository};
 use reqwest::{header::HeaderValue, Client, Response};
 use semver::Version;
@@ -17,9 +18,11 @@ use url::Url;
 pub(crate) const ID: &str = "@jithub";
 const REPO: &str = "https://modelscope.cn/studios/Jensen1994/Jithub.git";
 const BRANCH: &str = "refs/heads/updates";
+#[cfg(windows)]
 // The 0.2.0 reader requires latest.json to name a ZIP. Keep its schema separate.
 const INSTALLER_MANIFEST: &str = "latest-installer.json";
 const INVALID: &str = "魔搭更新清单无效，请稍后重新检查";
+#[cfg(windows)]
 const NETWORK: &str = "无法读取魔搭更新仓库，请检查网络后重试";
 const PACKAGE: &str = "无法读取魔搭安装包，请重新检查更新";
 const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -64,6 +67,7 @@ fn installer_name(version: &str, target: &str) -> Result<String> {
 }
 
 impl Manifest {
+    #[cfg(any(windows, test))]
     fn parse(bytes: &[u8]) -> Result<Self> {
         if bytes.len() > 16384 {
             return Err(INVALID.into());
@@ -100,6 +104,7 @@ impl Manifest {
             release: self,
         })
     }
+    #[cfg(any(windows, test))]
     fn matches_pointer(&self, data: &[u8]) -> bool {
         let expected = format!(
             "version https://git-lfs.github.com/spec/v1\noid sha256:{}\nsize {}\n",
@@ -109,6 +114,7 @@ impl Manifest {
     }
 }
 
+#[cfg(windows)]
 fn from_tree(repo: &Repository, tree: &git2::Tree<'_>) -> Result<Manifest> {
     let blob = |name: &str| {
         let entry = tree
@@ -124,6 +130,7 @@ fn from_tree(repo: &Repository, tree: &git2::Tree<'_>) -> Result<Manifest> {
     Ok(release)
 }
 
+#[cfg(windows)]
 fn fetch(repo: &Repository, branch: &str) -> std::result::Result<git2::Oid, git2::Error> {
     let mut remote = repo.remote_anonymous(REPO)?;
     if remote.url()? != REPO {
@@ -145,6 +152,7 @@ fn fetch(repo: &Repository, branch: &str) -> std::result::Result<git2::Oid, git2
     )?;
     repo.refname_to_id("refs/remotes/origin/channel")
 }
+#[cfg(windows)]
 fn read_latest() -> Result<Manifest> {
     let dir = tempfile::tempdir().map_err(|_| "无法建立临时目录")?;
     let repo = Repository::init_bare(dir.path()).map_err(|_| "无法初始化更新检查")?;
@@ -161,9 +169,15 @@ pub async fn check() -> Result<Check> {
         // ModelScope's installer manifest is Windows-only.
         return github::latest().await?.check(VERSION, Source::GitHub);
     }
-    if !cfg!(all(target_os = "windows", target_arch = "x86_64")) {
-        return Err("此更新渠道只提供 Windows x64 安装版".into());
+    #[cfg(windows)]
+    if cfg!(target_arch = "x86_64") {
+        return check_windows().await;
     }
+    Err("此更新渠道只提供 Windows x64 安装版".into())
+}
+
+#[cfg(windows)]
+async fn check_windows() -> Result<Check> {
     static READING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
     let guard = READING.try_lock().map_err(|_| "正在检查更新，请稍后重试")?;
     if let Ok(release) = github::latest().await {
@@ -342,6 +356,7 @@ mod tests {
             assert!(parse(&bad).is_err());
         }
     }
+    #[cfg(windows)]
     #[test]
     fn manifest_and_lfs_pointer_must_belong_to_the_same_tree() {
         let dir = tempfile::tempdir().unwrap();
@@ -400,6 +415,7 @@ mod tests {
             assert!(action(&v, "abc", 1024).is_err());
         }
     }
+    #[cfg(windows)]
     #[tokio::test]
     #[ignore = "verifies the latest public update over Git and LFS after publication"]
     async fn live_update() {
@@ -457,6 +473,7 @@ mod tests {
         assert_eq!(size, asset.size);
         assert_eq!(format!("{:x}", hash.finalize()), sha);
     }
+    #[cfg(windows)]
     #[test]
     #[ignore = "reads the public Studio Git repository"]
     fn live_repository() {

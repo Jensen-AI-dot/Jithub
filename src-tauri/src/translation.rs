@@ -11,9 +11,9 @@ use std::{collections::BTreeMap, time::Duration};
 
 const ENDPOINT: &str = "https://index-translate.bilibili.com/v1/chat/completions";
 const MODEL: &str = "Index-Translate-35B-A3B";
-const STALE: &str = "项目说明已更新，请重新打开详情后翻译";
+const STALE: &str = "原文已更新，请重新打开详情后翻译";
 const INVALID: &str = "翻译服务返回的内容不完整，请重试";
-const BAD_RANGE: &str = "项目说明的翻译范围无效";
+const BAD_RANGE: &str = "原文的翻译范围无效";
 pub type Translations = BTreeMap<String, String>;
 
 pub(crate) fn client() -> reqwest::Result<Client> {
@@ -60,7 +60,7 @@ fn current(store: &Storage, repo: &str, rev: &str) -> Result<String> {
 }
 
 // mdast positions use JavaScript UTF-16 offsets. Neither a prompt nor a URL
-// can be supplied by the caller, only spans of this exact public README.
+// can be supplied by the caller, only spans of this exact public document.
 fn excerpts(text: &str, ranges: &[[usize; 2]]) -> Result<Vec<(String, String)>> {
     if !(1..=24).contains(&ranges.len()) {
         return Err(BAD_RANGE.into());
@@ -155,6 +155,10 @@ async fn request(client: &Client, parts: &[(String, String)]) -> Result<Vec<Stri
 fn save(store: &Storage, repo: &str, rev: &str, updates: &Translations) -> Result<()> {
     // The source may have been refreshed while the request was in flight.
     current(store, repo, rev)?;
+    merge(store, repo, rev, updates)
+}
+
+fn merge(store: &Storage, repo: &str, rev: &str, updates: &Translations) -> Result<()> {
     let mut all = cached(store, repo, rev);
     all.extend(updates.clone());
     let encoded = serde_json::to_string(&all).map_err(|_| INVALID)?;
@@ -176,13 +180,62 @@ pub async fn translate(
 ) -> Result<Translations> {
     // Serialize batches so a resumed translation can reuse an in-flight result.
     let client = app.translator.lock().await;
-    let (parts, mut prior) = {
+    let (parts, prior) = {
         let store = lock(&app.db)?;
         (
             excerpts(&current(&store, repo, rev)?, ranges)?,
             cached(&store, repo, rev),
         )
     };
+    let result = resolve(&client, parts, prior).await?;
+    save(&*lock(&app.db)?, repo, rev, &result)?;
+    Ok(result)
+}
+
+pub(crate) fn notes_key(repo: &str) -> String {
+    // A colon cannot occur in a repository name. Keep README and release caches separate.
+    format!("release:{repo}")
+}
+
+pub(crate) fn notes_revision(rel: &crate::release::Release) -> String {
+    revision(&rel.notes, &format!("release:{}", rel.tag))
+}
+
+pub async fn translate_notes(
+    app: &Services,
+    repo: &str,
+    rev: &str,
+    ranges: &[[usize; 2]],
+) -> Result<Translations> {
+    let client = app.translator.lock().await;
+    let key = notes_key(repo);
+    let source = |store: &Storage| -> Result<String> {
+        store.require(repo)?;
+        let rel = crate::release::approved(&app.releases, repo)?;
+        if rel.notes.is_empty() || notes_revision(&rel) != rev {
+            return Err(STALE.into());
+        }
+        Ok(rel.notes)
+    };
+    let (parts, prior) = {
+        let store = lock(&app.db)?;
+        (
+            excerpts(&source(&store)?, ranges)?,
+            cached(&store, &key, rev),
+        )
+    };
+    let result = resolve(&client, parts, prior).await?;
+    let store = lock(&app.db)?;
+    source(&store)?;
+    merge(&store, &key, rev, &result)?;
+    Ok(result)
+}
+
+async fn resolve(
+    client: &Client,
+    parts: Vec<(String, String)>,
+    mut prior: Translations,
+) -> Result<Translations> {
     let mut result = Translations::new();
     let mut missing = Vec::new();
     for (key, text) in parts {
@@ -193,10 +246,8 @@ pub async fn translate(
         }
     }
     if !missing.is_empty() {
-        let values = request(&client, &missing).await?;
+        let values = request(client, &missing).await?;
         result.extend(missing.into_iter().map(|(key, _)| key).zip(values));
-        let store = lock(&app.db)?;
-        save(&store, repo, rev, &result)?;
     }
     Ok(result)
 }
@@ -268,6 +319,58 @@ mod tests {
             )
             .unwrap();
         app
+    }
+
+    #[tokio::test]
+    async fn notes_use_only_the_current_public_release_and_a_separate_cache() {
+        use crate::release::Release;
+        use std::time::Instant;
+        let app = with_readme("First");
+        let mut rel = Release {
+            tag: "v1".into(),
+            notes: "First".into(),
+            published: String::new(),
+            assets: vec![],
+            held: false,
+            fallback: false,
+            status: "unknown".into(),
+        };
+        let rev = notes_revision(&rel);
+        let cache = |r: &Release| {
+            lock(&app.releases)
+                .unwrap()
+                .insert(REPO.into(), (Instant::now(), r.clone()));
+        };
+        let translated = Translations::from([("0:5".into(), "第一".into())]);
+        assert!(translate_notes(&app, REPO, &rev, &[[0, 5]]).await.is_err());
+        cache(&rel);
+        {
+            let db = lock(&app.db).unwrap();
+            save(&db, REPO, &revision("First", "README.md"), &translated).unwrap();
+            assert!(cached(&db, &notes_key(REPO), &rev).is_empty());
+            merge(&db, &notes_key(REPO), &rev, &translated).unwrap();
+        }
+        let info = crate::release::details(&app, REPO.into()).await.unwrap();
+        let payload = json!(info);
+        assert_eq!(payload["notesRevision"], rev);
+        assert_eq!(payload["notesTranslations"]["0:5"], "第一");
+        assert_eq!(
+            translate_notes(&app, REPO, &rev, &[[0, 5]]).await.unwrap(),
+            translated
+        );
+        assert!(translate_notes(&app, REPO, &rev, &[[0, 6]]).await.is_err());
+        assert!(
+            translate_notes(&app, REPO, &revision("First", "README.md"), &[[0, 5]])
+                .await
+                .is_err()
+        );
+        rel.notes = "Other".into();
+        cache(&rel);
+        assert!(translate_notes(&app, REPO, &rev, &[[0, 5]]).await.is_err());
+        rel.notes = "First".into();
+        rel.held = true;
+        cache(&rel);
+        assert!(translate_notes(&app, REPO, &rev, &[[0, 5]]).await.is_err());
     }
 
     #[tokio::test]

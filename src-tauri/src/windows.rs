@@ -60,14 +60,25 @@ pub fn packages() -> BTreeMap<&'static str, &'static str> {
     }
 }
 
-pub fn install(repo: &str, upgrade: bool) -> Result<()> {
+pub fn uninstall_entry(_: &str) -> Result<()> {
+    Command::new("explorer.exe")
+        .arg("ms-settings:appsfeatures")
+        .spawn()
+        .map(|_| ())
+        .map_err(|_| "无法打开系统设置，请前往设置中的“已安装的应用”".into())
+}
+
+pub fn managed(repo: &str) -> bool {
+    PACKAGES.iter().any(|p| p.0 == repo) && winget().is_some()
+}
+
+fn install_args(repo: &str, upgrade: bool) -> Result<[&'static str; 8]> {
     let id = PACKAGES
         .iter()
         .find(|p| p.0 == repo)
         .ok_or("此应用暂不支持 WinGet")?
         .1;
-    let mut cmd = Command::new(winget().ok_or("找不到 WinGet，请先更新 Windows 应用安装程序")?);
-    cmd.args([
+    Ok([
         if upgrade { "upgrade" } else { "install" },
         "--id",
         id,
@@ -76,7 +87,13 @@ pub fn install(repo: &str, upgrade: bool) -> Result<()> {
         "winget",
         "--interactive",
         "--disable-interactivity",
-    ]);
+    ])
+}
+
+pub fn install(repo: &str, upgrade: bool) -> Result<()> {
+    let args = install_args(repo, upgrade)?;
+    let mut cmd = Command::new(winget().ok_or("找不到 WinGet，请先更新 Windows 应用安装程序")?);
+    cmd.args(args);
     #[cfg(windows)]
     cmd.creation_flags(0x08000000);
     let output = cmd
@@ -270,12 +287,12 @@ fn entries() -> Vec<(String, String)> {
 
 fn normalize(s: &str) -> String {
     s.chars()
-        .filter(|c| c.is_alphanumeric())
+        .filter(|c| c.is_alphanumeric() || *c == '+')
         .flat_map(char::to_lowercase)
         .collect()
 }
 fn matches(name: &str, candidate: &str) -> bool {
-    let mut display = name.to_lowercase();
+    let mut display = name.trim().to_lowercase();
     for suffix in [
         " (x64)",
         " (x86)",
@@ -283,6 +300,10 @@ fn matches(name: &str, candidate: &str) -> bool {
         " (machine)",
         " (64-bit)",
         " (32-bit)",
+        " (64 bit)",
+        " (32 bit)",
+        " (64bit)",
+        " (32bit)",
         " (arm64)",
         " (x64 setup)",
         " (current user)",
@@ -297,7 +318,11 @@ fn matches(name: &str, candidate: &str) -> bool {
             display = name.to_owned();
         }
     }
-    let normalized = normalize(&display);
+    let display = display.trim();
+    if display.ends_with("...") {
+        return false;
+    }
+    let normalized = normalize(display);
     let candidate = normalize(candidate);
     if candidate.chars().count() < 3 {
         return false;
@@ -308,19 +333,28 @@ fn matches(name: &str, candidate: &str) -> bool {
     if let Some((head, tail)) = display.rsplit_once(' ') {
         let version = tail.trim_start_matches('v');
         return version.contains('.')
-            && version.chars().all(|c| c.is_ascii_digit() || c == '.')
+            && version
+                .split('.')
+                .all(|n| !n.is_empty() && n.bytes().all(|c| c.is_ascii_digit()))
             && normalize(head.trim_end_matches(" version")) == candidate;
     }
     false
 }
 
 pub fn inventory(repos: Vec<String>) -> BTreeMap<String, String> {
-    let local = entries();
+    identify(repos, &entries())
+}
+
+fn identify(repos: Vec<String>, local: &[(String, String)]) -> BTreeMap<String, String> {
     let mut found = BTreeMap::new();
     for repo in repos {
         let alias = match repo.as_str() {
             "microsoft/PowerToys" => "Microsoft PowerToys",
             "microsoft/terminal" => "Windows Terminal",
+            "notepad-plus-plus/notepad-plus-plus" => "Notepad++",
+            "telegramdesktop/tdesktop" => "Telegram Desktop",
+            "moonlight-stream/moonlight-qt" => "Moonlight",
+            "wavetermdev/waveterm" => "Wave Terminal",
             "lively-community/lively" => "Lively Wallpaper",
             "brave/brave-browser" => "Brave",
             "AutoDarkMode/Windows-Auto-Night-Mode" => "Auto Dark Mode",
@@ -332,10 +366,24 @@ pub fn inventory(repos: Vec<String>) -> BTreeMap<String, String> {
             _ => "",
         };
         let name = repo.split_once('/').map(|v| v.1).unwrap_or("");
-        if let Some((_, version)) = local.iter().find(|(display, _)| {
-            matches(display, name) || (!alias.is_empty() && matches(display, alias))
-        }) {
-            found.insert(repo, version.clone());
+        let mut versions = local
+            .iter()
+            .filter(|(display, _)| {
+                (repo != "microsoft/terminal" && matches(display, name))
+                    || (!alias.is_empty() && matches(display, alias))
+            })
+            .map(|(_, v)| v.trim());
+        if let Some(first) = versions.next() {
+            // Two different installations cannot be targeted by version with --id alone.
+            let mut version = first;
+            for next in versions.filter(|s| !s.is_empty()) {
+                if !version.is_empty() && next != version {
+                    version = "";
+                    break;
+                }
+                version = next;
+            }
+            found.insert(repo, version.to_owned());
         }
     }
     found
@@ -351,6 +399,57 @@ mod tests {
             assert!(entries.iter().any(|x| x["fullName"] == *repo), "{repo}");
         }
     }
+    #[test]
+    fn installed_versions_and_aliases() {
+        assert!(matches("PowerToys (User) (x64) 0.95.1", "PowerToys"));
+        assert!(matches("WinMerge 2.16.4 (64 bit)", "WinMerge"));
+        assert!(!matches("PowerToys Extension (64 bit)", "PowerToys"));
+        assert!(!matches("Flow Launcher ...", "Flow.Launcher"));
+    }
+
+    #[test]
+    fn known_windows_ids_and_ambiguous_records() {
+        let ids = [
+            "microsoft/terminal",
+            "notepad-plus-plus/notepad-plus-plus",
+            "microsoft/PowerToys",
+            "telegramdesktop/tdesktop",
+        ];
+        let installed = identify(
+            ids.map(str::to_owned).to_vec(),
+            &[
+                ("Notepad".into(), "5.3".into()),
+                ("Terminal".into(), "4.0".into()),
+                ("PowerToys".into(), "0.90".into()),
+                ("Microsoft PowerToys".into(), "0.91".into()),
+                ("Telegram Desktop".into(), "".into()),
+                ("Telegram Desktop".into(), " 3.1 ".into()),
+            ],
+        );
+        assert_eq!(
+            installed,
+            BTreeMap::from([
+                (ids[2].into(), String::new()),
+                (ids[3].into(), "3.1".into())
+            ])
+        );
+        assert!(matches("Notepad++ (64-bit)", "Notepad++"));
+        assert_eq!(
+            install_args(ids[2], true).unwrap(),
+            [
+                "upgrade",
+                "--id",
+                "Microsoft.PowerToys",
+                "--exact",
+                "--source",
+                "winget",
+                "--interactive",
+                "--disable-interactivity"
+            ]
+        );
+        assert!(install_args("--all", true).is_err());
+    }
+
     #[test]
     fn no_prefix_confusion() {
         assert!(matches("PowerToys (Preview) x64", "PowerToys"));

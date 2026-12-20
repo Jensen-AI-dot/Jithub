@@ -1,6 +1,6 @@
 [package]
 name = "jithub"
-version = "0.2.5"
+version = "0.3.5"
 edition = "2021"
 license = "MIT"
 default-run = "Jithub"
@@ -29,7 +29,6 @@ tokio = { version = "1", features = ["fs", "io-util", "sync", "time", "macros"] 
 rusqlite = { version = "0.37", features = ["bundled"] }
 sha2 = "0.10"
 semver = "1"
-git2 = { version = "0.21", default-features = false, features = ["https", "vendored-libgit2"] }
 tempfile = "3"
 url = "2"
 time = { version = "0.3", features = ["parsing"] }
@@ -44,6 +43,7 @@ plist = "1"
 tauri-plugin-single-instance = "2"
 
 [target.'cfg(windows)'.dependencies]
+git2 = { version = "0.21", default-features = false, features = ["https", "vendored-libgit2"] }
 winreg = "0.55"
 windows-sys = { version = "0.61", features = [
   "Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Registry",

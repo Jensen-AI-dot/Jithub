@@ -1,6 +1,6 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 use jithub::{
-    charts, download as downloads, monthly, platform, project, release as releases,
+    charts, download as downloads, monthly, platform, project, release as releases, software,
     store::{lock, Catalog, Result, Transfer},
     translation, update, Services, Shared, Startup,
 };
@@ -17,6 +17,7 @@ async fn check_update(app: State<'_, Shared>) -> Result<update::Check> {
 }
 #[tauri::command]
 async fn install_update(id: i64, app: State<'_, Shared>, handle: tauri::AppHandle) -> Result<()> {
+    let _guard = app.software.try_lock().map_err(|_| "请等待软件操作完成")?;
     update::install_update(app.inner().clone(), id).await?;
     handle.exit(0);
     Ok(())
@@ -63,8 +64,17 @@ async fn translate_readme(
     translation::translate(&app, &repo, &revision, &ranges).await
 }
 #[tauri::command]
-async fn release(repo: String, app: State<'_, Shared>) -> Result<releases::Release> {
-    releases::release(repo, &app.client, &app.db, &app.releases).await
+async fn translate_notes(
+    repo: String,
+    revision: String,
+    ranges: Vec<[usize; 2]>,
+    app: State<'_, Shared>,
+) -> Result<translation::Translations> {
+    translation::translate_notes(&app, &repo, &revision, &ranges).await
+}
+#[tauri::command]
+async fn release(repo: String, app: State<'_, Shared>) -> Result<releases::Details> {
+    releases::details(&app, repo).await
 }
 #[tauri::command]
 fn download(
@@ -77,11 +87,23 @@ fn download(
 }
 #[tauri::command]
 fn remove_transfer(id: i64, app: State<'_, Shared>) -> Result<()> {
-    lock(&app.db)?.remove_transfer(id)
+    downloads::remove(id, &app)
+}
+#[tauri::command]
+fn pause(id: i64, app: State<'_, Shared>) -> Result<()> {
+    downloads::pause(id, &app)
+}
+#[tauri::command]
+async fn resume_download(
+    id: i64,
+    source: Option<downloads::Source>,
+    app: State<'_, Shared>,
+) -> Result<Transfer> {
+    downloads::resume(app.inner().clone(), id, source).await
 }
 #[tauri::command]
 fn cancel(id: i64, app: State<'_, Shared>) -> Result<()> {
-    downloads::cancel(id, &app.queue)
+    downloads::cancel(id, &app)
 }
 #[tauri::command]
 fn reveal(id: Option<i64>, app: State<'_, Shared>) -> Result<()> {
@@ -92,24 +114,20 @@ fn favorite(repo: String, saved: bool, app: State<'_, Shared>) -> Result<Vec<Str
     lock(&app.db)?.favorite(&repo, saved)
 }
 #[tauri::command]
-async fn installed(app: State<'_, Shared>) -> Result<BTreeMap<String, String>> {
-    let repos = lock(&app.db)?
-        .catalog
-        .apps
-        .iter()
-        .filter_map(|a| a["fullName"].as_str().map(String::from))
-        .collect();
-    tauri::async_runtime::spawn_blocking(move || platform::inventory(repos))
-        .await
-        .map_err(|e| e.to_string())
-}
-#[tauri::command]
-async fn install(repo: String, upgrade: bool, app: State<'_, Shared>) -> Result<()> {
-    lock(&app.db)?.require(&repo)?;
-    releases::approved(&app.releases, &repo)?;
-    tauri::async_runtime::spawn_blocking(move || platform::install(&repo, upgrade))
+async fn installed(app: State<'_, Shared>) -> Result<software::Inventory> {
+    let app = app.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || software::inventory(app))
         .await
         .map_err(|e| e.to_string())?
+}
+#[tauri::command]
+async fn manage(
+    repo: String,
+    operation: software::Operation,
+    version: Option<String>,
+    app: State<'_, Shared>,
+) -> Result<()> {
+    software::manage(app.inner().clone(), repo, operation, version).await
 }
 #[tauri::command]
 fn github(repo: String, releases: bool, app: State<'_, Shared>) -> Result<()> {
@@ -179,14 +197,17 @@ fn main() {
             refresh_charts,
             favorite,
             installed,
-            install,
+            manage,
             github,
             search_github,
             release,
             readme,
             translate_readme,
+            translate_notes,
             download,
             remove_transfer,
+            pause,
+            resume_download,
             cancel,
             reveal
         ])

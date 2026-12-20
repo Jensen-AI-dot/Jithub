@@ -4,7 +4,7 @@ import * as api from './bridge'
 import { missingIcons } from './artwork'
 import { linkIssues, type PickedProject } from './issues'
 import type { Item, Monthly } from './model'
-import { Icon, type Actions } from './ui'
+import { Highlight, Icon, type Actions } from './ui'
 
 export function useMonthly(initial: Monthly, items: Item[], notice: (s: string) => void) {
   const [data, setData] = useState(initial)
@@ -59,7 +59,8 @@ export function useMonthly(initial: Monthly, items: Item[], notice: (s: string) 
 export type MonthlyState = ReturnType<typeof useMonthly>
 
 type Props = { monthly: MonthlyState; actions: Actions }
-export function Projects({ projects, actions, monthly, showIssue }: Props & { projects: PickedProject[]; showIssue?: boolean }) {
+export function Projects({ projects, actions, monthly, showIssue, text }: Props & { text?: string; projects: PickedProject[]; showIssue?: boolean }) {
+  const terms = text?.toLowerCase().split(/\s+/) ?? []
   return <div className="rank-grid projects">{projects.map(({ number, category, repo, description, item }) => {
     const [owner, name] = repo.split('/')
     const label = item ? `查看应用 ${item.title}` : `在 GitHub 打开 ${repo}`
@@ -68,9 +69,9 @@ export function Projects({ projects, actions, monthly, showIssue }: Props & { pr
         onClick={() => item ? actions.open(item) : monthly.visit(number, repo)}>
         <Icon item={item ?? { fullName: repo, title: name }} webp={monthly.icons[repo.toLowerCase()]}/>
         <span className="info">
-          <strong>{item?.title ?? name}</strong>
-          <span className="meta">{showIssue && <>第 {number} 期<i/></>}{category}<i/><span>{owner}</span></span>
-          <span className="desc">{description}</span>
+          <strong><Highlight text={item?.title ?? name} terms={terms}/></strong>
+          <span className="meta">{showIssue && <>第 {number} 期<i/></>}<Highlight text={category} terms={terms}/><i/><span><Highlight text={owner} terms={terms}/></span></span>
+          <span className="desc"><Highlight text={description} terms={terms}/></span>
         </span>
         <span className="get" aria-hidden="true">{item ? <><span>详情</span><ArrowRight size={15}/></> : <><span>GitHub</span><ArrowUpRight size={15}/></>}</span>
       </button>

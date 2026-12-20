@@ -29,6 +29,11 @@ enum Command {
         revision: String,
         ranges: Vec<[usize; 2]>,
     },
+    TranslateNotes {
+        repo: String,
+        revision: String,
+        ranges: Vec<[usize; 2]>,
+    },
     Release {
         repo: String,
     },
@@ -40,6 +45,13 @@ enum Command {
     },
     RemoveTransfer {
         id: i64,
+    },
+    Pause {
+        id: i64,
+    },
+    ResumeDownload {
+        id: i64,
+        source: Option<download::Source>,
     },
     Cancel {
         id: i64,
@@ -71,18 +83,26 @@ async fn dispatch(app: Shared, cmd: Command) -> Result<Value> {
         } => {
             json!(jithub::translation::translate(&app, &repo, &revision, &ranges).await?)
         }
-        Command::Release { repo } => {
-            json!(release::release(repo, &app.client, &app.db, &app.releases).await?)
-        }
+        Command::TranslateNotes {
+            repo,
+            revision,
+            ranges,
+        } => json!(jithub::translation::translate_notes(&app, &repo, &revision, &ranges).await?),
+        Command::Release { repo } => json!(release::details(&app, repo).await?),
         Command::Download { repo, name, source } => {
             json!(download::start(app, repo, name, source)?)
         }
         Command::RemoveTransfer { id } => {
-            lock(&app.db)?.remove_transfer(id)?;
+            download::remove(id, &app)?;
             Value::Null
         }
+        Command::Pause { id } => {
+            download::pause(id, &app)?;
+            Value::Null
+        }
+        Command::ResumeDownload { id, source } => json!(download::resume(app, id, source).await?),
         Command::Cancel { id } => {
-            download::cancel(id, &app.queue)?;
+            download::cancel(id, &app)?;
             Value::Null
         }
         Command::Reveal { id } => {
@@ -137,6 +157,8 @@ mod tests {
     #[test]
     fn preview_cannot_install_or_supply_urls_or_paths() {
         for args in [
+            json!({"cmd":"manage","repo":"microsoft/PowerToys","operation":"upgrade"}),
+            json!({"cmd":"manage","repo":"iina/iina","operation":"uninstall"}),
             json!({"cmd":"install","repo":"microsoft/PowerToys"}),
             json!({"cmd":"install_update","id":1}),
             json!({"cmd":"download_update","sha256":"hash"}),
@@ -148,6 +170,10 @@ mod tests {
             json!({"cmd":"monthly_icons","repos":["a/b"],"url":"https://other"}),
             json!({"cmd":"translate_readme","repo":"a/b","revision":"v","ranges":[[0,5]],"text":"custom text"}),
             json!({"cmd":"translate_readme","repo":"a/b","revision":"v","ranges":[],"url":"https://other"}),
+            json!({"cmd":"translate_notes","repo":"a/b","revision":"v","ranges":[[0,5]],"text":"custom text"}),
+            json!({"cmd":"resume_download","id":1,"url":"https://other"}),
+            json!({"cmd":"resume_download","id":1,"source":"https://other"}),
+            json!({"cmd":"pause","id":1,"path":"C:/"}),
             json!({"cmd":"reveal","path":"C:/"}),
         ] {
             assert!(serde_json::from_value::<Command>(args).is_err());

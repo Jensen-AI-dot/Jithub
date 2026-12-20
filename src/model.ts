@@ -1,4 +1,7 @@
 import { autoCategories, type CategoryId } from './upstream/categories.ts'
+import summaries from './summaries.json' with { type: 'json' }
+import { searchIndex } from './search.ts'
+export { query } from './search.ts'
 import type { App } from './upstream/types.ts'
 
 type Entry = App & {title?:string;summary?:string;localCategory?:CategoryId;manifest?:string}
@@ -9,20 +12,21 @@ export const manager = {windows:'WinGet', macos:'Homebrew'}
 export type Machine = { platform: Platform; arch: string; directory: string; packages: Record<string, string> }
 export type Transfer = {
   id: number; repo: string; name: string; size: number; done: number; created: number; digest: string
-  status: 'queued'|'downloading'|'complete'|'failed'|'cancelled'; message: string
+  tag: string; expected: string | null; mirror: boolean; attempt: number
+  status: 'queued'|'paused'|'downloading'|'complete'|'failed'|'cancelled'; message: string
 }
 export type TextRange = [start: number, end: number]
 export type Translations = Record<string, string>
 export type Readme = { text: string; path: string; stale: boolean; truncated: boolean; revision: string; translations: Translations }
 export type Asset = { name: string; size: number; digest?: string | null; mirror: string | null }
 export type DownloadSource = 'github' | 'mirror'
-export type Release = { tag: string; notes: string; published: string; assets: Asset[]; held: boolean; fallback:boolean; status: string }
+export type Release = { tag: string; notes: string; notesRevision: string; notesTranslations: Translations; published: string; assets: Asset[]; held: boolean; fallback:boolean; status: string }
 export type Charts = { entries: Record<string, { stars:number; pushedAt:string; at:number }>; checked:number; next:number; warning:string }
 export type Project = { repo:string; category:string; summary:string }
 export type Issue = { number:number; projects:Project[] }
 export type Monthly = { checked:number; issues:Issue[] }
 export type Startup = { charts:Charts; monthly:Monthly; catalog: Catalog; saved: string[]; history: Transfer[]; machine: Machine }
-export type Item = App & { title: string; summary: string; groups: CategoryId[]; search: string }
+export type Item = Entry & { title: string; summary: string; groups: CategoryId[]; search: ReturnType<typeof searchIndex> }
 export type SortMode = 'stars'|'name'|'recent'
 export const labels: Record<CategoryId,string> = {
   ai:'人工智能', developer:'开发工具', media:'影音播放', productivity:'效率办公', privacy:'安全隐私', system:'系统工具',
@@ -85,14 +89,17 @@ const titles: Record<string,[string,string,CategoryId]> = {
   'WerWolv/ImHex':['ImHex','可视化十六进制编辑器','developer'],
 }
 
+const byRepo = new Map(Object.entries(titles).map(([id,value])=>[id.toLowerCase(),value]))
+const descriptions: Record<string,string> = summaries
+
 export function prepare(apps:Entry[], platform:Platform = 'windows'):Item[]{
   return apps.filter(a=>a.downloads?.[platform]?.file).map(a=>{
-    const entry=titles[a.fullName]
+    const id=a.fullName.toLowerCase(), entry=byRepo.get(id)
     const title=entry?.[0] ?? a.title ?? a.name
-    const summary=entry?.[1] ?? a.summary ?? a.description
+    const summary=entry?.[1] ?? descriptions[id] ?? a.summary ?? a.description
     const group=entry?.[2] ?? a.localCategory ?? (a.manifest?a.categories?.[0]:undefined)
     const groups=group && Object.hasOwn(labels,group) ? [group] : autoCategories(a)
-    const search=[title,summary,a.fullName,a.description,a.license,a.language,...groups.map(c=>labels[c]),...a.topics].join(' ').toLowerCase()
+    const search=searchIndex(a,title,summary,groups.map(c=>labels[c]))
     return {...a,title,summary,groups,search}
   })
 }
@@ -104,25 +111,22 @@ export function withCharts(catalog:Catalog, charts:Charts){
     return {...a,stars:stats.stars,pushedAt:stats.pushedAt}
   })
 }
-export function query(items:Item[],input:string,mode:SortMode='stars'){
-  const key=input.trim().toLowerCase(), terms=key.split(/\s+/)
-  const score=(a:Item)=>[a.name,a.title,a.fullName].some(s=>s.toLowerCase()===key) ? 3 : a.title.toLowerCase().startsWith(key) ? 2 : a.fullName.toLowerCase().includes(key) ? 1:0
-  return items.filter(a=>terms.every(t=>a.search.includes(t))).sort((a,b)=>{
-    if(mode==='name')return a.title.localeCompare(b.title,'zh-CN')
-    if(mode==='recent')return b.pushedAt.localeCompare(a.pushedAt)
-    return (key ? score(b)-score(a) : 0) || b.stars-a.stars
-  })
+function stableVersion(value?:string){
+  const match=value?.trim().match(/^v?(\d+(?:\.\d+){1,4})(?:\+[0-9a-z-]+(?:\.[0-9a-z-]+)*)?$/i)
+  const parts=match?.[1].split('.').map(Number)
+  return parts?.every(Number.isSafeInteger)?parts:undefined
 }
-export function newer(local:string, remote:string|undefined){
-  if(!local || !remote)return false
-  const parse=(v:string)=>/^v?\d+(?:\.\d+){1,4}$/i.test(v)?v.replace(/^v/i,'').split('.').map(Number):null
-  const a=parse(local),b=parse(remote)
-  if(!a || !b)return false
+export function compareVersions(local?:string,remote?:string){
+  const a=stableVersion(local),b=stableVersion(remote)
+  if(!a||!b)return undefined
   for(let i=0;i<Math.max(a.length,b.length);i++){
-    const d=(b[i]??0)-(a[i]??0)
-    if(d)return d>0
+    const d=(a[i]??0)-(b[i]??0)
+    if(d)return Math.sign(d)
   }
-  return false
+  return 0
+}
+export function newer(local:string,remote:string|undefined){
+  return compareVersions(local,remote)===-1
 }
 export const hot=(n:number)=>n>=1000?`${+(n/1000).toFixed(1)}k`:String(n)
 export function bytes(n:number){
@@ -143,8 +147,10 @@ export function updateTransfer(history:Transfer[], release?:{file:string;size:nu
 }
 export function putTransfer(old:Transfer[],t:Transfer){
   const found=old.find(a=>a.id===t.id)
-  if(found && !active(found))return old
-  if(found?.status==='downloading'){
+  if(found && (found.attempt??0) > (t.attempt??0))return old
+  const same=found?.attempt===t.attempt
+  if(same && found && !active(found) && !(found.status==='paused' && t.status==='cancelled'))return old
+  if(same && found?.status==='downloading'){
     if(t.status==='queued')return old
     // A source switch starts a new file at zero. Ignore late chunks from the first attempt.
     if(t.status==='downloading' && (found.message===t.message ? t.done<found.done : !t.message))return old

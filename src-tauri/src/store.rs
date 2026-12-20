@@ -128,6 +128,12 @@ pub struct Transfer {
     pub message: String,
     pub created: i64,
     pub digest: String,
+    pub tag: String,
+    pub expected: Option<String>,
+    pub mirror: bool,
+    pub attempt: u32,
+    #[serde(skip)]
+    pub(crate) token: String,
 }
 
 pub struct Storage {
@@ -140,14 +146,24 @@ pub struct Storage {
 impl Storage {
     pub fn new(db: Connection) -> Result<Self> {
         db.execute_batch("PRAGMA busy_timeout=3000;
+          PRAGMA foreign_keys=ON;
           CREATE TABLE IF NOT EXISTS saved(repo TEXT PRIMARY KEY, added INTEGER NOT NULL DEFAULT (unixepoch()));
           CREATE TABLE IF NOT EXISTS cache(id INTEGER PRIMARY KEY, payload TEXT NOT NULL);
           CREATE TABLE IF NOT EXISTS monthly_icons(repo TEXT PRIMARY KEY COLLATE NOCASE, webp BLOB NOT NULL);
           CREATE TABLE IF NOT EXISTS readmes(repo TEXT PRIMARY KEY,body TEXT NOT NULL,path TEXT NOT NULL,clipped INTEGER NOT NULL,stamp INTEGER NOT NULL);
           CREATE TABLE IF NOT EXISTS readme_zh(repo TEXT PRIMARY KEY,revision TEXT NOT NULL,translations TEXT NOT NULL);
+          CREATE TABLE IF NOT EXISTS software_history(
+            id INTEGER PRIMARY KEY, repo TEXT NOT NULL, operation TEXT NOT NULL, version TEXT NOT NULL,
+            error TEXT NOT NULL, created INTEGER NOT NULL DEFAULT (unixepoch()));
           CREATE TABLE IF NOT EXISTS transfers(id INTEGER PRIMARY KEY AUTOINCREMENT, repo TEXT NOT NULL, name TEXT NOT NULL,
             size INTEGER NOT NULL, done INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL, message TEXT NOT NULL DEFAULT '',
             created INTEGER NOT NULL DEFAULT (unixepoch()), digest TEXT NOT NULL DEFAULT '', path TEXT);
+          CREATE TABLE IF NOT EXISTS transfer_files(
+            id INTEGER PRIMARY KEY REFERENCES transfers(id) ON DELETE CASCADE,
+            tag TEXT NOT NULL, expected TEXT, mirror INTEGER NOT NULL, attempt INTEGER NOT NULL,
+            token TEXT NOT NULL DEFAULT (lower(hex(randomblob(16)))));
+          UPDATE transfers SET status='paused',message='上次下载已中断'
+            WHERE status IN ('queued','downloading') AND id IN (SELECT id FROM transfer_files);
           UPDATE transfers SET status='failed',message='上次下载已中断，请重试' WHERE status IN ('queued','downloading');")
             .map_err(|e|e.to_string())?;
         let seed = parse(SEED)?;
@@ -226,22 +242,32 @@ impl Storage {
         }
         Ok(())
     }
+    const TRANSFERS: &'static str = "SELECT id,repo,name,size,done,status,message,created,digest,
+                 coalesce(tag,''),expected,coalesce(mirror,0),coalesce(attempt,0),coalesce(token,'')
+                 FROM transfers LEFT JOIN transfer_files USING(id)";
+    fn read_transfer(r: &rusqlite::Row<'_>) -> rusqlite::Result<Transfer> {
+        Ok(Transfer {
+            id: r.get(0)?,
+            repo: r.get(1)?,
+            name: r.get(2)?,
+            size: r.get(3)?,
+            done: r.get(4)?,
+            status: r.get(5)?,
+            message: r.get(6)?,
+            created: r.get(7)?,
+            digest: r.get(8)?,
+            tag: r.get(9)?,
+            expected: r.get(10)?,
+            mirror: r.get(11)?,
+            attempt: r.get(12)?,
+            token: r.get(13)?,
+        })
+    }
     pub fn history(&self) -> Result<Vec<Transfer>> {
-        let mut stmt=self.db.prepare("SELECT id,repo,name,size,done,status,message,created,digest FROM transfers ORDER BY id DESC").map_err(|e|e.to_string())?;
+        let sql = format!("{} ORDER BY id DESC", Self::TRANSFERS);
+        let mut stmt = self.db.prepare(&sql).map_err(|e| e.to_string())?;
         let rows = stmt
-            .query_map([], |r| {
-                Ok(Transfer {
-                    id: r.get(0)?,
-                    repo: r.get(1)?,
-                    name: r.get(2)?,
-                    size: r.get(3)?,
-                    done: r.get(4)?,
-                    status: r.get(5)?,
-                    message: r.get(6)?,
-                    created: r.get(7)?,
-                    digest: r.get(8)?,
-                })
-            })
+            .query_map([], Self::read_transfer)
             .map_err(|e| e.to_string())?;
         rows.collect::<rusqlite::Result<_>>()
             .map_err(|e| e.to_string())
@@ -251,18 +277,65 @@ impl Storage {
         if repo != crate::update::ID {
             self.require(repo)?;
         }
-        if self.db.query_row("SELECT EXISTS(SELECT 1 FROM transfers WHERE repo=?1 AND status IN ('downloading','queued'))", [repo],|r|r.get::<_,bool>(0)).map_err(|e|e.to_string())? { return Err("已在下载队列中".into()); }
+        if self.db.query_row("SELECT EXISTS(SELECT 1 FROM transfers WHERE repo=?1 AND status IN ('downloading','queued','paused'))", [repo],|r|r.get::<_,bool>(0)).map_err(|e|e.to_string())? { return Err("已在下载队列中".into()); }
         self.db
             .execute(
                 "INSERT INTO transfers(repo,name,size,status) VALUES(?1,?2,?3,'queued')",
                 params![repo, name, size],
             )
             .map_err(|e| e.to_string())?;
-        self.history()?
-            .into_iter()
-            .next()
-            .ok_or("无法建立任务".into())
+        self.transfer(self.db.last_insert_rowid())
     }
+    pub fn transfer(&self, id: i64) -> Result<Transfer> {
+        let sql = format!("{} WHERE id=?1", Self::TRANSFERS);
+        self.db
+            .query_row(&sql, [id], Self::read_transfer)
+            .map_err(|_| "未找到下载记录".into())
+    }
+
+    pub fn pin(
+        &self,
+        task: &mut Transfer,
+        tag: String,
+        expected: Option<String>,
+        mirror: bool,
+    ) -> Result<()> {
+        task.token = self.db.query_row(
+            "INSERT INTO transfer_files(id,tag,expected,mirror,attempt) VALUES(?1,?2,?3,?4,1) RETURNING token",
+            params![task.id,tag,expected,mirror], |row| row.get(0)
+        ).map_err(|e|e.to_string())?;
+        task.tag = tag;
+        task.expected = expected;
+        task.mirror = mirror;
+        task.attempt = 1;
+        Ok(())
+    }
+
+    pub fn requeue(&self, task: &mut Transfer, mirror: bool) -> Result<()> {
+        self.installer.ensure_idle()?;
+        self.require(&task.repo)?;
+        let tx = self.db.unchecked_transaction().map_err(|e| e.to_string())?;
+        let changed = tx.execute(
+            "UPDATE transfers SET status='queued',message='',digest='' WHERE id=?1 AND status=?2
+             AND status IN ('paused','failed','cancelled')
+             AND NOT EXISTS (SELECT 1 FROM transfers WHERE repo=?3 AND id!=?1 AND status IN ('downloading','queued','paused'))",
+            params![task.id,task.status,task.repo]
+        ).map_err(|e|e.to_string())?;
+        if changed != 1 || tx.execute(
+            "UPDATE transfer_files SET mirror=?2,attempt=attempt+1 WHERE id=?1 AND attempt=?3",
+            params![task.id,mirror,task.attempt]
+        ).map_err(|e|e.to_string())? != 1 {
+            return Err("任务已变化或该项目已在下载队列中".into());
+        }
+        tx.commit().map_err(|e| e.to_string())?;
+        task.status = "queued".into();
+        task.message.clear();
+        task.digest.clear();
+        task.attempt += 1;
+        task.mirror = mirror;
+        Ok(())
+    }
+
     pub fn update(&self, t: &Transfer, path: Option<&str>) -> Result<()> {
         self.db
             .execute(

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ArrowUpRight, ChevronDown, SlidersHorizontal } from 'lucide-react'
+import { ArrowUpRight, ChevronRight, ChevronDown, SlidersHorizontal } from 'lucide-react'
 import { CATEGORY_ORDER, type CategoryId } from './upstream/categories'
 import { labels, platformLabel, query, type Item, type SortMode } from './model'
 import { Empty, Grid, Section, Showcase, type Actions } from './ui'
@@ -8,51 +8,54 @@ import * as api from './bridge'
 import { Projects, type MonthlyState } from './Monthly'
 import { searchIssues, type PickedProject } from './issues'
 
-const macPicks = [
-  'iina/iina', 'p0deje/Maccy', 'exelban/stats', 'MonitorControl/MonitorControl', 'utmapp/UTM',
-  'pqrs-org/Karabiner-Elements', 'CodeEditApp/CodeEdit', 'Homebrew/brew',
-]
-const picks = [
-  'microsoft/PowerToys', 'rustdesk/rustdesk', 'siyuan-note/siyuan',
-  'Flow-Launcher/Flow.Launcher', 'GopeedLab/gopeed', 'qier222/YesPlayMusic',
-  'microsoft/terminal', 'Genymobile/scrcpy', 'team-spotube/spotube',
-  'localsend/localsend', 'ShareX/ShareX', 'obsproject/obs-studio',
-  'FreeCAD/FreeCAD', 'pbatard/rufus', 'marktext/marktext',
-]
+import { AlternativeHint } from './AlternativePage'
+import type { Topic } from './alternatives'
+import { collection, collections, type Collection, type Listings } from './discovery'
 
-const featuredRepos = { windows: picks, macos: [...macPicks, ...picks] }
-
-type CatalogProps = { items: Item[]; actions: Actions; monthly: MonthlyState }
-export type BrowsePage = 'explore' | 'apps' | 'charts' | 'picks' | 'recent' | 'search'
-export function Explore({ items, index, actions, go, monthly }: CatalogProps & { index: Map<string, Item>; go: (page: BrowsePage | 'monthly') => void }) {
+type CatalogProps = { listings: Listings; items: Item[]; actions: Actions; monthly: MonthlyState }
+const arrivalLabel = '按本机首次收录时间排列，首次使用时包含已有目录，同批按星标排序。'
+export type BrowsePage = 'explore' | 'apps' | 'charts' | Collection | 'search'
+export function Explore({ items, index, actions, go, monthly, listings, shelf, select }: CatalogProps & {
+  shelf: Collection; select: (key: Collection) => void; index: Map<string, Item>; go: (page: BrowsePage | 'monthly') => void }) {
   const latest = monthly.issues[0]
   const popular = useMemo(() => query(items, ''), [items])
-  const recent = useMemo(() => query(items, '', 'recent'), [items])
-  const featured = featuredRepos[actions.platform].flatMap(key => index.get(key) ?? [])
+  const featured = useMemo(() => collection(shelf,items,actions.platform,listings), [shelf,items,actions.platform,listings])
   return <>
     <Showcase items={index} open={actions.open}/>
-    {featured.length > 0 && <Section title="精选应用" action={() => go('picks')}><Grid items={featured.slice(0, 6)} actions={actions}/></Section>}
+    <section className="shelf" aria-label="应用推荐">
+      <div className="section-top discovery">
+        <div className="tabs" role="group" aria-label="推荐分区">
+          {(Object.keys(collections) as Collection[]).map(key => <button key={key} aria-pressed={shelf===key} onClick={() => select(key)}>{collections[key]}</button>)}
+        </div>
+        {featured.length>6 && <button className="link" aria-label={'查看全部'+collections[shelf]} onClick={() => go(shelf)}>查看全部 <ChevronRight size={15}/></button>}
+      </div>
+      {shelf === 'arrivals' && <p className="chart-caption">{arrivalLabel}</p>}
+      {featured.length ? <Grid items={featured.slice(0,6)} actions={actions}/> : <p className="muted">当前平台暂无此类推荐。</p>}
+    </section>
     <Section title={`HelloGitHub · 第 ${latest.number} 期`} action={() => go('monthly')}>
       <Projects projects={latest.projects.slice(0, 4)} monthly={monthly} actions={actions}/>
     </Section>
     <Section title="热门排行" action={() => go('charts')}><Grid ranked items={popular.slice(0, 6)} actions={actions}/></Section>
-    <Section title="近期活跃" action={() => go('recent')}><Grid items={recent.slice(0, 6)} actions={actions}/></Section>
   </>
 }
 
-const titles = { apps: '全部应用', charts: '热门排行', picks: '精选应用', recent: '近期活跃', search: '搜索结果' }
-export function Browse({ page, items, actions, text, notice, chart, monthly }: CatalogProps & {
+const titles = { apps: '全部应用', charts: '热门排行', ...collections, search: '搜索结果' }
+export function Browse({ page, compare, items, listings, searchFilter, actions, text, notice, chart, monthly }: CatalogProps & {
+  compare: (topic: Topic) => void
+  searchFilter: [CategoryId | '', (group: CategoryId | '') => void]
   chart: ChartState; page: Exclude<BrowsePage, 'explore'>; text: string; notice: (s: string) => void
 }) {
-  const [group, setGroup] = useState<CategoryId | ''>('')
+  const filter = useState<CategoryId | ''>('')
+  const [group, setGroup] = page === 'search' ? searchFilter : filter
   const [sort, setSort] = useState<SortMode>('stars')
   const [limit, setLimit] = useState(36)
   const search = page === 'search', ranked = page === 'charts'
   const view = useMemo(() => {
+    if (search) return sort === 'stars' ? items : query(items, '', sort)
     const base = group ? items.filter(app => app.groups.includes(group)) : items
-    if (page === 'picks') return featuredRepos[actions.platform].flatMap(key => base.find(app => app.fullName === key) ?? [])
-    return query(base, text, page === 'recent' ? 'recent' : sort)
-  }, [items, page, text, group, sort, actions.platform])
+    if (page === 'apps' || page === 'charts') return query(base, '', sort)
+    return collection(page,base,actions.platform,listings)
+  }, [items, page, search, group, sort, actions.platform, listings])
   const projects = useMemo(() => search && !group ? searchIssues(monthly.issues, text, view) : [], [search, group, monthly.issues, text, view])
   const githubSearch = () => api.searchGithub(text).catch(e => notice(String(e)))
   return <>
@@ -62,7 +65,8 @@ export function Browse({ page, items, actions, text, notice, chart, monthly }: C
       {ranked && <ChartStatus chart={chart} items={items}/>}
     </div>
     {ranked && <p className="chart-caption">按 GitHub 星标数排序，在前台每 5 分钟自动刷新。</p>}
-    {page !== 'picks' && <div className="filters">
+    {page === 'arrivals' && <p className="chart-caption">{arrivalLabel}</p>}
+    {page !== 'picks' && page !== 'essentials' && <div className="filters">
       <label className="selection"><SlidersHorizontal size={16}/>
         <select aria-label="应用分类" value={group} onChange={e => { setGroup(e.target.value as CategoryId | ''); setLimit(36) }}>
           <option value="">全部分类</option>
@@ -75,17 +79,18 @@ export function Browse({ page, items, actions, text, notice, chart, monthly }: C
         </select><ChevronDown size={15}/>
       </label>}
     </div>}
-    {view.length > 0 ? <Grid group={group} ranked={ranked} items={view.slice(0, limit)} actions={actions}/> :
+    {search && <AlternativeHint text={text} items={view} compare={compare}/>}
+    {view.length > 0 ? <Grid text={text} group={group} ranked={ranked} items={view.slice(0, limit)} actions={actions}/> :
       !projects.length && <Empty search title="没有找到匹配的应用" detail={group ? '试试其他分类或选择全部分类。' : '可以换个关键词，或在 GitHub 上继续搜索。'}/>}
     {view.length > limit && <button className="secondary more" onClick={() => setLimit(n => n + 36)}>加载更多 <ChevronDown size={16}/></button>}
-    {projects.length > 0 && <ProjectResults key={text} projects={projects} actions={actions} monthly={monthly}/>}
+    {projects.length > 0 && <ProjectResults text={text} key={text} projects={projects} actions={actions} monthly={monthly}/>}
   </>
 }
 
-function ProjectResults({ projects, actions, monthly }: { projects: PickedProject[]; actions: Actions; monthly: MonthlyState }) {
+function ProjectResults({ text, projects, actions, monthly }: { text: string; projects: PickedProject[]; actions: Actions; monthly: MonthlyState }) {
   const [limit, setLimit] = useState(36)
   return <Section title={`HelloGitHub 每月精选 · ${projects.length}`}>
-    <Projects projects={projects.slice(0, limit)} actions={actions} monthly={monthly} showIssue/>
+    <Projects text={text} projects={projects.slice(0, limit)} actions={actions} monthly={monthly} showIssue/>
     {projects.length > limit && <button className="secondary more" onClick={() => setLimit(n => n + 36)}>加载更多项目 <ChevronDown size={16}/></button>}
   </Section>
 }

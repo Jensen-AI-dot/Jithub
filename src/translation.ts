@@ -50,6 +50,16 @@ function spans(source: string, value: string, add: (text: string, offset: number
   }
 }
 
+// Use Markdown heading positions so code examples can't masquerade as a tutorial.
+export function tutorial(text: string) {
+  const {children} = parser.parse(text)
+  const heading = children.find(h => h.type==='heading' && h.children.some(node =>
+    node.type==='text' && /^(?:quick ?start|getting started|usage|how to use|使用方法|快速入门|快速开始|使用教程|使用说明|基本用法)\s*[:：]?$/i.test(node.value.trim())))
+  if (heading?.type!=='heading' || !heading.position) return ''
+  const end = children.find(h=>h.type==='heading' && h.depth<=heading.depth && h.position!.start.line>heading.position!.start.line)
+  return text.slice(heading.position.end.offset, end?.position?.start.offset).trim().slice(0,4000)
+}
+
 export function translationPlan(text: string, path: string, repo: string): TranslationPlan {
   const nodes = new Map<number, Replacement[]>(), unique = new Map<string, TextRange>()
   const name = repo.split('/').pop()?.toLowerCase()

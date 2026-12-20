@@ -470,6 +470,27 @@ pub async fn release(
     Ok(info)
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Details {
+    #[serde(flatten)]
+    release: Release,
+    notes_revision: String,
+    notes_translations: crate::translation::Translations,
+}
+
+pub async fn details(app: &crate::Services, repo: String) -> Result<Details> {
+    use crate::translation::{cached, notes_key, notes_revision};
+    let release = release(repo.clone(), &app.client, &app.db, &app.releases).await?;
+    let rev = notes_revision(&release);
+    let notes_translations = cached(&*lock(&app.db)?, &notes_key(&repo), &rev);
+    Ok(Details {
+        release,
+        notes_revision: rev,
+        notes_translations,
+    })
+}
+
 pub fn approved(cache: &Releases, repo: &str) -> Result<Release> {
     lock(cache)?
         .get(repo)

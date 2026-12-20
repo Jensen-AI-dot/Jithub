@@ -62,7 +62,7 @@ button:not(:disabled):active { transform: scale(.975) }
 button:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px }
 svg { flex: none; stroke-width: 1.85 }
 img { display: block; -webkit-user-drag: none }
-.inline, .section-top, .page-title, .toolbar, .tools, .filters, .actions, .file-choice, .setting, .transfer, .transfer-line { display: flex; align-items: center; gap: 10px }
+.inline, .section-top, .page-title, .toolbar, .tools, .filters, .actions, .file-choice, .setting, .transfer-line { display: flex; align-items: center; gap: 10px }
 .primary, .secondary, .sync, .selection { border-radius: 9px; min-height: 37px; padding: 0 15px; font-size: var(--sm); font-weight: 600; flex-shrink: 0 }
 .primary { background: var(--fill); color: white }
 .primary:hover:not(:disabled) { background: #103eb2 }
@@ -90,11 +90,27 @@ nav .nav-settings { margin-top: auto }
 header { flex: none; z-index: 1; background: var(--page); position: relative }
 .toolbar, .content { max-width: var(--width); margin: 0 auto; padding-inline: var(--gutter) }
 .toolbar { height: 84px; gap: 14px }
-.toolbar .search { display: flex; align-items: center; gap: 11px; width: min(56%, 530px); height: 42px; padding: 0 11px 0 15px; color: var(--muted); background: var(--soft); border: 1px solid transparent; border-radius: 12px; transition: border-color var(--ease), background var(--ease), box-shadow var(--ease) }
+.toolbar .search { position: relative; display: flex; align-items: center; gap: 11px; width: min(56%, 530px); height: 42px; padding: 0 11px 0 15px; color: var(--muted); background: var(--soft); border: 1px solid transparent; border-radius: 12px; transition: border-color var(--ease), background var(--ease), box-shadow var(--ease) }
 .toolbar .search:focus-within { background: var(--panel); border-color: var(--focus); box-shadow: 0 0 0 3px var(--tint) }
 .search input { color: var(--ink); flex: 1; min-width: 0; outline: none; height: 100% }
 .search input::placeholder { color: var(--muted); opacity: 1 }
 .search .icon-btn { width: 26px; height: 26px }
+.suggestions { position: absolute; inset: calc(100% + 8px) -1px auto; padding: 8px; max-height: min(390px, 65vh); overflow-y: auto; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 13px; box-shadow: 0 10px 30px #15284520 }
+.suggestions [role=option] { display: flex; justify-content: start; text-align: left; width: 100%; padding: 9px; border-radius: 8px; gap: 12px }
+.suggestions .app-icon { width: 35px; height: 35px }
+.suggestions .info { gap: 1px }
+.suggestions [role=group] { display: flex; gap: 7px; flex-wrap: wrap; padding: 7px }
+.suggestions .muted { width: 100%; margin-bottom: 2px }
+.suggestions [role=group] button { width: auto; max-width: 100%; font-size: var(--sm); padding: 6px 11px; background: var(--soft) }
+.suggestions [role=group] button span { overflow: hidden; text-overflow: ellipsis }
+.suggestions [role=option]:is(:hover,[aria-selected=true]) { background: var(--action); color: var(--blue) }
+.suggestions .clear-history { position: absolute; top: 12px; right: 15px; font-size: var(--sm) }
+mark { color: var(--blue); background: var(--tint); border-radius: 3px }
+.content.search .app-grid { grid-template-columns: repeat(2,minmax(0,1fr)) }
+.content.search .info { gap: 4px }
+@media (max-width: 780px) {
+  .content.search .app-grid { grid-template-columns: minmax(0,1fr) }
+}
 kbd { white-space: nowrap; font-size: var(--sm); padding: 0 6px; line-height: 22px; border: 1px solid var(--line); background: var(--panel); border-radius: 5px }
 .tools { margin-left: auto }
 .sync { padding-inline: 12px; color: var(--muted) }
@@ -169,8 +185,124 @@ strong { font-weight: 650 }
 .charts .rank-grid .meta, .monthly .projects .meta, .search .projects .meta { display: flex }
 .explore .rank-grid .tile { min-height: 86px }
 .explore .rank-grid { margin-top: -8px }
-.library .meta { display: block }
-.library .hint { margin-top: 23px }
+.library { container-type: inline-size }
+.library .page-title { margin-bottom: 14px }
+.library .hint { margin-top: 18px }
+.reminder { color: var(--muted); font-size: var(--sm); min-height: 36px; padding: 0 8px; border-radius: 9px }
+.reminder[aria-pressed=true] { color: var(--blue); background: var(--action) }
+.library-tools, .software-summary { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px }
+.library-tools { border-bottom: 1px solid var(--line); align-items: end; margin-bottom: 16px }
+.library-tools .tabs { margin: 0; border: 0 }
+.library-search { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: var(--sm); background: var(--soft); color: var(--muted); border-radius: 9px; margin-bottom: 10px }
+.library-search:focus-within { outline: 2px solid var(--focus) }
+.library-search input { outline: none; min-width: 0; flex: 1; color: var(--ink) }
+.software-summary small { flex: 1; min-width: 120px }
+.software-list { margin-top: 14px; display: grid; gap: 10px; grid-template-columns: minmax(0,1fr) }
+.software-row, .confirm-app { display: flex; align-items: center; gap: 16px; font-size: var(--sm); overflow-wrap: anywhere }
+.software-row { background: var(--panel); padding: 16px 18px; border-radius: 14px; border: 1px solid var(--line); box-shadow: var(--shade) }
+.software-row:has(:checked) { border-color: var(--blue); background: var(--action) }
+.check-slot { display: flex; width: 18px; flex: none }
+.check-slot input { width: 18px; height: 18px; accent-color: var(--fill); cursor: pointer; margin: 0 }
+.software-info { text-align: start; gap: 14px; white-space: normal }
+.software-info:hover strong { color: var(--blue) }
+.software-info, .software-name { min-width: 0; flex: 1 }
+.software-name { display: grid; gap: 3px }
+.software-name strong, .confirm-app strong { font-size: 1rem; font-weight: 620 }
+.software-state { color: var(--muted); background: var(--soft); border-radius: 7px; padding: 4px 9px; flex: none }
+.software-state.available { background: var(--tint); color: var(--blue) }
+.software-error { color: var(--danger); user-select: text }
+.software-success { color: var(--success) }
+.software-actions { display: flex; align-items: center; gap: 12px; min-width: 215px; justify-content: end }
+.software-actions .secondary { min-height: 34px; padding-inline: 12px }
+.software-actions .icon-btn:hover { color: var(--danger) }
+.software-row .app-icon, .confirm-app .app-icon { width: 43px; height: 43px }
+.software-confirm { width: min(470px,92vw); max-height: 86dvh; padding: 24px; color: var(--ink); background: var(--panel); border-radius: 18px; border: 1px solid var(--line); box-shadow: 0 25px 90px #03132a40 }
+.software-confirm::backdrop { background: #0f1a3066; backdrop-filter: blur(4px) }
+.software-confirm p { margin: 14px 0; font-size: 14px; line-height: 1.7; color: var(--muted) }
+.confirm-app { border-top: 1px solid var(--line); padding: 12px 0; flex-wrap: wrap; gap: 8px 12px }
+.confirm-app div { flex: 1; min-width: 140px }
+.confirm-app small { display: block }
+.confirm-app > span:last-child { color: var(--blue) }
+.software-confirm .inline { justify-content: end; margin-top: 16px }
+@container (max-width: 660px) {
+  .software-row { padding: 13px; flex-wrap: wrap; gap: 10px }
+  .software-info { gap: 10px }
+  .software-actions { width: 100%; gap: 8px }
+  .software-actions .link { margin-right: auto }
+  .software-row .app-icon { width: 37px; height: 37px }
+  .software-state { padding: 3px 6px }
+}
+@container (max-width: 530px) {
+  .library-tools .tabs { gap: 16px; font-size: 14px }
+  .library-search { order: -1; width: 100%; margin-bottom: 4px }
+  .library .page-title .inline { gap: 5px }
+  .library .page-title button, .software-summary .primary { padding-inline: 9px; gap: 5px }
+  .software-row { gap: 10px 8px }
+  .software-name strong { font-size: 14px }
+  .software-name small { font-size: 12px }
+}
+
+/* Open-source alternatives */
+.alternatives { container-type: inline-size }
+.alternative-layout { display: grid; grid-template-columns: clamp(214px,25%,285px) minmax(0,1fr); gap: clamp(22px,3vw,40px) }
+.scenario-picker { min-width: 0; align-self: start }
+.scenario-search { display: flex; align-items: center; gap: 8px; background: var(--panel); color: var(--muted); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: var(--sm) }
+.scenario-search:focus-within { outline: 2px solid var(--focus) }
+.scenario-search input { flex: 1; min-width: 0; color: var(--ink); outline: none }
+.scenario-search input::placeholder { color: var(--muted); opacity: 1 }
+.scenario-list { display: grid; gap: 4px; max-height: max(270px,calc(100dvh - 244px)); overflow-y: auto; margin-top: 10px; padding-right: 5px }
+.scenario-list button { justify-content: space-between; text-align: left; gap: 4px; padding: 11px 12px; border-radius: 11px; white-space: normal; outline-offset: -2px }
+.scenario-list button:hover { background: var(--soft) }
+.scenario-list [aria-pressed=true] { background: var(--tint); color: var(--blue) }
+.scenario-list strong, .scenario-list small { display: block }
+.scenario-list small { margin-top: 3px; font-size: 12px }
+.scenario-list [aria-pressed=true] small { color: inherit }
+.scenario-list [aria-pressed=false] svg { visibility: hidden }
+.scenario-select { display: none }
+.comparison { min-width: 0 }
+.comparison h2 { margin: 3px 0 6px }
+.comparison article { border: 1px solid var(--line); border-radius: 16px; background: var(--panel); box-shadow: var(--shade); margin: 16px 0; padding: clamp(16px,2vw,24px) }
+.comparison-heading, .comparison-tags { display: flex; align-items: center; gap: 12px }
+.comparison-heading > div { min-width: 0; flex: 1; overflow-wrap: anywhere }
+.comparison-heading h3 { margin: 0; font-size: 18px; line-height: 1.3; letter-spacing: -.01em }
+.comparison-heading small { display: block; margin-top: 3px }
+.comparison-heading .heart { width: 36px; height: 36px; border-radius: 9px }
+.comparison-heading .secondary { color: var(--blue); gap: 3px; background: var(--action); border-color: transparent }
+.comparison-tags { gap: 7px; flex-wrap: wrap; margin: 16px 0 13px; font-size: var(--sm) }
+.comparison-tags span { border-radius: 7px; color: var(--muted); background: var(--soft); padding: 3px 9px }
+.comparison-tags span:first-child { color: var(--blue); background: var(--action) }
+.comparison dl { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 8px 16px; font-size: 14px; line-height: 1.65; margin: 0 }
+.comparison dt { font-weight: 600 }
+.comparison dd { margin: 0; color: var(--muted); user-select: text }
+.alternative-hint { display: flex; width: 100%; text-align: left; justify-content: space-between; padding: 13px 16px; color: var(--blue); background: var(--action); border-radius: 12px; margin-bottom: 16px; white-space: normal }
+.alternative-hint:hover { background: var(--tint) }
+.alternative-info { font-size: var(--sm); margin-bottom: 16px; color: var(--muted) }
+.alternative-info summary { color: var(--blue); font-weight: 600 }
+.alternative-info p { margin-top: 7px }
+@container (max-width: 740px) {
+  .alternative-layout { grid-template-columns: minmax(0,1fr); gap: 16px }
+  .scenario-list { display: none }
+  .scenario-picker { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px }
+  .scenario-select { display: flex }
+  .scenario-select select { width: 100%; text-overflow: ellipsis }
+}
+@container (max-width: 500px) {
+  .scenario-picker { grid-template-columns: minmax(0,1fr) }
+  .comparison article { padding: 15px; margin: 12px 0 }
+  .comparison-heading { gap: 8px }
+  .comparison-heading .app-icon { width: 38px; height: 38px }
+  .comparison-heading h3 { font-size: 16px }
+  .comparison-heading .secondary { padding-inline: 10px }
+  .comparison-heading .secondary svg { display: none }
+  .comparison-heading small { font-size: 12px }
+  .comparison dl { font-size: var(--sm); gap: 7px 12px }
+  .comparison-tags { margin: 13px 0 }
+}
+@container (max-width: 345px) {
+  .comparison-heading { flex-wrap: wrap }
+  .comparison-heading > div { min-width: 130px }
+  .comparison-heading .secondary { width: 100% }
+}
 
 /* HelloGitHub */
 .monthly .filters { flex-wrap: wrap; margin-bottom: 5px }
@@ -221,8 +353,27 @@ strong { font-weight: 650 }
 .screens .inline { font-size: var(--sm) }
 .preview { width: 100%; overflow: hidden; background: var(--side); border-radius: 12px; cursor: zoom-in }
 .preview img { max-width: 100%; max-height: 300px; object-fit: contain }
-.preview.expanded { cursor: zoom-out }
-.preview.expanded img { max-height: none; width: 100% }
+.viewer { padding: 14px; width: fit-content; max-width: 96vw; max-height: 96dvh; border: 0; border-radius: 15px; color: var(--ink); background: var(--panel) }
+.viewer::backdrop { background: #060c1bd9 }
+.viewer .section-top { margin-bottom: 10px; padding-left: 8px }
+.viewer-image { overflow: auto; max-height: calc(96dvh - 84px); border-radius: 8px }
+.viewer-image button { display: block; cursor: zoom-in }
+.viewer-image img { max-width: calc(96vw - 28px); max-height: calc(96dvh - 84px); object-fit: contain }
+.viewer-image [aria-pressed=true] { cursor: zoom-out }
+.viewer-image [aria-pressed=true] img { max-width: none; max-height: none }
+.app-specs { display: grid; grid-template-columns: auto 1fr; gap: 9px 14px; margin: 0 0 20px; font-size: var(--sm) }
+.app-specs dt { color: var(--muted) }
+.app-specs dd { margin: 0 }
+.highlights { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
+.highlights h2 { width: 100%; margin-bottom: 4px }
+.highlights span { padding: 5px 11px; border-radius: 8px; color: var(--blue); background: var(--action); font-size: var(--sm) }
+.similar { margin-bottom: 22px }
+.similar button { width: 100%; gap: 12px; padding: 8px; justify-content: start; border-radius: 10px; text-align: left }
+.similar button:hover { background: var(--soft) }
+.similar .app-icon { width: 38px; height: 38px }
+.similar button > span + span { min-width: 0 }
+.similar strong, .similar small { display: block; overflow: hidden; text-overflow: ellipsis }
+.similar svg { margin-left: auto; color: var(--muted) }
 .notes { white-space: pre-wrap; overflow-wrap: anywhere }
 .repository { margin-top: 0 }
 .detail-sidebar, .project-info { min-width: 0 }
@@ -250,7 +401,6 @@ strong { font-weight: 650 }
   .detail-inner .doc-switch { position: sticky; z-index: 2; top: 0; background: var(--panel); padding: 29px 35px 0 0; margin-bottom: 20px }
   .detail-inner .guide, .project-info .prose { font-size: 15px; line-height: 1.85 }
   .project-info .preview img { max-height: 52dvh; width: 100% }
-  .project-info .preview.expanded img { max-height: none }
   .detail-sidebar .app-heading { flex-direction: column; align-items: start; padding-right: 0; position: relative }
   .detail-sidebar .app-icon { width: 86px; height: 86px }
   .detail-sidebar h1 { line-height: 1.2; font-size: clamp(24px,2vw,32px) }
@@ -314,22 +464,41 @@ strong { font-weight: 650 }
 .splash { height: 100dvh }
 .tabs { display: flex; gap: 25px; margin: 0 0 24px; border-bottom: 1px solid var(--line) }
 .tabs button { border-bottom: 2px solid transparent; padding-bottom: 10px; color: var(--muted) }
+.discovery { flex-wrap: wrap; border-bottom: 1px solid var(--line) }
+.discovery .tabs { gap: clamp(12px,2vw,28px); margin: 0; border: none; font-size: 17px }
+.discovery .link { margin: 0 0 10px auto }
 .tabs [aria-pressed=true] { color: var(--blue); font-weight: 600; border-color: currentColor }
 .installing { color: var(--blue); padding-bottom: 22px }
+.download-summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; font-size: var(--sm); color: var(--muted) }
+.download-summary .inline { flex-wrap: wrap }
 .transfers { container-type: inline-size; display: flex; flex-direction: column; gap: 12px }
-.transfer { background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shade); gap: 20px; padding: 20px; border-radius: 14px }
-.transfer-actions { display: flex; flex: none; max-width: 100%; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-left: auto }
-@container (max-width: 760px) {
-  .transfer:has(.transfer-actions .primary) { flex-wrap: wrap; row-gap: 12px }
-  .transfer-actions:has(.primary) { width: 100% }
-}
-.remove-transfer { min-height: 37px; padding: 0 9px; border-radius: 9px; gap: 6px; color: var(--muted); font-size: var(--sm) }
+.transfer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shade); gap: 10px 16px; padding: 20px; border-radius: 14px }
+.transfer-icon, .transfer-icon button { display: flex }
+.transfer-icon .app-icon { width: 44px; height: 44px }
+.transfer-name { min-width: 0; overflow-wrap: anywhere; user-select: text }
+.transfer-name strong { font-size: 16px; margin-right: 9px }
+.file-name { display: block; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.transfer-state { display: inline-flex; align-items: center; gap: 4px; font-size: var(--sm); color: var(--muted); white-space: nowrap }
+.downloading .transfer-state, .transfer-line .speed { color: var(--blue) }
+.complete .transfer-state { color: var(--success) }
+.failed .transfer-state, .failed .task-message { color: var(--danger) }
+.transfer-actions { grid-column: 4; grid-row: 1 / 3; display: flex; max-width: 330px; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-left: auto }
+.remove-transfer { min-height: 37px; padding: 0 9px; border-radius: 9px; color: var(--muted) }
 .remove-transfer:hover:not(:disabled), .remove-transfer:focus-visible { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent) }
-.transfer-body { flex: 1; min-width: 0; overflow-wrap: anywhere; user-select: text }
-.transfer-line { flex-wrap: wrap; gap: 5px 18px; color: var(--muted); margin: 5px 0; font-size: var(--sm); font-variant-numeric: tabular-nums }
-.transfer-line .inline { gap: 5px }
-.complete .transfer-line .inline { color: var(--success) }
-.failed .transfer-line .inline, .failed .hint { color: var(--danger) }
+.transfer-body { grid-column: 2 / 4; min-width: 0; overflow-wrap: anywhere; user-select: text }
+.transfer-line { flex-wrap: wrap; gap: 4px 14px; color: var(--muted); margin: 2px 0; font-size: var(--sm); font-variant-numeric: tabular-nums }
+.transfer-line .speed { display: inline-flex; gap: 4px; align-items: center }
+.transfer-body progress { display: block; height: 7px; margin: 3px 0 9px; border-radius: 6px; border: 0; appearance: none; background: var(--soft); overflow: hidden }
+.transfer-body progress::-webkit-progress-bar { background: var(--soft) }
+.transfer-body progress::-webkit-progress-value { background: var(--fill); border-radius: 6px }
+.paused progress::-webkit-progress-value, .failed progress::-webkit-progress-value { background: var(--muted) }
+.transfer-body .hint { margin-top: 4px }
+@container (max-width: 800px) {
+  .transfer { grid-template-columns: auto minmax(0, 1fr) auto }
+  .transfer-body, .transfer-actions { grid-column: 1 / -1; grid-row: auto }
+  .transfer-actions { max-width: 100% }
+  .transfer-actions .secondary, .transfer-actions .primary { padding: 0 11px; gap: 5px }
+}
 progress { width: 100%; accent-color: var(--fill); height: 12px }
 .transfer details { margin-top: 4px; font-size: var(--sm); color: var(--muted) }
 summary { color: var(--blue); width: max-content; font-size: var(--sm) }
@@ -451,6 +620,10 @@ summary { color: var(--blue); width: max-content; font-size: var(--sm) }
   .app-grid .get-arrow { display: none }
   .shelf { margin-top: 23px }
   .section-top { margin-bottom: 12px }
+  .discovery .tabs, .detail-inner .doc-switch { font-size: 15px; gap: clamp(8px,3vw,16px) }
+  .discovery .tabs { flex-wrap: wrap }
+  .discovery .link { font-size: var(--sm); gap: 2px }
+  .package-panel .section-top { flex-wrap: wrap }
   .page-title h1 { font-size: 24px }
   .detail { max-height: 94dvh; border-radius: 16px }
   .detail-columns { padding: 0 16px 22px }
@@ -460,9 +633,9 @@ summary { color: var(--blue); width: max-content; font-size: var(--sm) }
   .facts span { padding-inline: 7px }
   .package-panel { padding: 14px }
   .actions button { padding-inline: 9px }
-  .transfer { flex-wrap: wrap }
-  .transfer-body { flex-basis: 70% }
-  .transfer-actions { width: 100% }
+  .transfer-line { gap: 4px 9px }
+  .transfer-actions { gap: 6px }
+  .transfer-icon .app-icon { width: 40px; height: 40px }
   .segmented button { padding-inline: 10px }
   .toast { bottom: 72px }
 }

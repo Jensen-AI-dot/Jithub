@@ -1,6 +1,6 @@
 use crate::{
     platform,
-    release::{approved, Asset, MIRROR},
+    release::{approved, Asset},
     store::{lock, Result, Transfer},
 };
 use crate::{Services, Shared};
@@ -14,7 +14,7 @@ use std::{
 };
 use tokio::{
     fs,
-    io::{AsyncSeekExt, AsyncWriteExt},
+    io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt},
     sync::{oneshot, Semaphore},
 };
 
@@ -26,10 +26,15 @@ pub enum Source {
     Mirror,
 }
 
+enum Stop {
+    Pause,
+    Cancel,
+}
+
 pub struct Queue {
     pub directory: PathBuf,
     slots: Semaphore,
-    tasks: Mutex<HashMap<i64, oneshot::Sender<()>>>,
+    tasks: Mutex<HashMap<i64, oneshot::Sender<Stop>>>,
 }
 impl Queue {
     pub fn new(directory: PathBuf) -> Self {
@@ -88,11 +93,26 @@ async fn stream(
         }
         crate::update::modelscope_response(asset).await?
     } else {
-        client
-            .get(&asset.url)
-            .send()
-            .await
-            .map_err(|_| "无法连接下载源，请检查网络后重试")?
+        let request = || {
+            client
+                .get(&asset.url)
+                .header(reqwest::header::ACCEPT_ENCODING, "identity")
+        };
+        let net_error = "无法连接下载源，请检查网络后重试";
+        if t.done > 0 {
+            let response = request()
+                .header(reqwest::header::RANGE, format!("bytes={}-", t.done))
+                .send()
+                .await
+                .map_err(|_| net_error)?;
+            if response.status() == reqwest::StatusCode::RANGE_NOT_SATISFIABLE {
+                request().send().await.map_err(|_| net_error)?
+            } else {
+                response
+            }
+        } else {
+            request().send().await.map_err(|_| net_error)?
+        }
     };
     save_response(response, asset, part, t, &notify)
         .await
@@ -121,12 +141,60 @@ async fn save_response(
             response.status().as_u16()
         )));
     }
+    let partial = response.status() == reqwest::StatusCode::PARTIAL_CONTENT;
+    let expected_len = if partial {
+        asset.size - t.done
+    } else {
+        asset.size
+    };
+    if response.content_length().is_some_and(|n| n != expected_len) {
+        return Err(Remote("下载源返回的文件大小与发行记录不符".into()));
+    }
     let mut hash = Sha256::new();
     let mut extra = asset
         .digest
         .as_deref()
         .filter(|s| s.starts_with("sha512:"))
         .map(|_| Sha512::new());
+    if partial {
+        let range = format!("bytes {}-{}/{}", t.done, asset.size - 1, asset.size);
+        if t.done == 0
+            || asset.digest.is_none()
+            || response
+                .headers()
+                .get(reqwest::header::CONTENT_RANGE)
+                .and_then(|v| v.to_str().ok())
+                != Some(&range)
+        {
+            return Err(Remote("下载源返回的续传范围不符，未拼接文件".into()));
+        }
+        part.rewind().await.map_err(|_| Local("无法读取临时文件"))?;
+        let mut buf = vec![0; 128 * 1024];
+        let mut remaining = t.done;
+        while remaining > 0 {
+            let n = remaining.min(buf.len() as u64) as usize;
+            part.read_exact(&mut buf[..n])
+                .await
+                .map_err(|_| Local("无法读取已下载部分"))?;
+            hash.update(&buf[..n]);
+            if let Some(h) = extra.as_mut() {
+                h.update(&buf[..n]);
+            }
+            remaining -= n as u64;
+        }
+    } else if response.status() == reqwest::StatusCode::OK {
+        if t.done > 0 {
+            part.rewind().await.map_err(|_| Local("无法重置下载文件"))?;
+            part.set_len(0)
+                .await
+                .map_err(|_| Local("无法重置下载文件"))?;
+            t.done = 0;
+            t.message = "服务器不支持续传，已从头下载".into();
+            notify(t);
+        }
+    } else {
+        return Err(Remote("下载源没有返回完整文件".into()));
+    }
     let mut last = Instant::now();
     while let Some(chunk) = response
         .chunk()
@@ -149,9 +217,21 @@ async fn save_response(
             last = Instant::now();
         }
     }
+    part.flush()
+        .await
+        .map_err(|_| Local("无法写入文件，请检查剩余空间"))?;
     part.sync_all()
         .await
         .map_err(|_| Local("无法保存下载文件"))?;
+    if part
+        .metadata()
+        .await
+        .map_err(|_| Local("无法检查下载文件"))?
+        .len()
+        != t.done
+    {
+        return Err(Local("本地文件大小异常，请重新下载"));
+    }
     let checksum = format!("{:x}", hash.finalize());
     let sha512 = extra.map(|h| format!("{:x}", h.finalize()));
     verify(asset, t.done, &checksum, sha512.as_deref()).map_err(Remote)?;
@@ -159,46 +239,160 @@ async fn save_response(
     Ok(())
 }
 
+// Never take a local path or remote URL from a resume command.
+fn partial_path(q: &Queue, t: &Transfer) -> Result<PathBuf> {
+    if t.token.len() != 32 || !t.token.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err("缺少续传记录，请重新选择文件".into());
+    }
+    Ok(q.directory.join(format!(".jithub-{}.part", t.token)))
+}
+
+fn saved_bytes(q: &Queue, t: &Transfer) -> u64 {
+    if t.expected.is_none() {
+        return 0;
+    }
+    partial_path(q, t)
+        .ok()
+        .and_then(|p| p.symlink_metadata().ok())
+        .filter(|m| m.is_file() && m.len() < t.size)
+        .map_or(0, |m| m.len())
+}
+
+pub(crate) fn recover(store: &crate::store::Storage, q: &Queue) -> Result<()> {
+    for mut t in store.history()? {
+        if t.attempt > 0 && matches!(t.status.as_str(), "paused" | "failed") {
+            let done = saved_bytes(q, &t);
+            if done != t.done {
+                t.done = done;
+                store.update(&t, None)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+// Reopen only an ordinary, unshared file. Never truncate a link to a different file.
+fn open_partial(path: &Path, resume: bool) -> Result<fs::File> {
+    let mut opts = std::fs::OpenOptions::new();
+    opts.read(true).write(true);
+    if resume && path.try_exists().map_err(|_| "无法检查临时文件")? {
+        if !path.symlink_metadata().is_ok_and(|m| m.is_file()) {
+            return Err("临时文件类型异常".into());
+        }
+    } else {
+        opts.create_new(true);
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        use windows_sys::Win32::Storage::FileSystem::{
+            FILE_FLAG_OPEN_REPARSE_POINT, FILE_SHARE_READ,
+        };
+        opts.share_mode(FILE_SHARE_READ)
+            .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT);
+    }
+    let file = opts
+        .open(path)
+        .map_err(|_| "无法打开临时文件，请检查下载目录")?;
+    let meta = file.metadata().map_err(|_| "无法读取临时文件属性")?;
+    if !meta.is_file() {
+        return Err("临时文件类型异常".into());
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::io::AsRawHandle;
+        use windows_sys::Win32::Storage::FileSystem::{
+            GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION, FILE_ATTRIBUTE_REPARSE_POINT,
+        };
+        let mut info = BY_HANDLE_FILE_INFORMATION::default();
+        // SAFETY: file owns the open handle, and info is writable for this call.
+        if unsafe { GetFileInformationByHandle(file.as_raw_handle(), &mut info) } == 0
+            || info.nNumberOfLinks != 1
+            || info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT != 0
+        {
+            return Err("临时文件链接异常，请取消后重新下载".into());
+        }
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        if meta.nlink() != 1 {
+            return Err("临时文件链接异常，请取消后重新下载".into());
+        }
+    }
+    Ok(fs::File::from_std(file))
+}
+
+fn stopped(
+    t: &mut Transfer,
+    signal: std::result::Result<Stop, oneshot::error::RecvError>,
+) -> String {
+    if matches!(signal, Ok(Stop::Pause)) {
+        t.status = "paused".into();
+        if t.expected.is_none() {
+            "无发布校验值，继续时将从头下载".into()
+        } else {
+            String::new()
+        }
+    } else {
+        t.status = "cancelled".into();
+        "已取消".into()
+    }
+}
+
 async fn run(
     app: &Services,
     t: &mut Transfer,
     asset: Asset,
-    mut stop: oneshot::Receiver<()>,
+    mut stop: oneshot::Receiver<Stop>,
 ) -> Result<PathBuf> {
     let q = &app.queue;
     let _permit = tokio::select! {
-        _=&mut stop=>return Err("已取消".into()),
+        signal=&mut stop=>return Err(stopped(t,signal)),
         p=q.slots.acquire()=>p.map_err(|_|"队列已关闭")?,
     };
-    t.status = "downloading".into();
-    lock(&app.db)?.update(t, None)?;
-    publish(app, t);
     fs::create_dir_all(&q.directory)
         .await
         .map_err(|_| "无法创建下载目录")?;
-    let part = q.directory.join(format!(
-        ".jithub-{}-{}-{}.part",
-        std::process::id(),
-        t.id,
-        t.created
-    ));
-    let mut file = fs::OpenOptions::new()
-        .create_new(true)
-        .write(true)
-        .open(&part)
-        .await
-        .map_err(|_| "无法新建临时文件")?;
-    let client = &app.client;
-    let result = tokio::select! {
-        _=&mut stop=>Err("已取消".into()),
-        x=stream(client,&asset,&mut file,t,|progress|publish(app,progress))=>x,
+    let part = if t.attempt > 0 {
+        partial_path(q, t)?
+    } else {
+        q.directory.join(format!(
+            ".jithub-{}-{}-{}.part",
+            std::process::id(),
+            t.id,
+            t.created
+        ))
     };
+    let mut file = open_partial(&part, t.attempt > 1)?;
+    let len = file
+        .metadata()
+        .await
+        .map_err(|_| "无法读取临时文件属性")?
+        .len();
+    if len > 0 && (len >= asset.size || asset.digest.is_none()) {
+        file.set_len(0).await.map_err(|_| "无法重置下载文件")?;
+        t.done = 0;
+    } else {
+        t.done = len;
+    }
+    t.status = "downloading".into();
+    lock(&app.db)?.update(t, None)?;
+    publish(app, t);
+    let result = tokio::select! {
+        signal=&mut stop=>Err(stopped(t,signal)),
+        x=stream(&app.client,&asset,&mut file,t,|progress|publish(app,progress))=>x,
+    };
+    // A cancelled asynchronous write may have reached disk before the event counter advanced.
+    let _ = file.flush().await;
     drop(file);
     let outcome = match result {
         Ok(()) => finish(&q.directory, &part, &asset.name).await,
         Err(e) => Err(e),
     };
-    let _ = fs::remove_file(&part).await;
+    if outcome.is_ok() || t.attempt == 0 || saved_bytes(q, t) == 0 {
+        let _ = fs::remove_file(&part).await;
+    }
     if outcome.is_ok() {
         t.message = if asset
             .digest
@@ -243,24 +437,74 @@ async fn finish(directory: &Path, part: &Path, name: &str) -> Result<PathBuf> {
     Err("同名文件过多".into())
 }
 
+fn select_source(asset: &mut Asset, mirror: bool) -> Result<()> {
+    if mirror {
+        asset.url = asset.mirror_url().ok_or("缺少有效的校验值，无法使用镜像")?;
+    }
+    Ok(())
+}
+
 pub fn start(app: Shared, repo: String, name: String, source: Source) -> Result<Transfer> {
-    let mut asset = approved(&app.releases, &repo)?
+    let rel = approved(&app.releases, &repo)?;
+    let mut asset = rel
         .assets
         .into_iter()
         .find(|a| a.name == name)
         .ok_or("此文件不在已确认的发布列表中")?;
-    if matches!(source, Source::Mirror) {
-        asset.url = asset.mirror_url().ok_or("缺少有效的校验值，无法使用镜像")?;
-    }
-    enqueue(app, repo, asset)
+    let mirror = matches!(source, Source::Mirror);
+    select_source(&mut asset, mirror)?;
+    let t = {
+        let store = lock(&app.db)?;
+        let tx = store
+            .db
+            .unchecked_transaction()
+            .map_err(|e| e.to_string())?;
+        let mut t = store.add(&repo, &asset.name, asset.size)?;
+        store.pin(&mut t, rel.tag, asset.digest.clone(), mirror)?;
+        tx.commit().map_err(|e| e.to_string())?;
+        t
+    };
+    schedule(app, t, asset)
 }
 
-pub(crate) fn enqueue(app: Shared, repo: String, asset: Asset) -> Result<Transfer> {
-    let mut t = lock(&app.db)?.add(&repo, &asset.name, asset.size)?;
-    let mirrored = asset.url.starts_with(MIRROR);
-    if mirrored {
-        t.message = "第三方镜像 gh-proxy.com".into();
+pub async fn resume(app: Shared, id: i64, source: Option<Source>) -> Result<Transfer> {
+    let mut t = lock(&app.db)?.transfer(id)?;
+    if t.repo == crate::update::ID
+        || t.attempt == 0
+        || !matches!(t.status.as_str(), "paused" | "failed" | "cancelled")
+    {
+        return Err("此任务无法继续，请重新选择文件".into());
     }
+    crate::release::release(t.repo.clone(), &app.client, &app.db, &app.releases).await?;
+    let mirror = source.map_or(t.mirror, |s| matches!(s, Source::Mirror));
+    let asset = {
+        let store = lock(&app.db)?;
+        let rel = approved(&app.releases, &t.repo)?;
+        let mut asset = rel
+            .assets
+            .into_iter()
+            .find(|a| {
+                rel.tag == t.tag && a.name == t.name && a.size == t.size && a.digest == t.expected
+            })
+            .ok_or(if t.status == "paused" {
+                "版本、文件或校验值已变化，请取消暂停的任务后到详情页重新选择"
+            } else {
+                "版本、文件或校验值已变化，请到详情页重新选择"
+            })?;
+        select_source(&mut asset, mirror)?;
+        store.requeue(&mut t, mirror)?;
+        asset
+    };
+    schedule(app, t, asset)
+}
+
+// The self-updater retains its own manifest approval and source fallback.
+pub(crate) fn enqueue(app: Shared, repo: String, asset: Asset) -> Result<Transfer> {
+    let t = lock(&app.db)?.add(&repo, &asset.name, asset.size)?;
+    schedule(app, t, asset)
+}
+
+fn schedule(app: Shared, mut t: Transfer, asset: Asset) -> Result<Transfer> {
     let (tx, rx) = oneshot::channel();
     lock(&app.queue.tasks)?.insert(t.id, tx);
     let queued = t.clone();
@@ -275,19 +519,18 @@ pub(crate) fn enqueue(app: Shared, repo: String, asset: Asset) -> Result<Transfe
                 Some(path.to_string_lossy().into_owned())
             }
             Err(e) => {
-                t.status = if e == "已取消" {
-                    "cancelled"
-                } else {
-                    "failed"
+                if !matches!(t.status.as_str(), "paused" | "cancelled") {
+                    t.status = "failed".into();
                 }
-                .into();
+                if t.status == "cancelled" {
+                    discard(&app.queue, &t);
+                }
+                t.done = saved_bytes(&app.queue, &t);
+                t.digest.clear();
                 t.message = e;
                 None
             }
         };
-        if mirrored {
-            t.message = format!("gh-proxy.com 镜像 · {}", t.message);
-        }
         if let Ok(mut tasks) = lock(&app.queue.tasks) {
             tasks.remove(&t.id);
         }
@@ -298,9 +541,49 @@ pub(crate) fn enqueue(app: Shared, repo: String, asset: Asset) -> Result<Transfe
     });
     Ok(queued)
 }
-pub fn cancel(id: i64, q: &Queue) -> Result<()> {
-    if let Some(tx) = lock(&q.tasks)?.remove(&id) {
-        let _ = tx.send(());
+
+fn discard(q: &Queue, t: &Transfer) {
+    if let Ok(path) = partial_path(q, t) {
+        let _ = std::fs::remove_file(path);
+    }
+}
+
+pub fn remove(id: i64, app: &Services) -> Result<()> {
+    let store = lock(&app.db)?;
+    let t = store.transfer(id)?;
+    store.remove_transfer(id)?;
+    if t.status == "failed" {
+        discard(&app.queue, &t);
+    }
+    Ok(())
+}
+
+pub fn pause(id: i64, app: &Services) -> Result<()> {
+    let t = lock(&app.db)?.transfer(id)?;
+    if t.attempt == 0 || t.repo == crate::update::ID {
+        return Err("此任务不支持暂停".into());
+    }
+    let tx = lock(&app.queue.tasks)?
+        .remove(&id)
+        .ok_or("下载任务已结束")?;
+    tx.send(Stop::Pause).map_err(|_| "下载任务已结束".into())
+}
+
+pub fn cancel(id: i64, app: &Services) -> Result<()> {
+    if let Some(tx) = lock(&app.queue.tasks)?.remove(&id) {
+        let _ = tx.send(Stop::Cancel);
+        return Ok(());
+    }
+    let store = lock(&app.db)?;
+    let mut t = store.transfer(id)?;
+    if t.status == "paused" {
+        t.status = "cancelled".into();
+        t.message = "已取消".into();
+        t.done = 0;
+        store.update(&t, None)?;
+        discard(&app.queue, &t);
+        drop(store);
+        publish(app, &t);
     }
     Ok(())
 }
@@ -431,7 +714,7 @@ mod tests {
                 .expect("small verified package");
             if id == "RamonUnch/AltSnap" {
                 let job = start(app.clone(), id.into(), file.name.clone(), Source::Github).unwrap();
-                cancel(job.id, &app.queue).unwrap();
+                cancel(job.id, &app).unwrap();
                 let cancelled = completed(&mut rx).await;
                 assert_eq!(cancelled.status, "cancelled");
                 assert!(dir.path().read_dir().unwrap().next().is_none());
@@ -500,3 +783,7 @@ mod tests {
         fs::remove_dir(dir).await.unwrap();
     }
 }
+
+#[cfg(test)]
+#[path = "download_tests.rs"]
+mod resume_tests;
