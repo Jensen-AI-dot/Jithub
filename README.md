@@ -8,20 +8,20 @@
 
 [查看最新正式版](https://github.com/Jensen-AI-dot/Jithub/releases/latest) · [查看更新日志](CHANGELOG.md)
 
-**v0.2.5 首次提供 Mac 版。** 现在可以直接翻译 README、浏览 HelloGitHub 每月精选，或使用带校验的镜像下载应用。
+**v0.3.5 新增开源替代。** 输入常用软件名即可对比可选项目。软件库支持勾选更新，下载中心支持暂停与续传。若旧版在 Mac 上打开即退出，请直接下载下方与芯片匹配的新版 DMG。
 
 Mac 需要 macOS 13.3 或更高版本。可在苹果菜单的“关于本机”中查看芯片或处理器。Windows 需要 Microsoft Edge WebView2 运行时。
 
 | 适用平台 | GitHub 直连 | 第三方镜像 | 大小 | 如何选择 |
 | --- | --- | --- | ---: | --- |
-| Mac · Apple Silicon | [下载 DMG](https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.2.5/Jithub-0.2.5-macos-arm64.dmg) | [镜像下载](https://gh-proxy.com/https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.2.5/Jithub-0.2.5-macos-arm64.dmg) | 10.6 MB | 适用于 M 系列芯片 |
-| Mac · Intel | [下载 DMG](https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.2.5/Jithub-0.2.5-macos-x64.dmg) | [镜像下载](https://gh-proxy.com/https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.2.5/Jithub-0.2.5-macos-x64.dmg) | 11.0 MB | 适用于 Intel 处理器 |
-| Windows x64 · 安装版 | [下载 EXE](https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.2.5/Jithub-0.2.5-windows-x64-Setup.exe) | [镜像下载](https://gh-proxy.com/https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.2.5/Jithub-0.2.5-windows-x64-Setup.exe) | 11.6 MB | 首次安装或升级已有安装版 |
-| Windows x64 · 便携版 | [下载 ZIP](https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.2.5/Jithub-0.2.5-windows-x64.zip) | [镜像下载](https://gh-proxy.com/https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.2.5/Jithub-0.2.5-windows-x64.zip) | 14.2 MB | 完整解压到新文件夹，双击 `Jithub.exe` 启动 |
+| Mac · Apple Silicon | [下载 DMG](https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.3.5/Jithub-0.3.5-macos-arm64.dmg) | [镜像下载](https://gh-proxy.com/https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.3.5/Jithub-0.3.5-macos-arm64.dmg) | 10.4 MB | 适用于 M 系列芯片 |
+| Mac · Intel | [下载 DMG](https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.3.5/Jithub-0.3.5-macos-x64.dmg) | [镜像下载](https://gh-proxy.com/https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.3.5/Jithub-0.3.5-macos-x64.dmg) | 10.8 MB | 适用于 Intel 处理器 |
+| Windows x64 · 安装版 | [下载 EXE](https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.3.5/Jithub-0.3.5-windows-x64-Setup.exe) | [镜像下载](https://gh-proxy.com/https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.3.5/Jithub-0.3.5-windows-x64-Setup.exe) | 11.8 MB | 首次安装或升级已有安装版 |
+| Windows x64 · 便携版 | [下载 ZIP](https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.3.5/Jithub-0.3.5-windows-x64.zip) | [镜像下载](https://gh-proxy.com/https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.3.5/Jithub-0.3.5-windows-x64.zip) | 14.4 MB | 完整解压到新文件夹，双击 `Jithub.exe` 启动 |
 
 **Mac 首次安装**　打开 DMG，把 Jithub 拖入“应用程序”。本版使用临时签名，未经过 Apple 公证。如果首次启动提示无法验证开发者，请先核对下载来源和 SHA-256。确认可信后，可按 [Apple 的说明](https://support.apple.com/zh-cn/102445) 前往“系统设置 → 隐私与安全性”，选择“仍要打开”。若提示文件损坏或含有恶意软件，请停止安装。
 
-Windows 版未做代码签名。使用第三方镜像 gh-proxy.com 下载时也请对照 [GitHub 发布页](https://github.com/Jensen-AI-dot/Jithub/releases/tag/v0.2.5) 核对 SHA-256。
+Windows 版未做代码签名。使用第三方镜像 gh-proxy.com 下载时也请对照 [GitHub 发布页](https://github.com/Jensen-AI-dot/Jithub/releases/tag/v0.3.5) 核对 SHA-256。
 
 ## 界面与功能
 
@@ -45,11 +45,13 @@ Windows 版内置 404 个项目，Mac 版内置 225 个项目，涵盖效率办�
 
 ![RustDesk 详情页，左侧为 Windows x64 安装包，右侧为项目说明和截图](docs/screenshots/03-RustDesk.png)
 
-- **下载中心** 支持查看进度、取消任务、重试和定位文件。项目提供校验值时，Jithub 会在下载后核对文件。v0.2.3 起，已完成、失败和已取消的任务都能单独「删除记录」，磁盘上的文件会保留。
-- **软件库** 帮你查看已识别的本机应用。部分应用支持在 Windows 使用 WinGet、在 Mac 使用 Homebrew Cask 安装或更新。
+- **下载中心** 显示速度和预计剩余时间，支持暂停、继续、取消、重试和定位文件。项目提供校验值时，Jithub 会在下载后核对文件。v0.2.3 起，已完成、失败和已取消的任务都能单独「删除记录」，磁盘上的文件会保留。
+- **软件库** 支持搜索已识别的本机应用、检查版本、勾选并确认更新、忽略指定版本和查看操作历史。部分应用支持在 Windows 使用 WinGet、在 Mac 使用 Homebrew Cask 安装或更新。
 - **本地记录** 收藏和下载历史保存在本机用户目录。
 
-## v0.2.5 新功能
+## 开源替代与更多功能
+
+在「开源替代」中搜索 Notion、迅雷、WPS 等名称，或按笔记、下载、录屏等场景浏览。每款应用都列出适合的用途、上手难度、中文支持和迁移限制。首批覆盖 13 个场景，按当前系统目录显示候选。
 
 - **macOS 客户端**　Windows 和 Mac 共用界面、搜索、收藏、月刊、翻译和下载队列。Mac 内置目录含 225 个提供 macOS 文件的项目，按 `⌘ K` 搜索。详情页按处理器筛选 DMG、PKG 和标明 Mac 平台的 ZIP，优先显示原生版本，其次是通用版本。文件名未标明架构时，请核对作者说明。点击「显示文件」可在访达中定位。
 - **Mac 软件库**　按应用名称匹配 `/Applications` 和 `~/Applications` 下的应用，读取版本号。安装了默认路径的 Homebrew 后，IINA、Maccy、Stats、MonitorControl 和 UTM 可在确认后通过 Homebrew Cask 安装。由 Homebrew 管理的应用可通过它升级。
@@ -76,7 +78,7 @@ npm run package:mac
 
 构建结果在 `src-tauri/target/release/bundle/` 下的 `macos/` 和 `dmg/`。开发调试可运行 `npm run desktop`。Windows 继续使用 `npm run package` 和原有的便携版、安装版打包工具。
 
-也可在 GitHub Actions 手动运行 [Build Jithub for macOS](.github/workflows/macos.yml)。它会在 Apple Silicon 和 Intel 环境分别测试、打包、检查架构与签名，并保留 DMG 和 SHA-256 校验文件。工作流不会创建正式发行版。默认使用临时签名，未做 Apple 公证。
+也可在 GitHub Actions 手动运行 [Build Jithub for macOS](.github/workflows/macos.yml)。它会在 Apple Silicon 和 Intel 环境分别测试、打包、检查架构、签名、动态库路径和启动状态，并保留 DMG 和 SHA-256 校验文件。工作流不会创建正式发行版。默认使用临时签名，未做 Apple 公证。
 
 发布时标签使用 `v<版本>`，附件分别命名为 `Jithub-<版本>-macos-arm64.dmg` 和 `Jithub-<版本>-macos-x64.dmg`，并需有 GitHub 提供的 SHA-256。
 
@@ -86,7 +88,7 @@ npm run package:mac
 
 Windows 版优先从 GitHub Releases 检查正式版，GitHub 不可用时会尝试[魔搭社区](https://www.modelscope.cn/studios/Jensen1994/Jithub)。不同渠道的版本可能不同，请以 [GitHub 最新正式版](https://github.com/Jensen-AI-dot/Jithub/releases/latest) 为准。
 
-**使用 v0.2.2 及更早版本或下载失败时**　请从 [GitHub Releases](https://github.com/Jensen-AI-dot/Jithub/releases/tag/v0.2.5) 下载安装版 EXE，退出 Jithub 后安装。
+**使用 v0.2.2 及更早版本或下载失败时**　请从 [GitHub Releases](https://github.com/Jensen-AI-dot/Jithub/releases/tag/v0.3.5) 下载安装版 EXE，退出 Jithub 后安装。
 
 **便携版用户**　点击「安装并重启」会切换到 Windows x64 安装版，原便携版文件夹会保留。想继续免安装使用，请从 GitHub Releases 下载新版便携 ZIP，完整解压到新文件夹后启动。
 

@@ -1,5 +1,19 @@
 # 更新日志
 
+## [v0.3.5](https://github.com/Jensen-AI-dot/Jithub/releases/tag/v0.3.5) · 2026-12-20
+
+- **开源替代**　搜索“Notion 的开源替代品”或“迅雷替代”，就能按用途、中文支持、上手难度和迁移限制对比应用。首批覆盖 13 个场景、25 个常用软件名称和 18 款开源应用，各平台仅显示目录中已有的项目。
+- **软件库**　检查已识别应用的版本，勾选并确认后逐项更新。支持忽略指定版本、恢复提醒、搜索操作历史和前往系统卸载。未适配包管理器的项目仍可手动下载。
+- **下载中心**　显示速度和预计剩余时间。支持暂停、继续和失败重试。续传时核对文件与版本，无法安全续传时重新下载。
+- **搜索与发现**　支持拼音、首字母和常用别名，补齐内置应用的中文简介。首页增加推荐，详情页补充使用说明、截图和安装信息。
+- **Mac 启动修复**　移除对构建机 Homebrew OpenSSL 动态库的依赖，处理 v0.2.5 在部分 Mac 上打开即退出的问题。受影响的用户请直接下载与芯片匹配的新版 DMG。
+
+**Mac 安装与升级**　需要 macOS 13.3 或更高版本。M 系列芯片选 arm64，Intel 处理器选 x64。退出 Jithub，打开 DMG，将应用拖到“应用程序”并替换旧版。此版本使用临时签名，未经 Apple 公证。
+
+**Windows 升级**　需要 Microsoft Edge WebView2。v0.2.3 及以上版本可在「设置 → Jithub 更新」中下载并校验安装包，再点击「安装并重启」。早期版本请退出后运行 EXE。继续使用便携版请将 ZIP 完整解压到新文件夹，保留同目录的 WebView2Loader.dll。Windows 版未做代码签名。
+
+[与 v0.2.5 对比](https://github.com/Jensen-AI-dot/Jithub/compare/v0.2.5...v0.3.5) · [Mac 启动问题 #1](https://github.com/Jensen-AI-dot/Jithub/issues/1)
+
 ## [v0.2.5](https://github.com/Jensen-AI-dot/Jithub/releases/tag/v0.2.5) · 2026-12-19
 
 - **新增 Mac 版**　提供 Apple Silicon 和 Intel 两种 DMG。内置 225 个提供 Mac 下载的项目，按芯片筛选安装包。支持 ⌘ K 搜索、在访达中定位下载文件，以及通过 Homebrew Cask 安装部分应用。
