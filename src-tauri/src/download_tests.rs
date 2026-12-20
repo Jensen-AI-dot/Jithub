@@ -5,7 +5,7 @@ use std::{
     net::TcpListener,
 };
 
-const REPO: &str = "RamonUnch/AltSnap";
+const REPO: &str = "rustdesk/rustdesk";
 
 fn sample() -> Asset {
     Asset {
