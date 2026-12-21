@@ -1,6 +1,8 @@
 import {unified} from 'unified'
 import parse from 'remark-parse'
 import gfm from 'remark-gfm'
+import type {Root, RootContent} from 'mdast'
+import {documentImage} from './guide.ts'
 import {projectMarkdown, type MapText} from './markdown.ts'
 import type {TextRange, Translations} from './model.ts'
 
@@ -8,7 +10,7 @@ const parser = unified().use(parse).use(gfm)
 // Match the public README command limits. Both ends count UTF-16 code units.
 const maxUnits = 1800, maxItems = 24
 const rangeKey = ([a,b]: TextRange) => `${a}:${b}`
-type Replacement = {from: number; to: number; key: string}
+type Replacement = {from: number; to: number; source: number; key: string}
 export type TranslationPlan = {chinese: boolean; ranges: TextRange[]; nodes: Map<number, Replacement[]>}
 
 // Keep addresses, literal Markdown in HTML layouts and decoded escape sequences
@@ -50,14 +52,52 @@ function spans(source: string, value: string, add: (text: string, offset: number
   }
 }
 
+// Use the same parsed images and host restrictions as the rendered README.
+export function projectImages(text:string, repo:string, path:string) {
+  const root = parser.parse(text)
+  projectMarkdown()(root)
+  const urls = new Set<string>()
+  function visit(node: Root | RootContent) {
+    if (urls.size >= 8) return
+    if (node.type === 'image') {
+      const url = documentImage(node.url,repo,path)
+      if (url && !/(?:^|[\/_.-])(?:badges?|logo|icons?|avatar|shields?)(?:[\/_.-]|$)/i.test(url.split('?')[0])) urls.add(url)
+    } else if ('children' in node) node.children.forEach(visit)
+  }
+  visit(root)
+  return [...urls]
+}
+
 // Use Markdown heading positions so code examples can't masquerade as a tutorial.
 export function tutorial(text: string) {
+  return tutorialSection(text)?.text ?? ''
+}
+
+export function tutorialSection(text: string) {
   const {children} = parser.parse(text)
   const heading = children.find(h => h.type==='heading' && h.children.some(node =>
-    node.type==='text' && /^(?:quick ?start|getting started|usage|how to use|使用方法|快速入门|快速开始|使用教程|使用说明|基本用法)\s*[:：]?$/i.test(node.value.trim())))
-  if (heading?.type!=='heading' || !heading.position) return ''
+    node.type==='text' && /^(?:\p{Extended_Pictographic}\uFE0F?\s*)?(?:quick ?start|getting started|usage|how to use|使用方法|快速入门|快速开始|开始使用|使用教程|使用说明|基本用法)\s*[:：]?$/iu.test(node.value.trim())))
+  if (heading?.type!=='heading' || !heading.position) return
   const end = children.find(h=>h.type==='heading' && h.depth<=heading.depth && h.position!.start.line>heading.position!.start.line)
-  return text.slice(heading.position.end.offset, end?.position?.start.offset).trim().slice(0,4000)
+  const offset = heading.position.end.offset!
+  const body = text.slice(offset, end?.position?.start.offset)
+  const start = offset + body.length - body.trimStart().length
+  const excerpt = body.trim().slice(0,4000)
+  if (excerpt) return {text:excerpt, start}
+}
+
+// Render relative to the excerpt, but always request and cache original README ranges.
+export function tutorialPlan(plan: TranslationPlan, section: {text:string; start:number}): TranslationPlan {
+  const nodes: TranslationPlan['nodes'] = new Map()
+  const keys = new Set<string>()
+  const end = section.start + section.text.length
+  for (const [start, entries] of plan.nodes) {
+    if (start < section.start || start >= end) continue
+    const visible = entries.filter(e => e.source + e.to - e.from <= end)
+    for (const entry of visible) keys.add(entry.key)
+    nodes.set(start - section.start, visible)
+  }
+  return {chinese:plan.chinese, nodes, ranges:plan.ranges.filter(r => keys.has(rangeKey(r)))}
 }
 
 export function translationPlan(text: string, path: string, repo: string): TranslationPlan {
@@ -79,7 +119,7 @@ export function translationPlan(text: string, path: string, repo: string): Trans
       const range: TextRange = unique.get(part) ?? [start + offset, start + offset + part.length]
       unique.set(part, range)
       const entries = nodes.get(start) ?? []
-      entries.push({from, to: from + part.length, key: rangeKey(range)})
+      entries.push({from, to: from + part.length, source: start + offset, key: rangeKey(range)})
       nodes.set(start, entries)
     })
     return value

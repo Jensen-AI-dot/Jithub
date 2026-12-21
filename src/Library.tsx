@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowUpCircle, Bell, BellOff, Search, CheckCircle2, CircleAlert, FileDown, FolderOpen, LoaderCircle, RefreshCw, RotateCw, Trash2, X, Pause, Play, ArrowLeftRight, ArrowDownToLine } from 'lucide-react'
 import { batchItems, type Inventory, type Operation } from './software'
 import { active, manager, bytes, compareVersions, query, type Item, type Transfer } from './model'
-import { Empty, Grid, Icon, type Actions } from './ui'
+import { Empty, Icon, type Actions } from './ui'
 import { timing, remaining, retrySource } from './transfers'
 import * as api from './bridge'
 import { InstallUpdateButton, type UpdateState } from './Update'
 
 type LibraryProps = {
-  saved: boolean; items: Item[]; index: Map<string, Item>; actions: Actions
+  items: Item[]; index: Map<string, Item>; actions: Actions
   scanning: boolean; scan: () => void; browse: () => void; installing: string
   inventory: Inventory; checked: string; date: string; packages: Record<string,string>
   manage: (list: Item[], operation: Operation) => void; ignore: (id: string, version?: string) => void
@@ -37,21 +37,13 @@ function Confirm({list, uninstall, actions, packages, close, submit}: {
   </dialog>
 }
 
-export function Library({ saved, items, index, actions, scanning, scan, browse, installing, inventory,
+export function Library({ items, index, actions, scanning, scan, browse, installing, inventory,
   checked, date: catalogDate, packages, manage, ignore, remind, toggleReminder }: LibraryProps) {
   const [tab, setTab] = useState('已安装')
   const [filter, setFilter] = useState('')
   const [selected, setSelected] = useState<string[]>([])
   const [confirm, setConfirm] = useState<{list: Item[]; uninstall: boolean}>()
   useEffect(() => { setSelected([]); setConfirm(undefined) }, [inventory,tab,filter])
-  if (saved) {
-    const view = [...actions.saved].flatMap(id => index.get(id) ?? [])
-    return <>
-      <div className="page-title"><h1>我的收藏 <small>{view.length}</small></h1></div>
-      {view.length ? <Grid items={view} actions={actions}/> :
-        <Empty title="还没有收藏" detail="点击应用旁的爱心，就能在这里找到它。" action={browse}/>}
-    </>
-  }
   const { installed, updates, platform } = actions
   const mac = platform === 'macos', source = mac ? 'Homebrew Cask' : manager[platform]
   const local = items.filter(i => i.fullName in installed)

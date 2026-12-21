@@ -5,7 +5,7 @@ import {renderToStaticMarkup} from 'react-dom/server'
 import Markdown from 'react-markdown'
 import gfm from 'remark-gfm'
 import {projectMarkdown} from '../src/markdown.ts'
-import {translationPlan, translatedText, pendingBatches} from '../src/translation.ts'
+import {translationPlan, translatedText, pendingBatches, tutorialSection, tutorialPlan} from '../src/translation.ts'
 
 function prepare(text, path = 'README.md') {
   const plan = translationPlan(text, path, 'QL-Win/QuickLook')
@@ -38,6 +38,25 @@ test('translation reads visible prose and leaves HTML attributes, images, URLs, 
   assert.match(html, /请在 GitHub 仓库中查看这张图表。/)
   assert.match(doc.render(), /Start here/)
   assert.doesNotMatch(doc.render(), /从这里开始/)
+})
+
+test('tutorial translation uses README offsets and reuses repeated text without translating unrelated sections', () => {
+  const text = ['😀 Overview', '', 'Open the app.', '', '## Usage', '', 'Open the app.',
+    '', '### Preferences', '', 'Press `F1` to continue.', '', '## License', '', 'MIT'].join('\r\n')
+  const section = tutorialSection(text)
+  const {plan,answers} = prepare(text)
+  const part = tutorialPlan(plan, section)
+  assert.equal(section.start, text.lastIndexOf('Open the app.'))
+  assert.deepEqual(part.ranges.map(([a,b]) => text.slice(a,b)), ['Open the app.', 'Preferences', 'Press', 'to continue.'])
+  const cache = answers({'Open the app.':'打开应用。',Preferences:'偏好设置',Press:'按下','to continue.':'继续。'})
+  assert.deepEqual(pendingBatches(part.ranges,cache), [])
+  assert.deepEqual(pendingBatches(plan.ranges,cache).flat().map(([a,b])=>text.slice(a,b)), ['😀 Overview','Usage','License','MIT'])
+  const html = renderToStaticMarkup(createElement(Markdown, {
+    remarkPlugins: [gfm,[projectMarkdown,{mapText:translatedText(part,cache)}]],
+  }, section.text))
+  assert.match(html, /打开应用。/)
+  assert.match(html, /按下 <code>F1<\/code> 继续。/)
+  assert.doesNotMatch(html, /MIT|Overview/)
 })
 
 test('model output is literal text even inside HTML layouts, never new Markdown or HTML', () => {

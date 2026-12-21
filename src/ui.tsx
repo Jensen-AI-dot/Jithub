@@ -50,18 +50,20 @@ export function Grid({items,actions,ranked=false,group,text}:{text?:string;items
   return <div className={ranked?'rank-grid':'app-grid'}>{items.map((a,idx)=>{
     const {terms,detail}=text?searchPreview(a,text):{terms:[],detail:a.summary}
     const key=a.fullName, liked=actions.saved.has(key), installed=key in actions.installed, update=actions.updates.has(key), busy=actions.busy.has(key)
-    return <article className="tile" key={key}>
+    return <article className="tile" key={key} data-repo={key}>
       {ranked&&<span className="ranking">{idx+1}</span>}
       <button className="app-info" onClick={()=>actions.open(a)} aria-label={`查看 ${a.title}`}>
         <Icon item={a}/><span className="info"><strong title={a.title}><Highlight text={a.title} terms={terms}/></strong>
-        <span className="meta"><span><Highlight text={labels[group||a.groups[0]]} terms={terms}/></span><i/><Star size={13}/>{hot(a.stars)}</span>
+        <span className="meta"><span><Highlight text={labels[group||a.groups[0]]} terms={terms}/></span><i/>{a.projectIssue ? <span>第 {a.projectIssue} 期</span> : <><Star size={13}/>{hot(a.stars)}</>}</span>
         {(ranked||text)&&<span className="desc" title={detail}><Highlight text={detail} terms={terms}/></span>}
         </span>
       </button>
       <button className={'save-mini icon-btn'+(liked?' liked':'')} aria-label={(liked?'取消收藏 ':'收藏 ')+a.title} title={liked?'取消收藏':'收藏'} aria-pressed={liked} onClick={()=>actions.save(a)}><Heart size={17} fill={liked?'currentColor':'none'}/></button>
-      <button className={'get'+(installed&&!update?' installed':'')} aria-label={`${a.title} ${busy?'下载中':update?'更新':installed?'已安装':'获取'}`} onClick={()=>actions.open(a,!installed||update)}>
+      {a.projectIssue && !busy && !installed ? <button className="get" aria-label={`${a.title} 详情`} onClick={()=>actions.open(a)}>
+        <ArrowRight className="get-arrow" size={17}/><span>详情</span>
+      </button> : <button className={'get'+(installed&&!update?' installed':'')} aria-label={`${a.title} ${busy?'下载中':update?'更新':installed?'已安装':'获取'}`} onClick={()=>actions.open(a,!installed||update)}>
         {busy?<LoaderCircle size={16} className="spin"/>:update?<><ArrowUpCircle size={14}/><span>更新</span></>:installed?<><Check size={14}/><span>已安装</span></>:<><ArrowDownToLine className="get-arrow" size={17}/><span>获取</span></>}
-      </button>
+      </button>}
     </article>
   })}</div>
 }

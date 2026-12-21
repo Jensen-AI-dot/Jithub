@@ -53,7 +53,7 @@ fn chinese_link(body: &str) -> Option<&str> {
                 )
         })
 }
-async fn fetch(app: &Services, repo: &str) -> Result<(String, String)> {
+pub(crate) async fn fetch(app: &Services, repo: &str) -> Result<(String, String)> {
     let base = format!("https://raw.githubusercontent.com/{repo}/HEAD");
     let mut path = String::from("README.md");
     let mut r = app
@@ -95,9 +95,18 @@ async fn fetch(app: &Services, repo: &str) -> Result<(String, String)> {
 }
 
 pub async fn readme(app: &Services, repo: &str) -> Result<Readme> {
+    lock(&app.db)?.require(repo)?;
+    cached_document(app, repo, fetch(app, repo)).await
+}
+
+// The caller checks catalog or issue membership even on cache hits.
+pub(crate) async fn cached_document(
+    app: &Services,
+    repo: &str,
+    request: impl std::future::Future<Output = Result<(String, String)>>,
+) -> Result<Readme> {
     let cached = {
         let s = lock(&app.db)?;
-        s.require(repo)?;
         s.db.query_row(
             "SELECT body,path,clipped,unixepoch()-stamp>21600 FROM readmes WHERE repo=?1",
             [repo],
@@ -123,10 +132,19 @@ pub async fn readme(app: &Services, repo: &str) -> Result<Readme> {
             return Ok(cached.unwrap());
         }
     }
-    let (text, path) = match fetch(app, repo).await {
+    let (text, path) = match request.await {
         Ok(pair) => pair,
         Err(e) => return cached.ok_or(e),
     };
+    save_document(app, repo, text, path)
+}
+
+pub(crate) fn save_document(
+    app: &Services,
+    repo: &str,
+    text: String,
+    path: String,
+) -> Result<Readme> {
     let truncated = text.chars().nth(64000).is_some();
     let text: String = text.chars().take(64000).collect();
     let s = lock(&app.db)?;

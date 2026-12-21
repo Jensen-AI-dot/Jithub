@@ -26,6 +26,9 @@ pub const PACKAGES: &[(&str, &str)] = &[
     ("eythaann/Seelen-UI", "Seelen.SeelenUI"),
     ("brave/brave-browser", "Brave.Brave"),
     ("alacritty/alacritty", "Alacritty.Alacritty"),
+    ("gitify-app/gitify", "Gitify.Gitify"),
+    ("mg-chao/snow-shot", "mg-chao.snow-shot"),
+    ("PBH-BTN/PeerBanHelper", "PBH-BTN.PeerBanHelper"),
 ];
 
 pub fn architecture() -> &'static str {
@@ -396,7 +399,10 @@ mod tests {
     fn package_links_match_catalog() {
         let entries = crate::store::parse(crate::store::SEED).unwrap().apps;
         for (repo, _) in PACKAGES {
-            assert!(entries.iter().any(|x| x["fullName"] == *repo), "{repo}");
+            assert!(
+                entries.iter().any(|x| x["fullName"] == *repo) || crate::store::is_project(repo),
+                "{repo}"
+            );
         }
     }
     #[test]

@@ -5,7 +5,7 @@ export { query } from './search.ts'
 import type { App } from './upstream/types.ts'
 
 type Entry = App & {title?:string;summary?:string;localCategory?:CategoryId;manifest?:string}
-export type Catalog = { generatedAt: string; apps: Entry[] }
+export type Catalog = { generatedAt: string; apps: Entry[]; platforms: Record<string, Platform[]> }
 export type Platform = 'windows' | 'macos'
 export const platformLabel = {windows:'Windows', macos:'macOS'}
 export const manager = {windows:'WinGet', macos:'Homebrew'}
@@ -23,10 +23,12 @@ export type DownloadSource = 'github' | 'mirror'
 export type Release = { tag: string; notes: string; notesRevision: string; notesTranslations: Translations; published: string; assets: Asset[]; held: boolean; fallback:boolean; status: string }
 export type Charts = { entries: Record<string, { stars:number; pushedAt:string; at:number }>; checked:number; next:number; warning:string }
 export type Project = { repo:string; category:string; summary:string }
+export type MonthlyInfo = { stars:number|null; license:string; topics:string[]; tag:string; notes:string; published:string }
+export type MonthlyItem = Pick<Item,'fullName'|'title'|'summary'|'description'|'topics'> & { issue:number; info?:MonthlyInfo }
 export type Issue = { number:number; projects:Project[] }
 export type Monthly = { checked:number; issues:Issue[] }
 export type Startup = { charts:Charts; monthly:Monthly; catalog: Catalog; saved: string[]; history: Transfer[]; machine: Machine }
-export type Item = Entry & { title: string; summary: string; groups: CategoryId[]; search: ReturnType<typeof searchIndex> }
+export type Item = Entry & { projectIssue?: number; title: string; summary: string; groups: CategoryId[]; search: ReturnType<typeof searchIndex> }
 export type SortMode = 'stars'|'name'|'recent'
 export const labels: Record<CategoryId,string> = {
   ai:'人工智能', developer:'开发工具', media:'影音播放', productivity:'效率办公', privacy:'安全隐私', system:'系统工具',
@@ -90,6 +92,7 @@ const titles: Record<string,[string,string,CategoryId]> = {
 }
 
 const byRepo = new Map(Object.entries(titles).map(([id,value])=>[id.toLowerCase(),value]))
+export const catalogTitle = (repo: string) => byRepo.get(repo.toLowerCase())?.[0] ?? repo.split('/')[1]
 const descriptions: Record<string,string> = summaries
 
 export function prepare(apps:Entry[], platform:Platform = 'windows'):Item[]{
@@ -100,7 +103,7 @@ export function prepare(apps:Entry[], platform:Platform = 'windows'):Item[]{
     const group=entry?.[2] ?? a.localCategory ?? (a.manifest?a.categories?.[0]:undefined)
     const groups=group && Object.hasOwn(labels,group) ? [group] : autoCategories(a)
     const search=searchIndex(a,title,summary,groups.map(c=>labels[c]))
-    return {...a,title,summary,groups,search}
+    return {...a,projectIssue:undefined,title,summary,groups,search}
   })
 }
 export function withCharts(catalog:Catalog, charts:Charts){

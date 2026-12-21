@@ -13,6 +13,49 @@ const CASKS: &[(&str, &str)] = &[
     ("exelban/stats", "stats"),
     ("MonitorControl/MonitorControl", "monitorcontrol"),
     ("utmapp/UTM", "utm"),
+    ("abue-ammar/tinycast", "tinycast"),
+    ("alejandrobujan/tendedero", "tendedero"),
+    ("Automattic/harper", "harper-desktop"),
+    ("ciromattia/kcc", "kindle-comic-converter"),
+    ("Ebullioscopic/Atoll", "atoll"),
+    ("farion1231/cc-switch", "cc-switch"),
+    ("fastrepl/anarlog", "anarlog"),
+    ("getagentseal/codeburn", "codeburn-app"),
+    ("getpaseo/paseo", "paseo"),
+    ("google-deepmind/mujoco", "mujoco"),
+    ("heyman/heynote", "heynote"),
+    ("JerryZLiu/Dayflow", "dayflow"),
+    ("jsattler/BetterCapture", "bettercapture"),
+    ("kovidgoyal/kitty", "kitty"),
+    ("langflow-ai/langflow", "langflow"),
+    ("libfuse/sshfs", "sshfs-mac"),
+    ("liriliri/aya", "aya"),
+    ("loft-sh/devpod", "devpod"),
+    ("lollipopkit/flutter_server_box", "server-box"),
+    ("LunarBar-app/LunarBar", "lunarbar"),
+    ("macvim-dev/macvim", "macvim-app"),
+    ("manaflow-ai/cmux", "cmux"),
+    ("Marginal/QuickLookVideo", "quicklook-video"),
+    ("MarkEdit-app/MarkEdit", "markedit"),
+    ("moeru-ai/airi", "airi"),
+    ("mountain-loop/yaak", "yaak"),
+    ("nexu-io/open-design", "open-design"),
+    ("openclaw/openclaw", "openclaw"),
+    ("opengeos/GeoLibre", "geolibre"),
+    ("openrocket/openrocket", "openrocket"),
+    ("peetzweg/opendisplay", "opendisplay"),
+    ("PixiEditor/PixiEditor", "pixieditor"),
+    ("refactoringhq/tolaria", "tolaria"),
+    ("rsyncOSX/RsyncUI", "rsyncui"),
+    ("Sidenai/sidex", "sidex"),
+    ("sk-ruban/notchi", "notchi"),
+    ("t8y2/dbx", "dbx"),
+    ("t8y2/motty", "motty"),
+    ("tinyhumansai/openhuman", "openhuman"),
+    ("tldev/dorso", "dorso"),
+    ("trymirai/uzu", "mirai"),
+    ("xingkongliang/skills-manager", "skills-manager"),
+    ("zenangst/KeyboardCowboy", "keyboard-cowboy"),
 ];
 
 pub fn architecture() -> &'static str {
@@ -244,7 +287,7 @@ mod tests {
             .unwrap()
             .apps;
         for (repo, _) in CASKS {
-            assert!(apps.iter().any(|a| a["fullName"] == *repo));
+            assert!(apps.iter().any(|a| a["fullName"] == *repo) || crate::store::is_project(repo));
         }
         assert_eq!(
             install_args("iina/iina", true).unwrap(),

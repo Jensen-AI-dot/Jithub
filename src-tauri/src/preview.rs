@@ -14,6 +14,14 @@ enum Command {
     Startup {},
     SyncCatalog {},
     RefreshMonthly {},
+    MonthlyDocument {
+        number: u32,
+        repo: Option<String>,
+    },
+    MonthlyInfo {
+        number: u32,
+        repo: String,
+    },
     MonthlyIcons {
         repos: Vec<String>,
     },
@@ -72,6 +80,12 @@ async fn dispatch(app: Shared, cmd: Command) -> Result<Value> {
         Command::CheckUpdate {} => json!(jithub::update::check().await?),
         Command::SyncCatalog {} => json!(app.sync_catalog().await?),
         Command::RefreshMonthly {} => json!(jithub::monthly::refresh(&app).await?),
+        Command::MonthlyDocument { number, repo } => {
+            json!(jithub::monthly::document(&app, number, repo.as_deref()).await?)
+        }
+        Command::MonthlyInfo { number, repo } => {
+            json!(jithub::monthly::info(&app, number, &repo).await?)
+        }
         Command::MonthlyIcons { repos } => {
             json!(jithub::monthly::monthly_icons(&app, repos).await?)
         }
@@ -160,6 +174,7 @@ mod tests {
             json!({"cmd":"manage","repo":"microsoft/PowerToys","operation":"upgrade"}),
             json!({"cmd":"manage","repo":"iina/iina","operation":"uninstall"}),
             json!({"cmd":"install","repo":"microsoft/PowerToys"}),
+            json!({"cmd":"ask_ai","request":{}}),
             json!({"cmd":"install_update","id":1}),
             json!({"cmd":"download_update","sha256":"hash"}),
             json!({"cmd":"check_update","url":"https://other"}),
@@ -167,6 +182,9 @@ mod tests {
             json!({"cmd":"download","repo":"a/b","name":"a.exe","source":"https://other"}),
             json!({"cmd":"download","repo":"a/b","name":"a.exe","source":"mirror","mirror":"https://other"}),
             json!({"cmd":"refresh_monthly","repo":"a/b"}),
+            json!({"cmd":"monthly_document","number":128,"url":"https://other"}),
+            json!({"cmd":"monthly_document","number":128,"repo":"a/b","path":"../README.md"}),
+            json!({"cmd":"monthly_info","number":128,"repo":"a/b","url":"https://other"}),
             json!({"cmd":"monthly_icons","repos":["a/b"],"url":"https://other"}),
             json!({"cmd":"translate_readme","repo":"a/b","revision":"v","ranges":[[0,5]],"text":"custom text"}),
             json!({"cmd":"translate_readme","repo":"a/b","revision":"v","ranges":[],"url":"https://other"}),

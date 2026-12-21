@@ -2,18 +2,29 @@ use crate::{Platform, PLATFORM};
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::Mutex;
 
 pub type Result<T> = std::result::Result<T, String>;
 pub const SEED: &str = include_str!("../../data/catalog.json");
 pub const ADDITIONS: &str = include_str!("../../data/windows.json");
 
+// Only this bundled index can add projects. A monthly refresh cannot grant access.
+pub(crate) fn is_project(repo: &str) -> bool {
+    static PROJECTS: std::sync::LazyLock<BTreeMap<String, Vec<String>>> =
+        std::sync::LazyLock::new(|| {
+            serde_json::from_str(include_str!("../../data/projects.json")).expect("project index")
+        });
+    PROJECTS.contains_key(repo)
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Catalog {
     pub generated_at: String,
     pub apps: Vec<Value>,
+    #[serde(skip_deserializing)]
+    pub platforms: BTreeMap<String, Vec<Platform>>,
 }
 
 pub fn valid_repo(id: &str) -> bool {
@@ -43,12 +54,8 @@ pub fn parse(data: &str) -> Result<Catalog> {
 }
 
 pub(crate) fn parse_for(data: &str, platform: Platform) -> Result<Catalog> {
-    let key = match platform {
-        Platform::Windows => "windows",
-        Platform::Macos => "macos",
-    };
     let mut catalog: Catalog = serde_json::from_str(data).map_err(|_| "目录格式无效")?;
-    let mut seen = HashSet::new();
+    let mut seen = HashMap::new();
     catalog.apps.retain(|a| {
         let Some(id) = a["fullName"].as_str() else {
             return false;
@@ -56,8 +63,7 @@ pub(crate) fn parse_for(data: &str, platform: Platform) -> Result<Catalog> {
         let Some((owner, name)) = id.split_once('/') else {
             return false;
         };
-        let file = &a["downloads"][key];
-        valid_repo(id)
+        let valid = valid_repo(id)
             && a["owner"] == owner
             && a["name"] == name
             && a["stars"].is_u64()
@@ -73,37 +79,72 @@ pub(crate) fn parse_for(data: &str, platform: Platform) -> Result<Catalog> {
                     .is_some_and(|images| images.iter().all(Value::is_string)))
             && a["topics"]
                 .as_array()
-                .is_some_and(|ts| ts.iter().all(Value::is_string))
-            && file["file"] == true
-            && file["size"].is_u64()
-            && file["name"].is_string()
-            && file["url"].as_str().is_some_and(|url| {
-                url.starts_with(&format!("https://github.com/{id}/releases/download/"))
-            })
-            && seen.insert(id.to_ascii_lowercase())
+                .is_some_and(|ts| ts.iter().all(Value::is_string));
+        if !valid {
+            return false;
+        }
+        // Record compatibility before filtering, but only keep local apps for require().
+        let mut keep = false;
+        for (os, key) in [(Platform::Windows, "windows"), (Platform::Macos, "macos")] {
+            let file = &a["downloads"][key];
+            if file["file"] == true
+                && file["size"].is_u64()
+                && file["name"].is_string()
+                && file["url"].as_str().is_some_and(|url| {
+                    url.starts_with(&format!("https://github.com/{id}/releases/download/"))
+                })
+            {
+                let (_, supported) = seen
+                    .entry(id.to_ascii_lowercase())
+                    .or_insert_with(|| (id.to_owned(), Vec::new()));
+                if !supported.contains(&os) {
+                    supported.push(os);
+                    keep |= os == platform;
+                }
+            }
+        }
+        keep
     });
     if catalog.apps.is_empty() || !valid_timestamp(&catalog.generated_at) {
         return Err("未找到适用于当前系统的有效目录".into());
     }
+    catalog.platforms = seen.into_values().collect();
     Ok(catalog)
 }
 
 // Only the bundled list may identify an independent Scoop entry. Remote fields cannot grant that status.
 fn merged(mut catalog: Catalog, platform: Platform) -> Result<Catalog> {
-    let mut index = std::collections::HashMap::new();
+    let mut index = HashMap::new();
     for (i, a) in catalog.apps.iter_mut().enumerate() {
         if let Some(fields) = a.as_object_mut() {
-            for field in ["manifest", "title", "summary", "localCategory"] {
+            for field in [
+                "manifest",
+                "title",
+                "summary",
+                "localCategory",
+                "projectIssue",
+            ] {
                 fields.remove(field);
             }
         }
         index.insert(a["fullName"].as_str().unwrap().to_ascii_lowercase(), i);
     }
-    if platform == Platform::Macos {
-        return Ok(catalog);
-    }
+    let names: HashMap<_, _> = catalog
+        .platforms
+        .keys()
+        .map(|id| (id.to_ascii_lowercase(), id.clone()))
+        .collect();
     for mut app in parse_for(ADDITIONS, Platform::Windows)?.apps {
-        let id = app["fullName"].as_str().unwrap().to_ascii_lowercase();
+        let repo = app["fullName"].as_str().unwrap();
+        let id = repo.to_ascii_lowercase();
+        let name = names.get(&id).cloned().unwrap_or_else(|| repo.to_owned());
+        let supported = catalog.platforms.entry(name).or_default();
+        if !supported.contains(&Platform::Windows) {
+            supported.insert(0, Platform::Windows);
+        }
+        if platform == Platform::Macos {
+            continue;
+        }
         app["localCategory"] = app["categories"][0].clone();
         if let Some(&i) = index.get(&id) {
             for field in ["title", "summary", "localCategory"] {
@@ -205,6 +246,13 @@ impl Storage {
         Ok(())
     }
 
+    pub fn require_directory(&self, repo: &str) -> Result<()> {
+        if is_project(repo) {
+            return Ok(());
+        }
+        self.require(repo)
+    }
+
     pub fn saved(&self) -> Result<Vec<String>> {
         let mut stmt = self
             .db
@@ -218,7 +266,7 @@ impl Storage {
     }
     pub fn favorite(&self, repo: &str, value: bool) -> Result<Vec<String>> {
         if value {
-            self.require(repo)?;
+            self.require_directory(repo)?;
         }
         let sql = if value {
             "INSERT OR IGNORE INTO saved(repo) VALUES(?1)"
@@ -275,7 +323,7 @@ impl Storage {
     pub fn add(&self, repo: &str, name: &str, size: u64) -> Result<Transfer> {
         self.installer.ensure_idle()?;
         if repo != crate::update::ID {
-            self.require(repo)?;
+            self.require_directory(repo)?;
         }
         if self.db.query_row("SELECT EXISTS(SELECT 1 FROM transfers WHERE repo=?1 AND status IN ('downloading','queued','paused'))", [repo],|r|r.get::<_,bool>(0)).map_err(|e|e.to_string())? { return Err("已在下载队列中".into()); }
         self.db
@@ -313,7 +361,7 @@ impl Storage {
 
     pub fn requeue(&self, task: &mut Transfer, mirror: bool) -> Result<()> {
         self.installer.ensure_idle()?;
-        self.require(&task.repo)?;
+        self.require_directory(&task.repo)?;
         let tx = self.db.unchecked_transaction().map_err(|e| e.to_string())?;
         let changed = tx.execute(
             "UPDATE transfers SET status='queued',message='',digest='' WHERE id=?1 AND status=?2
@@ -355,6 +403,109 @@ pub fn lock<T>(m: &Mutex<T>) -> Result<std::sync::MutexGuard<'_, T>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn bundled_projects_are_bookmarkable_without_granting_unlisted_repositories_access() {
+        let db = Storage::new(Connection::open_in_memory().unwrap()).unwrap();
+        let id = "mg-chao/snow-shot";
+        assert!(db.require(id).is_err());
+        assert_eq!(db.favorite(id, true).unwrap(), vec![id]);
+        assert!(db.favorite(id, false).unwrap().is_empty());
+        for bad in ["mg-chao/SNOW-SHOT", "other/unknown", "mg-chao/../file"] {
+            assert!(db.favorite(bad, true).is_err());
+            assert!(db.require_directory(bad).is_err());
+        }
+    }
+
+    #[test]
+    fn paused_directory_download_can_requeue_once() {
+        let db = Storage::new(Connection::open_in_memory().unwrap()).unwrap();
+        let mut t = db.add("mg-chao/snow-shot", "setup.exe", 10).unwrap();
+        db.pin(&mut t, "v1".into(), None, false).unwrap();
+        t.status = "paused".into();
+        db.update(&t, None).unwrap();
+        db.requeue(&mut t, false).unwrap();
+        assert_eq!(db.transfer(t.id).unwrap().status, "queued");
+        assert!(db.requeue(&mut t, false).is_err());
+    }
+
+    #[test]
+    fn setup_compatibility_includes_both_catalogs_without_granting_access() {
+        for platform in [Platform::Windows, Platform::Macos] {
+            let catalog = merged(parse_for(SEED, platform).unwrap(), platform).unwrap();
+            let map = serde_json::to_value(&catalog.platforms).unwrap();
+            assert_eq!(map["iina/iina"], serde_json::json!(["macos"]));
+            assert_eq!(map["localsend/localsend"], serde_json::json!(["windows"]));
+            assert_eq!(
+                map["clash-verge-rev/clash-verge-rev"],
+                serde_json::json!(["windows", "macos"])
+            );
+            let other = if platform == Platform::Windows {
+                "iina/iina"
+            } else {
+                "localsend/localsend"
+            };
+            assert!(!catalog.apps.iter().any(|a| a["fullName"] == other));
+        }
+    }
+
+    #[test]
+    fn windows_addition_and_macos_entry_share_one_case_insensitive_id() {
+        let mut entry = parse_for(SEED, Platform::Macos).unwrap().apps.remove(0);
+        entry["fullName"] = "LocalSend/LocalSend".into();
+        entry["owner"] = "LocalSend".into();
+        entry["name"] = "LocalSend".into();
+        entry["downloads"] = serde_json::json!({"macos": {
+            "file": true, "name": "a.dmg", "size": 12,
+            "url": "https://github.com/LocalSend/LocalSend/releases/download/v1/a.dmg"
+        }});
+        let data = serde_json::json!({
+            "generatedAt": "2026-12-20T00:00:00.000Z",
+            "apps": [entry, entry]
+        });
+        let mac = merged(
+            parse_for(&data.to_string(), Platform::Macos).unwrap(),
+            Platform::Macos,
+        )
+        .unwrap();
+        assert_eq!(mac.apps.len(), 1);
+        assert!(mac.platforms["LocalSend/LocalSend"] == [Platform::Windows, Platform::Macos]);
+        assert!(!mac.platforms.contains_key("localsend/localsend"));
+    }
+
+    #[test]
+    fn synced_compatibility_is_validated_and_rebuilt_from_the_cache() {
+        let mut s = Storage::new(Connection::open_in_memory().unwrap()).unwrap();
+        let mut entry = s
+            .catalog
+            .apps
+            .iter()
+            .find(|a| a["fullName"] == "clash-verge-rev/clash-verge-rev")
+            .unwrap()
+            .clone();
+        let (other, current) = if PLATFORM == Platform::Windows {
+            ("macos", "windows")
+        } else {
+            ("windows", "macos")
+        };
+        entry["downloads"][other]["url"] = "https://invalid.example/file".into();
+        let data = serde_json::json!({
+            "generatedAt": s.catalog.generated_at,
+            "apps": [entry],
+            "platforms": {"fake/app": ["windows", "macos"]}
+        });
+        let next = s.save_catalog(&data.to_string()).unwrap();
+        let map = serde_json::to_value(&next.platforms).unwrap();
+        assert_eq!(
+            map["clash-verge-rev/clash-verge-rev"],
+            serde_json::json!([current])
+        );
+        assert!(map["fake/app"].is_null());
+        assert!(map["iina/iina"].is_null());
+        let restored = Storage::new(s.db).unwrap();
+        assert!(restored.catalog.platforms == next.platforms);
+        assert!(restored.require("fake/app").is_err());
+    }
+
     #[test]
     fn mac_catalog_excludes_scoop_and_untrusted_package_metadata() {
         let mut seed = parse_for(SEED, Platform::Macos).unwrap();

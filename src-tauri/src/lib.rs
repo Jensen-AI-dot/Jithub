@@ -1,3 +1,4 @@
+pub mod ai;
 pub mod charts;
 pub mod download;
 #[cfg(any(target_os = "macos", test))]
@@ -5,6 +6,7 @@ pub mod macos;
 pub mod monthly;
 pub mod project;
 pub mod release;
+pub mod setup_lists;
 pub mod software;
 pub mod store;
 pub mod translation;

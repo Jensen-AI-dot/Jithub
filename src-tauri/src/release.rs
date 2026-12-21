@@ -368,14 +368,128 @@ fn catalog_package(entry: &Value, arch: &str) -> Option<(String, Asset)> {
     )?;
     Some((entry["version"].as_str()?.into(), asset))
 }
+
+#[derive(Clone, Copy, PartialEq)]
+enum Origin {
+    Catalog,
+    Scoop,
+    Project,
+}
+
+fn release_origin(repo: &str, apps: &[Value]) -> Result<(Origin, Option<(String, Asset)>)> {
+    match apps.iter().find(|a| {
+        a["fullName"]
+            .as_str()
+            .is_some_and(|id| id.eq_ignore_ascii_case(repo))
+    }) {
+        Some(entry) if entry["fullName"] != repo => Err("目录中没有该项目".into()),
+        Some(entry) if entry["manifest"].is_string() => {
+            Ok((Origin::Scoop, catalog_package(entry, architecture())))
+        }
+        Some(_) => Ok((Origin::Catalog, None)),
+        None if crate::store::is_project(repo) => Ok((Origin::Project, None)),
+        None => Err("目录中没有该项目".into()),
+    }
+}
+
+// These projects have no curated package. Admit only installers for the local CPU.
+fn project_installer(name: &str, arch: &str, platform: Platform) -> bool {
+    if name.len() > 165 {
+        return false;
+    }
+    let name = name
+        .to_ascii_lowercase()
+        .replace("x86_64", "x64")
+        .replace("x86-64", "x64")
+        .replace("x86.64", "x64")
+        .replace("x8664", "x64")
+        .replace("arm-64", "arm64")
+        .replace("arm_64", "arm64");
+    let Some((stem, ext)) = name.rsplit_once('.') else {
+        return false;
+    };
+    let has = |parts: &[&str]| parts.iter().any(|part| name.contains(part));
+    let token = |parts: &[&str]| {
+        stem.split(|c: char| !c.is_ascii_alphanumeric())
+            .any(|s| parts.contains(&s))
+    };
+    if has(&[
+        "source", "debug", "symbol", "checksum", "firmware", "riscv", "armv", "arm32", "ppc",
+        "mips", "sdk", "library", "armhf", "ia64", "s390", "powerpc", "portable", "updater",
+    ]) || token(&[
+        "src", "pdb", "dsym", "fw", "lib", "libs", "dll", "devel", "headers", "static", "sha256",
+        "sha512", "md5", "ios", "ipad", "tar", "zip", "7z", "rar", "dmg", "exe", "msi", "pkg",
+        "cli",
+    ]) || (arch != "ARM64"
+        && (has(&["arm64", "aarch64"])
+            || token(&["arm", "silicon", "applesilicon", "m1", "m2", "m3", "m4"])))
+        || (arch != "x64"
+            && (has(&["x64", "amd64", "win64", "win-64", "windows-64", "windows64"])
+                || token(&["intel", "64bit"])))
+        || (arch != "x86"
+            && (has(&["win32", "win-32", "x86", "ia32", "windows-32", "windows32"])
+                || token(&["386", "i386", "i586", "i686", "32bit", "x32"])))
+    {
+        return false;
+    }
+    match platform {
+        Platform::Windows => {
+            let installer = match ext {
+                "exe" => has(&["setup", "install"]) || token(&["online", "offline", "nsis"]),
+                "msi" | "msix" | "msixbundle" | "appx" | "appxbundle" => true,
+                _ => false,
+            };
+            installer && !token(&["mac", "macos", "osx", "darwin"])
+        }
+        Platform::Macos => matches!(ext, "dmg" | "pkg") && !has(&["windows", "win32", "win64"]),
+    }
+}
+
+fn project_assets(
+    repo: &str,
+    tag: &str,
+    release: &Value,
+    arch: &str,
+    platform: Platform,
+) -> Result<Vec<Asset>> {
+    if release["draft"] != false
+        || release["prerelease"] != false
+        || tag.is_empty()
+        || tag.starts_with('.')
+        || tag.contains("..")
+        || !tag
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"-_+.".contains(&b))
+    {
+        return Err("未找到公开的正式版本".into());
+    }
+    let prefix = format!("https://github.com/{repo}/releases/download/{tag}/");
+    let files = release["assets"]
+        .as_array()
+        .ok_or("发布文件格式无效")?
+        .iter()
+        .filter(|file| file["state"] == "uploaded")
+        .filter_map(|file| serde_json::from_value::<Asset>(file.clone()).ok())
+        .filter(|a| {
+            a.url.starts_with(&prefix)
+                && a.digest.as_deref().is_some_and(valid_digest)
+                && project_installer(&a.name, arch, platform)
+        })
+        .collect();
+    Ok(choose(repo, files, arch, None, platform))
+}
+
 async fn resolve(
     client: &Client,
     repo: &str,
-    independent: bool,
+    origin: Origin,
     known: Option<(String, Asset)>,
 ) -> Result<Release> {
     let url = format!("https://api.github.com/repos/{repo}/releases/latest");
-    let (github, status) = tokio::join!(get(client, &url), safety(client, repo, independent));
+    let (github, status) = tokio::join!(
+        get(client, &url),
+        safety(client, repo, origin != Origin::Catalog)
+    );
     if status == "held" {
         return Ok(Release {
             tag: String::new(),
@@ -387,7 +501,7 @@ async fn resolve(
             status,
         });
     }
-    let result = parse_release(repo, github, known.as_ref().map(|p| &p.1), &status);
+    let result = parse_release(repo, github, known.as_ref().map(|p| &p.1), &status, origin);
     if result.as_ref().is_ok_and(|rel| !rel.assets.is_empty()) {
         return result;
     }
@@ -409,12 +523,17 @@ fn parse_release(
     github: Result<String>,
     known: Option<&Asset>,
     status: &str,
+    origin: Origin,
 ) -> Result<Release> {
     let v: Value = serde_json::from_str(&github?).map_err(|_| "无法读取 GitHub 发布信息")?;
     let tag = v["tag_name"].as_str().ok_or("未找到版本号")?.to_string();
-    let list: Vec<Asset> =
-        serde_json::from_value(v["assets"].clone()).map_err(|_| "发布文件格式无效")?;
-    let assets = choose(repo, list, architecture(), known, PLATFORM);
+    let assets = if origin == Origin::Project {
+        project_assets(repo, &tag, &v, architecture(), PLATFORM)?
+    } else {
+        let list: Vec<Asset> =
+            serde_json::from_value(v["assets"].clone()).map_err(|_| "发布文件格式无效")?;
+        choose(repo, list, architecture(), known, PLATFORM)
+    };
     Ok(Release {
         tag,
         notes: v["body"]
@@ -437,33 +556,20 @@ pub async fn release(
     db: &Store,
     cache: &Releases,
 ) -> Result<Release> {
-    let (independent, known) = {
+    let (origin, known) = {
         let store = lock(db)?;
-        let entry = store
-            .catalog
-            .apps
-            .iter()
-            .find(|e| e["fullName"] == repo)
-            .ok_or("目录中没有该项目")?;
-        (
-            entry["manifest"].is_string(),
-            catalog_package(entry, architecture()),
-        )
-    };
-    if let Some((ts, rel)) = lock(cache)?.get(&repo) {
-        if ts.elapsed() < Duration::from_secs(300) {
-            return Ok(rel.clone());
+        let source = release_origin(&repo, &store.catalog.apps)?;
+        if let Some((ts, rel)) = lock(cache)?.get(&repo) {
+            if ts.elapsed() < Duration::from_secs(300) {
+                return Ok(rel.clone());
+            }
         }
-    }
-    let info = resolve(client, &repo, independent, known).await?;
+        source
+    };
+    let info = resolve(client, &repo, origin, known).await?;
     // A sync can move a bundled project under GetFoss review while the request is in flight.
     let store = lock(db)?;
-    if !store
-        .catalog
-        .apps
-        .iter()
-        .any(|a| a["fullName"] == repo && a["manifest"].is_string() == independent)
-    {
+    if release_origin(&repo, &store.catalog.apps)?.0 != origin {
         return Err("应用目录已更新，请重新打开详情".into());
     }
     lock(cache)?.insert(repo, (Instant::now(), info.clone()));
@@ -502,6 +608,111 @@ pub fn approved(cache: &Releases, repo: &str) -> Result<Release> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn only_bundled_projects_can_supplement_the_active_catalog() {
+        let repo = "mg-chao/snow-shot";
+        let (origin, known) = release_origin(repo, &[]).unwrap();
+        assert!(origin == Origin::Project && known.is_none());
+        assert!(release_origin("mg-chao/SNOW-SHOT", &[]).is_err());
+        assert!(release_origin("new/monthly-project", &[]).is_err());
+        let apps = [json!({"fullName":repo})];
+        assert!(release_origin(repo, &apps).unwrap().0 == Origin::Catalog);
+        let apps = [json!({"fullName":repo,"manifest":"x"})];
+        assert!(release_origin(repo, &apps).unwrap().0 == Origin::Scoop);
+    }
+
+    fn project_file(name: &str) -> Value {
+        json!({"name":name,"size":6500,"state":"uploaded",
+            "digest":format!("sha256:{}", "a".repeat(64)),
+            "browser_download_url":format!("https://github.com/a/b/releases/download/v1/{name}")})
+    }
+
+    #[test]
+    fn project_installers_must_match_system_and_architecture() {
+        let files = [
+            "snow-shot-windows-x64-online.exe",
+            "snow-shot-windows-arm64-offline.exe",
+            "snow-shot-macos-x86_64.dmg",
+            "snow-shot-macos-arm64.dmg",
+            "app-universal2.pkg",
+            "setup-i686.exe",
+            "app.msi",
+            "app-windows-x64.zip",
+            "app-mac.zip",
+            "sources.exe",
+            "app_debug.msi",
+            "app-firmware-setup.exe",
+            "sdk.dmg",
+            "app-checksums.exe",
+            "app-src.pkg",
+            "app-win64.pkg",
+            "app-lib-x64.msi",
+            "app-linux-x64.exe",
+            "app-armv7.exe",
+            "app-riscv64.pkg",
+            "app-windows.zip.exe",
+            "app-armhf.exe",
+            "tool-windows-x64.exe",
+            "tool-installer-portable.exe",
+            "tool-updater.exe",
+            "tool-uninstaller.exe",
+            "tool-installer-cli.exe",
+            "exe",
+        ];
+        let release = json!({"draft":false,"prerelease":false,"assets":files.map(project_file)});
+        let names = |arch, platform| {
+            project_assets("a/b", "v1", &release, arch, platform)
+                .unwrap()
+                .into_iter()
+                .map(|a| a.name)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(names("x64", Platform::Windows), [files[0], files[6]]);
+        assert_eq!(names("ARM64", Platform::Windows), [files[1], files[6]]);
+        assert_eq!(names("x86", Platform::Windows), [files[5], files[6]]);
+        assert_eq!(names("x64", Platform::Macos), [files[2], files[4]]);
+        assert_eq!(names("ARM64", Platform::Macos), [files[3], files[4]]);
+    }
+
+    #[test]
+    fn project_releases_require_a_matching_tag_and_complete_uploaded_assets() {
+        let file = project_file("App-setup.exe");
+        let mut release = json!({"draft":false,"prerelease":false,"assets":[file]});
+        let select = |tag: &str, r: &Value| project_assets("a/b", tag, r, "x64", Platform::Windows);
+        assert_eq!(select("v1", &release).unwrap().len(), 1);
+        assert!(select("v2", &release).unwrap().is_empty());
+        for tag in ["", " ", "..", "v1/extra", "v1%2f"] {
+            assert!(select(tag, &release).is_err());
+        }
+        for field in ["draft", "prerelease"] {
+            let mut invalid = release.clone();
+            invalid[field] = json!(true);
+            assert!(select("v1", &invalid).is_err());
+            invalid[field] = Value::Null;
+            assert!(select("v1", &invalid).is_err());
+        }
+        for (field, value) in [
+            ("state", json!("open")),
+            ("size", json!(0)),
+            ("size", json!(1u64 << 35)),
+            ("digest", Value::Null),
+            ("digest", json!("sha256:abcd")),
+            (
+                "browser_download_url",
+                json!("https://github.com/a/c/releases/download/v1/App-setup.exe"),
+            ),
+            ("name", json!("Other.exe")),
+        ] {
+            let mut invalid = release.clone();
+            invalid["assets"][0][field] = value;
+            assert!(select("v1", &invalid).unwrap().is_empty(), "{field}");
+        }
+        release["assets"][0]["digest"] = json!(format!("sha512:{}", "e".repeat(128)));
+        assert_eq!(select("v1", &release).unwrap().len(), 1);
+    }
+
     fn asset(name: &str) -> Asset {
         Asset {
             name: name.to_string(),
@@ -666,16 +877,27 @@ mod tests {
                 "name":a.name, "size":a.size, "browser_download_url":a.url,
                 "digest":digest, "mirror":"https://example.com/forged"
             }]});
-            let rel = parse_release("a/b", Ok(response.to_string()), None, "unknown").unwrap();
+            let rel = parse_release(
+                "a/b",
+                Ok(response.to_string()),
+                None,
+                "unknown",
+                Origin::Catalog,
+            )
+            .unwrap();
             let file = &serde_json::to_value(&rel).unwrap()["assets"][0];
             assert_eq!(file["mirror"], format!("https://gh-proxy.com/{}", a.url));
             assert!(file.get("browser_download_url").is_none());
-            assert!(
-                parse_release("other/repo", Ok(response.to_string()), None, "unknown")
-                    .unwrap()
-                    .assets
-                    .is_empty()
-            );
+            assert!(parse_release(
+                "other/repo",
+                Ok(response.to_string()),
+                None,
+                "unknown",
+                Origin::Catalog
+            )
+            .unwrap()
+            .assets
+            .is_empty());
         }
     }
 

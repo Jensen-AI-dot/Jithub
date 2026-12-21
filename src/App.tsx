@@ -1,24 +1,28 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, ArrowLeftRight, BookOpen, ChartNoAxesColumn, Compass, Download, Heart, LayoutGrid, LibraryBig, LoaderCircle, RefreshCw, Settings2 } from 'lucide-react'
+import { ArrowLeft, ArrowLeftRight, BookOpen, ChartNoAxesColumn, Compass, Download, Heart, LayoutGrid, LibraryBig, LoaderCircle, RefreshCw, Settings2, Sparkles } from 'lucide-react'
 import * as api from './bridge'
 import {useCharts} from './Charts'
 import { MonthlyPage, useMonthly } from './Monthly'
+import { directory } from './directory'
 import {useUpdate} from './Update'
-import { platformLabel, withCharts, active, prepare, query, putTransfer, type Item, type Startup, type Transfer } from './model'
+import { withCharts, active, prepare, query, putTransfer, type Item, type Startup, type Transfer } from './model'
 import { Browse, Explore, type BrowsePage } from './Browse'
 import { collections, recordListings, type Collection, type Listings } from './discovery'
 import { Alternatives } from './AlternativePage'
 import type { Topic } from './alternatives'
+import { AssistantContext, useAssistantSettings } from './AssistantSettings'
+import { Assistant } from './Assistant.tsx'
 import { SearchBox } from './SearchBox'
 import Details from './Details'
 import { available, runBatch, type Inventory, type Operation } from './software'
 import { Library, Downloads } from './Library'
+import { Favorites } from './Favorites'
 import Settings, { getTheme } from './Settings'
 import type { CategoryId } from './upstream/categories'
 import type { Actions } from './ui'
 
 const navigation = [
-  ['explore', '发现', Compass], ['apps', '应用分类', LayoutGrid], ['alternatives', '开源替代', ArrowLeftRight], ['charts', '热门排行', ChartNoAxesColumn], ['monthly', '每月精选', BookOpen],
+  ['explore', '发现', Compass], ['apps', '应用分类', LayoutGrid], ['alternatives', '开源替代', ArrowLeftRight], ['assistant', 'AI 助手', Sparkles], ['charts', '热门排行', ChartNoAxesColumn], ['monthly', '每月精选', BookOpen],
   ['saved', '我的收藏', Heart], ['downloads', '下载中心', Download], ['library', '软件库', LibraryBig],
   ['settings', '设置', Settings2],
 ] as const
@@ -29,6 +33,8 @@ export default function App({ initial }: { initial: Startup }) {
   const {platform} = initial.machine
   const mac = platform === 'macos'
   const [catalog, setCatalog] = useState(initial.catalog)
+  const assistant = useAssistantSettings()
+  const [request,setRequest] = useState('')
   const [topic, setTopic] = useState<Topic>()
   const [shelf, setShelf] = useState<Collection>('picks')
   const listingKey = 'jithub.listings.'+platform
@@ -82,7 +88,8 @@ export default function App({ initial }: { initial: Startup }) {
     timer.current = window.setTimeout(() => setToast(''), 4200)
   }, [])
   const chart = useCharts(initial.charts)
-  const items = useMemo(() => prepare(withCharts(catalog,chart.data), platform), [catalog,chart.data,platform])
+  const apps = useMemo(() => prepare(withCharts(catalog,chart.data), platform), [catalog,chart.data,platform])
+  const items = useMemo(() => directory(apps), [apps])
   const matches = useMemo(() => {
     if (!text.trim()) return items
     const base = searchGroup ? items.filter(app => app.groups.includes(searchGroup)) : items
@@ -146,7 +153,8 @@ export default function App({ initial }: { initial: Startup }) {
     if (!text.trim()) setSearchGroup('')
     setText(value)
   }
-  function go(next: Page) {
+  function go(next: Page, prompt = '') {
+    setRequest(prompt)
     setDialog(undefined); setText(''); setPage(next)
     main.current?.scrollTo(0, 0)
   }
@@ -159,7 +167,7 @@ export default function App({ initial }: { initial: Startup }) {
       const now = Date.now()
       setListings(prior => recordListings(next.apps.filter(a => a.downloads?.[platform]?.file),prior,now))
       setCatalog(next)
-      if (section !== 'library') notice(next.generatedAt === catalog.generatedAt ? '应用目录已是最新' : `已更新目录，共 ${next.apps.length} 个 ${platformLabel[platform]} 项目`)
+      if (section !== 'library') notice(next.generatedAt === catalog.generatedAt ? '应用目录已是最新' : `已更新目录，共 ${directory(prepare(next.apps,platform)).length} 个项目`)
     } catch (e) {
       status = '同步失败，已按本地目录检查'
       notice(`同步失败，继续使用本地目录。${e}`)
@@ -185,22 +193,28 @@ export default function App({ initial }: { initial: Startup }) {
       else notice(errors[0] || (operation === 'uninstall' ? '已打开卸载入口，操作后请重新检查' : `${list[0].title} 的${operation === 'upgrade' ? '更新' : '安装'}命令已完成`))
     } finally { setInstalling('') }
   }
+  const favorites = useMemo(() => {
+    const names = new Map(items.map(i => [i.fullName.toLowerCase(),i.fullName]))
+    return new Map(saved.map(id => [names.get(id.toLowerCase()) ?? id,id]))
+  }, [items,saved])
   const actions: Actions = {
-    platform, saved: new Set(saved), installed, updates, busy,
+    platform, saved: new Set(favorites.keys()), installed, updates, busy,
     open(item, focusFile = false) { setToast(''); setDialog({ item, focusFile }) },
     async save(item) {
-      const add = !saved.includes(item.fullName)
+      const prior = favorites.get(item.fullName)
+      const add = prior === undefined
       try {
-        setSaved(await api.favorite(item.fullName, add, saved))
+        setSaved(await api.favorite(prior ?? item.fullName, add, saved))
         notice(`${add ? '已收藏' : '已取消收藏'} ${item.title}`)
       } catch (e) { notice(String(e)) }
     },
   }
   const browse = () => go('apps')
-  return <div className="shell">
+  return <AssistantContext.Provider value={assistant}><div className="shell">
     <aside>
       <button className="brand" aria-label="Jithub 首页" onClick={() => go('explore')}><img src="/jithub.svg" alt=""/><span>Jithub</span></button>
       <nav aria-label="主导航">{navigation.map(([id, title, Glyph]) => {
+        if (id === 'assistant' && assistant.disabled) return null
         const count = id === 'downloads' ? busy.size : id === 'library' && remind ? updates.size : id === 'settings' && update.check?.available ? 1 : 0
         return <button key={id} title={title} className={'nav-' + id} aria-label={title} aria-current={selected === id ? 'page' : undefined} onClick={() => go(id)}>
           <Glyph size={20}/><span>{title}</span>{count > 0 && <b>{count}</b>}
@@ -217,10 +231,12 @@ export default function App({ initial }: { initial: Startup }) {
         </div>
       </div></header>
       <main ref={main}><div className={'content ' + section}>
-        {section === 'explore' ? <Explore listings={listings} shelf={shelf} select={setShelf} items={items} index={index} actions={actions} go={go} monthly={monthly}/> :
-          section === 'alternatives' ? <Alternatives items={items} actions={actions} selected={topic} select={setTopic}/> :
+        {section === 'explore' ? <Explore listings={listings} shelf={shelf} select={setShelf} items={apps} index={index} actions={actions} go={go} monthly={monthly}/> :
+          section === 'assistant' ? <Assistant initial={request} items={apps} actions={actions}/> :
+          section === 'alternatives' ? <Alternatives items={apps} actions={actions} selected={topic} select={setTopic}/> :
           section === 'monthly' ? <MonthlyPage monthly={monthly} actions={actions}/> :
-          section === 'saved' || section === 'library' ? <Library key={section} saved={section === 'saved'} items={items} index={index} actions={actions} scanning={scanning || syncing} scan={sync} browse={browse} installing={installing}
+          section === 'saved' ? <Favorites items={items} platforms={catalog.platforms} actions={actions} browse={browse} notice={notice}/> :
+          section === 'library' ? <Library items={items} index={index} actions={actions} scanning={scanning || syncing} scan={sync} browse={browse} installing={installing}
             inventory={inventory} checked={checked} date={date} manage={manage} packages={initial.machine.packages}
             remind={remind} toggleReminder={() => savePreferences({ ignored, remind: !remind })} ignore={ignore}/> :
           section === 'downloads' ? <Downloads receive={receive} update={update} removeTransfer={async id => {
@@ -229,13 +245,15 @@ export default function App({ initial }: { initial: Startup }) {
             notice('已删除下载记录')
           }} showUpdate={() => go('settings')} history={history} index={index} actions={actions} notice={notice} browse={browse}/> :
           section === 'settings' ? <Settings update={update} machine={initial.machine} theme={theme} onTheme={setTheme} count={items.length} date={date} sync={sync} syncing={syncing || scanning || !!installing} notice={notice}/> :
-          <Browse compare={t => { setTopic(t); go('alternatives') }} listings={listings} searchFilter={[searchGroup, setSearchGroup]} chart={chart} monthly={monthly} key={section} items={matches} actions={actions} page={section} text={text.trim()} notice={notice}/>}
+          <Browse assist={assistant.disabled ? undefined : () => go('assistant', text.trim())} compare={t => { setTopic(t); go('alternatives') }} listings={listings} searchFilter={[searchGroup, setSearchGroup]} chart={chart} monthly={monthly} key={section} items={section === 'apps' || section === 'search' ? matches : apps} actions={actions} page={section} text={text.trim()} notice={notice}/>}
       </div></main>
     </div>
-    {dialog ? <Details items={items} key={dialog.item.fullName} catalog={catalog} item={index.get(dialog.item.fullName) ?? dialog.item} machine={initial.machine} actions={actions} focusFile={dialog.focusFile}
+    {dialog ? <Details items={apps} issue={monthly.issues.find(i => i.number === dialog.item.projectIssue)} key={dialog.item.fullName} catalog={catalog} item={index.get(dialog.item.fullName) ?? dialog.item} machine={initial.machine} actions={actions} focusFile={dialog.focusFile}
       transfer={history.find(t => (active(t) || t.status === 'paused') && t.repo === dialog.item.fullName)} installing={installing} checking={scanning || syncing} managed={inventory.managed.includes(dialog.item.fullName)}
       install={item => manage([item], item.fullName in installed ? 'upgrade' : 'install')}
       close={() => setDialog(undefined)} downloads={() => go('downloads')} onDownload={receive} toast={toast} notice={notice}/> :
       toast && <div className="toast" role="status">{toast}</div>}
-  </div>
+    {monthly.reader(actions.open)}
+    {assistant.dialog}
+  </div></AssistantContext.Provider>
 }

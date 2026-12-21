@@ -46,7 +46,7 @@ pub(crate) fn cached(store: &Storage, repo: &str, rev: &str) -> Translations {
 }
 
 fn current(store: &Storage, repo: &str, rev: &str) -> Result<String> {
-    store.require(repo)?;
+    store.require_directory(repo)?;
     let (text, path): (String, String) = store
         .db
         .query_row("SELECT body,path FROM readmes WHERE repo=?1", [repo], |r| {
@@ -210,7 +210,7 @@ pub async fn translate_notes(
     let client = app.translator.lock().await;
     let key = notes_key(repo);
     let source = |store: &Storage| -> Result<String> {
-        store.require(repo)?;
+        store.require_directory(repo)?;
         let rel = crate::release::approved(&app.releases, repo)?;
         if rel.notes.is_empty() || notes_revision(&rel) != rev {
             return Err(STALE.into());
@@ -319,6 +319,53 @@ mod tests {
             )
             .unwrap();
         app
+    }
+
+    #[tokio::test]
+    async fn directory_translations_require_a_current_document_or_release() {
+        use crate::release::Release;
+        use std::time::Instant;
+        let app = with_readme("First");
+        let readme_rev = revision("First", "README.md");
+        let rel = Release {
+            tag: "v1".into(),
+            notes: "First".into(),
+            published: String::new(),
+            assets: vec![],
+            held: false,
+            fallback: false,
+            status: "unlisted".into(),
+        };
+        let rev = notes_revision(&rel);
+        let body = Translations::from([("0:5".into(), "第一".into())]);
+        let notes = Translations::from([("0:5".into(), "首项".into())]);
+        for id in ["wireshark/wireshark", "new/unreviewed", "@monthly/128"] {
+            {
+                let db = lock(&app.db).unwrap();
+                db.db
+                    .execute(
+                        "INSERT INTO readmes VALUES(?1,'First','README.md',0,unixepoch())",
+                        [id],
+                    )
+                    .unwrap();
+                merge(&db, id, &readme_rev, &body).unwrap();
+                merge(&db, &notes_key(id), &rev, &notes).unwrap();
+                lock(&app.releases)
+                    .unwrap()
+                    .insert(id.into(), (Instant::now(), rel.clone()));
+            }
+            let readme = translate(&app, id, &readme_rev, &[[0, 5]]).await;
+            let log = translate_notes(&app, id, &rev, &[[0, 5]]).await;
+            if id == "wireshark/wireshark" {
+                assert_eq!(readme.unwrap(), body);
+                assert_eq!(log.unwrap(), notes);
+                assert!(translate(&app, id, &rev, &[[0, 5]]).await.is_err());
+                lock(&app.releases).unwrap().get_mut(id).unwrap().1.held = true;
+                assert!(translate_notes(&app, id, &rev, &[[0, 5]]).await.is_err());
+            } else {
+                assert!(readme.is_err() && log.is_err());
+            }
+        }
     }
 
     #[tokio::test]

@@ -1,6 +1,7 @@
+import {setupJson, type SetupList} from './setupLists.ts'
 import {invoke, isTauri} from '@tauri-apps/api/core'
 import {listen} from '@tauri-apps/api/event'
-import type {Charts,Catalog,DownloadSource,Monthly,Startup,Transfer,Release,Readme,TextRange,Translations} from './model.ts'
+import type {Charts,Catalog,DownloadSource,Monthly,MonthlyInfo,Startup,Transfer,Release,Readme,TextRange,Translations} from './model.ts'
 import type {Inventory,Operation} from './software.ts'
 
 export const desktop=isTauri()
@@ -23,6 +24,31 @@ export function favorite(repo:string,saved:boolean,prior:string[]):Promise<strin
   const list=saved?[repo,...prior]:prior.filter(x=>x!==repo)
   localStorage.setItem('preview.saved',JSON.stringify(list));return Promise.resolve(list)
 }
+const previewLists = 'preview.setupLists'
+export async function getSetupLists(): Promise<SetupList[]> {
+  if (desktop) return invoke('get_setup_lists')
+  return JSON.parse(localStorage.getItem(previewLists) ?? '[]')
+}
+export async function saveSetupList(id: number | null, name: string, repos: string[]): Promise<SetupList> {
+  if (desktop) return invoke('save_setup_list',{id,name,repos})
+  const lists = await getSetupLists()
+  const saved = {id:id ?? Date.now(),name,repos}
+  localStorage.setItem(previewLists,JSON.stringify(id === null ? [...lists,saved] : lists.map(l => l.id === id ? saved : l)))
+  return saved
+}
+export async function deleteSetupList(id: number) {
+  if (desktop) return invoke<void>('delete_setup_list',{id})
+  localStorage.setItem(previewLists,JSON.stringify((await getSetupLists()).filter(l => l.id !== id)))
+}
+export async function exportSetupList(list: SetupList): Promise<string> {
+  if (desktop) return invoke('export_setup_list',{id:list.id})
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([setupJson(list)],{type:'application/json'}))
+  link.download = 'Jithub-' + list.id + '.json'
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href),1000)
+  return link.download
+}
 export type Check = { source:'github'|'modelscope'; available:boolean; release:{version:string;target:string;file:string;size:number;sha256:string;publishedAt:string;notes:string} }
 export const checkUpdate=()=>call<Check>('check_update')
 export const downloadUpdate=(sha256:string)=>invoke<Transfer>('download_update',{sha256})
@@ -30,6 +56,8 @@ export const installUpdate=(id:number)=>invoke<void>('install_update',{id})
 export const refreshCharts=(manual:boolean)=>call<Charts>('refresh_charts',{manual})
 export const sync=()=>call<Catalog>('sync_catalog')
 export const refreshMonthly=()=>call<Monthly>('refresh_monthly')
+export const monthlyInfo=(number:number,repo:string)=>call<MonthlyInfo>('monthly_info',{number,repo})
+export const monthlyDocument=(number:number,repo?:string)=>call<Readme>('monthly_document',{number,repo:repo??null})
 export const monthlyIcons=(repos:string[])=>call<Record<string,string>>('monthly_icons',{repos})
 export async function openMonthly(number:number,repo?:string):Promise<void>{
   if(desktop)return invoke('open_monthly',{number,repo:repo??null})
@@ -64,4 +92,9 @@ export function searchGithub(query:string):Promise<void>{
 export function github(repo:string,releases=false):Promise<void>{
   if(desktop)return invoke('github',{repo,releases})
   window.open(`https://github.com/${repo}${releases?'/releases':''}`,'_blank','noopener,noreferrer');return Promise.resolve()
+}
+
+export function askAI(request:import('./assistant').Config & {task:import('./assistant').Task;input:string}){
+  if(!desktop)throw Error('请通过 Jithub 桌面程序调用模型')
+  return invoke<string>('ask_ai',{request})
 }

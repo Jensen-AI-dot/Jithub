@@ -1,5 +1,6 @@
 import { ArrowUpRight, FolderOpen, Monitor, Moon, RefreshCw, Sun } from 'lucide-react'
 import { platformLabel, type Machine } from './model'
+import { AssistantSetting } from './AssistantSettings'
 import { Update, type UpdateState } from './Update'
 import * as api from './bridge'
 import license from '../LICENSE?raw'
@@ -26,18 +27,19 @@ export default function Settings({ update, machine, theme, onTheme, count, date,
         <div className="segmented" role="group" aria-label="外观">{themes.map(([value, label, Glyph]) =>
           <button key={value} aria-pressed={theme === value} onClick={() => onTheme(value)}><Glyph size={16}/>{label}</button>)}</div>
       </div>
+      <AssistantSetting/>
       <div className="setting">
         <div><strong>下载位置</strong><p>{machine.directory}</p></div>
         <button className="secondary" onClick={() => api.reveal().catch(e => notice(String(e)))}><FolderOpen size={16}/>打开文件夹</button>
       </div>
       <div className="setting">
-        <div><strong>应用目录</strong><p>{count} 个 {platformLabel[machine.platform]} 项目 · GetFoss 目录生成于 {date}</p></div>
+        <div><strong>应用目录</strong><p>{count} 个项目 · GetFoss 目录生成于 {date}</p></div>
         <button className="secondary" disabled={syncing} onClick={sync}><RefreshCw size={16} className={syncing ? 'spin' : ''}/>{syncing ? '同步中…' : '同步目录'}</button>
       </div>
     </section>
     <section className="about">
       <div className="inline"><img src="/jithub.svg" alt="" width="52" height="52"/><div><h2>Jithub</h2><p>版本 {version} · {platformLabel[machine.platform]} {machine.arch}</p></div></div>
-      <p>应用目录来自 <button className="link" onClick={() => api.github('Setups-Works/getfoss').catch(e => notice(String(e)))}>GetFoss <ArrowUpRight size={14}/></button>{machine.platform === 'windows' && ' 和 Scoop'}。应用图标、截图和软件归各自的权利人所有。</p>
+      <p>应用目录来自 <button className="link" onClick={() => api.github('Setups-Works/getfoss').catch(e => notice(String(e)))}>GetFoss <ArrowUpRight size={14}/></button>{machine.platform === 'windows' && '、Scoop'} 和 HelloGitHub。应用图标、截图和软件归各自的权利人所有。</p>
       <p>「每月精选」内置《HelloGitHub》第 105 至 128 期，每天检查新刊并缓存图标和中文简介。月刊摘录按 CC BY-NC-ND 4.0 授权。项目图标和头像归各自权利人所有。</p>
       <p>收藏与下载记录保存在本机。热门排行会定时从 GitHub 更新星标，打开详情时会读取项目说明和发行信息。</p>
       <p>项目介绍优先显示作者提供的中文版。只有你主动翻译时，Jithub 才会把待翻译的 README 正文发送给哔哩哔哩的 Index-Translate-35B-A3B。译文保存在本机，可随时切回原文。</p>

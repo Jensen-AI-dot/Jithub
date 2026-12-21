@@ -1,10 +1,12 @@
 //! HelloGitHub is a reading list. Its entries cannot authorize downloads or installs.
 use crate::{
+    project,
     release::get,
     store::{lock, valid_repo, Result, Storage},
     Shared,
 };
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use std::{collections::HashSet, sync::LazyLock};
 
 mod icons;
@@ -201,6 +203,83 @@ fn parse_issue(number: u32, text: &str) -> Result<Issue> {
     Ok(issue)
 }
 
+#[derive(Default, Serialize)]
+pub struct Info {
+    stars: Option<u64>,
+    license: String,
+    topics: Vec<String>,
+    tag: String,
+    notes: String,
+    published: String,
+}
+
+fn extract_info(repo: &Value, release: &Value) -> Info {
+    let mut info = Info {
+        stars: repo["stargazers_count"].as_u64(),
+        license: repo["license"]["spdx_id"]
+            .as_str()
+            .filter(|s| *s != "NOASSERTION")
+            .unwrap_or_default()
+            .to_owned(),
+        topics: repo["topics"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .map(str::to_owned)
+            .collect(),
+        ..Info::default()
+    };
+    if release["draft"] != true && release["prerelease"] != true {
+        info.tag = release["tag_name"].as_str().unwrap_or_default().to_owned();
+        info.notes = release["body"]
+            .as_str()
+            .unwrap_or_default()
+            .chars()
+            .take(12000)
+            .collect();
+        info.published = release["published_at"]
+            .as_str()
+            .unwrap_or_default()
+            .to_owned();
+    }
+    info
+}
+
+pub async fn info(app: &Shared, number: u32, repo: &str) -> Result<Info> {
+    Monthly::cached(&*lock(&app.db)?).github_url(number, Some(repo))?;
+    let url = format!("https://api.github.com/repos/{repo}");
+    let parse = |response: Result<String>| {
+        response
+            .ok()
+            .and_then(|s| serde_json::from_str(&s).ok())
+            .unwrap_or(Value::Null)
+    };
+    // Catalog details already obtain the release through the package checks.
+    if crate::store::is_project(repo) {
+        let meta = get(&app.client, &url).await;
+        return Ok(extract_info(&parse(meta), &Value::Null));
+    }
+    let latest = format!("{url}/releases/latest");
+    let (meta, release) = tokio::join!(get(&app.client, &url), get(&app.client, &latest));
+    Ok(extract_info(&parse(meta), &parse(release)))
+}
+
+pub async fn document(app: &Shared, number: u32, repo: Option<&str>) -> Result<project::Readme> {
+    Monthly::cached(&*lock(&app.db)?).github_url(number, repo)?;
+    if let Some(repo) = repo {
+        return project::cached_document(app, repo, project::fetch(app, repo)).await;
+    }
+    // '@' is never valid in a repository identifier.
+    project::cached_document(app, &format!("@monthly/{number}"), async {
+        let path = format!("content/HelloGitHub{number}.md");
+        let text = get(&app.client, &format!("{SOURCE}/{path}")).await?;
+        parse_issue(number, &text)?;
+        Ok((text, path))
+    })
+    .await
+}
+
 pub async fn refresh(app: &Shared) -> Result<Monthly> {
     let _guard = app.monthly_sync.lock().await;
     let current = Monthly::cached(&*lock(&app.db)?);
@@ -212,15 +291,17 @@ pub async fn refresh(app: &Shared) -> Result<Monthly> {
         numbers.pop();
     }
     let mut issues = Vec::new();
+    let mut documents = Vec::new();
     for number in numbers {
-        let text = get(
-            &app.client,
-            &format!("{SOURCE}/content/HelloGitHub{number}.md"),
-        )
-        .await?;
+        let path = format!("content/HelloGitHub{number}.md");
+        let text = get(&app.client, &format!("{SOURCE}/{path}")).await?;
         issues.push(parse_issue(number, &text)?);
+        documents.push((number, text, path));
     }
     let feed = current.updated(issues)?;
+    for (number, text, path) in documents {
+        project::save_document(app, &format!("@monthly/{number}"), text, path)?;
+    }
     feed.save(&*lock(&app.db)?)?;
     Ok(feed)
 }
@@ -229,6 +310,83 @@ pub async fn refresh(app: &Shared) -> Result<Monthly> {
 mod tests {
     use super::*;
     use rusqlite::Connection;
+
+    #[tokio::test]
+    async fn monthly_info_rejects_foreign_projects_and_urls_before_fetching() {
+        let app = crate::Services::open(":memory:".into(), std::env::temp_dir(), |_| {}).unwrap();
+        assert!(info(&app, 0, "da-luce/astroterm").await.is_err());
+        assert!(info(&app, 127, "da-luce/astroterm").await.is_err());
+        assert!(info(&app, 128, "https://example.org").await.is_err());
+    }
+
+    #[test]
+    fn monthly_info_keeps_only_public_fields_and_tolerates_missing_data() {
+        use serde_json::json;
+        let repo = json!({"stargazers_count": 21, "license": {"spdx_id":"MIT"},
+            "topics":["rust", null], "html_url":"https://example.org"});
+        let release = json!({"tag_name":"v1", "published_at":"2026-01-01T00:00:00Z",
+            "body":"说明", "assets":[{"url":"https://example.org/file"}]});
+        let data = serde_json::to_value(extract_info(&repo, &release)).unwrap();
+        assert_eq!(
+            data,
+            json!({"stars":21, "license":"MIT", "topics":["rust"],
+            "tag":"v1", "published":"2026-01-01T00:00:00Z", "notes":"说明"})
+        );
+        let partial = extract_info(&repo, &json!({"prerelease":true, "tag_name":"beta"}));
+        assert_eq!(partial.stars, Some(21));
+        assert!(partial.tag.is_empty());
+        let long = extract_info(
+            &Value::Null,
+            &json!({"tag_name":"v2", "body":"界".repeat(12001)}),
+        );
+        assert_eq!(long.stars, None);
+        assert_eq!(long.notes.chars().count(), 12000);
+    }
+
+    #[tokio::test]
+    async fn monthly_document_checks_membership_before_reading_cached_text() {
+        let app = crate::Services::open(":memory:".into(), std::env::temp_dir(), |_| {}).unwrap();
+        let repo = "da-luce/astroterm";
+        lock(&app.db)
+            .unwrap()
+            .db
+            .execute(
+                "INSERT INTO readmes(repo, body, path, clipped, stamp) VALUES
+             ('@monthly/128','月刊原文','content/HelloGitHub128.md',0,unixepoch()),
+             (?1,'项目说明','README.md',1,unixepoch())",
+                [repo],
+            )
+            .unwrap();
+        let issue = serde_json::to_value(document(&app, 128, None).await.unwrap()).unwrap();
+        assert_eq!(issue["text"], "月刊原文");
+        assert_eq!(issue["stale"], false);
+        let readme = serde_json::to_value(document(&app, 128, Some(repo)).await.unwrap()).unwrap();
+        assert_eq!(readme["text"], "项目说明");
+        assert_eq!(readme["truncated"], true);
+        assert!(document(&app, 0, None).await.is_err());
+        assert!(document(&app, 127, Some(repo)).await.is_err());
+        assert!(document(&app, 128, Some("https://example.org"))
+            .await
+            .is_err());
+        assert!(crate::project::readme(&app, repo).await.is_err());
+        assert!(lock(&app.db).unwrap().require(repo).is_err());
+    }
+
+    #[tokio::test]
+    #[ignore = "reads one public HelloGitHub issue and a featured repository README"]
+    async fn live_monthly_document() {
+        let app = crate::Services::open(":memory:".into(), std::env::temp_dir(), |_| {}).unwrap();
+        for (repo, marker) in [
+            (None, "第 128 期"),
+            (Some("da-luce/astroterm"), "astroterm"),
+        ] {
+            let doc = serde_json::to_value(document(&app, 128, repo).await.unwrap()).unwrap();
+            let text = doc["text"].as_str().unwrap();
+            assert!(text.to_lowercase().contains(marker));
+            assert_eq!(doc["stale"], false);
+            println!("{}: {} chars", doc["path"], text.chars().count());
+        }
+    }
 
     #[test]
     fn only_numbered_repository_links_are_accepted() {
@@ -365,6 +523,16 @@ mod tests {
         let app = crate::Services::open(":memory:".into(), std::env::temp_dir(), |_| {}).unwrap();
         let next = refresh(&app).await.unwrap();
         let top = &next.issues[0];
+        let body: String = lock(&app.db)
+            .unwrap()
+            .db
+            .query_row(
+                "SELECT body FROM readmes WHERE repo=?1",
+                [format!("@monthly/{}", top.number)],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(&parse_issue(top.number, &body).unwrap(), top);
         println!(
             "HelloGitHub {}: {} projects",
             top.number,

@@ -40,27 +40,30 @@ export function Explore({ items, index, actions, go, monthly, listings, shelf, s
 }
 
 const titles = { apps: '全部应用', charts: '热门排行', ...collections, search: '搜索结果' }
-export function Browse({ page, compare, items, listings, searchFilter, actions, text, notice, chart, monthly }: CatalogProps & {
+export function Browse({ page, assist, compare, items, listings, searchFilter, actions, text, notice, chart, monthly }: CatalogProps & {
+  assist?: () => void
   compare: (topic: Topic) => void
   searchFilter: [CategoryId | '', (group: CategoryId | '') => void]
   chart: ChartState; page: Exclude<BrowsePage, 'explore'>; text: string; notice: (s: string) => void
 }) {
   const filter = useState<CategoryId | ''>('')
   const [group, setGroup] = page === 'search' ? searchFilter : filter
+  const [source, setSource] = useState('')
   const [sort, setSort] = useState<SortMode>('stars')
   const [limit, setLimit] = useState(36)
   const search = page === 'search', ranked = page === 'charts'
   const view = useMemo(() => {
-    if (search) return sort === 'stars' ? items : query(items, '', sort)
-    const base = group ? items.filter(app => app.groups.includes(group)) : items
+    const filtered = source ? items.filter(a => !!a.projectIssue === (source === 'projects')) : items
+    if (search) return sort === 'stars' ? filtered : query(filtered, '', sort)
+    const base = group ? filtered.filter(app => app.groups.includes(group)) : filtered
     if (page === 'apps' || page === 'charts') return query(base, '', sort)
     return collection(page,base,actions.platform,listings)
-  }, [items, page, search, group, sort, actions.platform, listings])
-  const projects = useMemo(() => search && !group ? searchIssues(monthly.issues, text, view) : [], [search, group, monthly.issues, text, view])
+  }, [items, page, search, source, group, sort, actions.platform, listings])
+  const projects = useMemo(() => search && !group && !source ? searchIssues(monthly.issues, text, view) : [], [search, source, group, monthly.issues, text, view])
   const githubSearch = () => api.searchGithub(text).catch(e => notice(String(e)))
   return <>
     <div className="page-title"><h1>{titles[page]} <small>{view.length + projects.length}</small></h1>
-      {search && <button className="link" onClick={githubSearch}>在 GitHub 搜索 <ArrowUpRight size={16}/></button>}
+      {search && <div className="inline">{assist && <button className="link" onClick={assist}>用助手查找</button>}<button className="link" onClick={githubSearch}>在 GitHub 搜索 <ArrowUpRight size={16}/></button></div>}
       {page === 'apps' && <span className="muted">{platformLabel[actions.platform]}</span>}
       {ranked && <ChartStatus chart={chart} items={items}/>}
     </div>
@@ -74,11 +77,19 @@ export function Browse({ page, compare, items, listings, searchFilter, actions, 
         </select><ChevronDown size={15}/>
       </label>
       {(page === 'apps' || search) && <label className="selection">
+        <select aria-label="目录来源" value={source} onChange={e => { setSource(e.target.value); if (e.target.value === 'projects' && sort === 'recent') setSort('stars'); setLimit(36) }}>
+          <option value="">全部来源</option>
+          <option value="apps">{actions.platform === 'windows' ? 'GetFoss / Scoop' : 'GetFoss'}</option>
+          <option value="projects">月刊收录</option>
+        </select><ChevronDown size={15}/>
+      </label>}
+      {(page === 'apps' || search) && <label className="selection">
         <select aria-label="排序" value={sort} onChange={e => { setSort(e.target.value as SortMode); setLimit(36) }}>
-          <option value="stars">{search ? '相关度优先' : '最受欢迎'}</option><option value="recent">最近活跃</option><option value="name">名称排序</option>
+          <option value="stars">{search ? '相关度优先' : source === 'projects' ? '收录顺序' : source === 'apps' ? '最受欢迎' : '默认排序'}</option>{source !== 'projects' && <option value="recent">最近活跃</option>}<option value="name">名称排序</option>
         </select><ChevronDown size={15}/>
       </label>}
     </div>}
+    {source === 'projects' && <p className="chart-caption">项目来自 HelloGitHub。打开详情后会检查适合本机的安装包。</p>}
     {search && <AlternativeHint text={text} items={view} compare={compare}/>}
     {view.length > 0 ? <Grid text={text} group={group} ranked={ranked} items={view.slice(0, limit)} actions={actions}/> :
       !projects.length && <Empty search title="没有找到匹配的应用" detail={group ? '试试其他分类或选择全部分类。' : '可以换个关键词，或在 GitHub 上继续搜索。'}/>}

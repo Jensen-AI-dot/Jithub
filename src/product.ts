@@ -20,6 +20,7 @@ const features: Record<string,string[]> = {
   'team-spotube/spotube':['音乐播放','歌单管理'],
   'localsend/localsend':['文件传输','局域网互传','发送文字'],
   'sharex/sharex':['屏幕截图','屏幕录制','图片标注'],
+  'mg-chao/snow-shot':['屏幕截图','屏幕录制','文字识别'],
   'obsproject/obs-studio':['屏幕录制','直播推流','多场景切换'],
   'freecad/freecad':['参数化建模','草图约束','工程制图'],
   'pbatard/rufus':['启动盘制作','写入系统镜像'],
@@ -59,12 +60,12 @@ const topics: Record<string,string> = {
   'text-editor':'文本编辑', 'pdf-editor':'PDF 编辑', 'ad-blocker':'广告过滤',
 }
 
-export function highlights(item: Item) {
+export function highlights(item: Pick<Item, 'fullName'|'topics'>) {
   return features[item.fullName.toLowerCase()] ??
     [...new Set(item.topics.map(t=>topics[t]).filter(t=>typeof t==='string'))].slice(0,3)
 }
 
-export function similar(item: Item, items: Item[]) {
+export function similar(item: Pick<Item, 'fullName'|'summary'|'topics'>, items: Item[]) {
   const tags = highlights(item)
   const purposes = new Set(keywords(item.fullName.toLowerCase(),item.summary))
   return items.filter(a=>a.fullName!==item.fullName).map(app=>{

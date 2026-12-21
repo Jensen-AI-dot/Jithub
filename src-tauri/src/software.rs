@@ -76,12 +76,17 @@ pub struct Inventory {
 }
 
 pub fn inventory(app: Shared) -> Result<Inventory> {
-    let repos = lock(&app.db)?
+    let mut repos: Vec<_> = lock(&app.db)?
         .catalog
         .apps
         .iter()
         .filter_map(|a| a["fullName"].as_str().map(String::from))
         .collect();
+    for repo in platform::packages().keys() {
+        if crate::store::is_project(repo) && !repos.iter().any(|id| id.eq_ignore_ascii_case(repo)) {
+            repos.push(repo.to_string());
+        }
+    }
     let versions = platform::inventory(repos);
     let managed = versions
         .keys()
@@ -124,7 +129,10 @@ async fn execute(
         if operation == Operation::Uninstall {
             return platform::uninstall_entry(&repo);
         }
-        release::approved(&app.releases, &repo)?;
+        let confirmed = release::approved(&app.releases, &repo)?;
+        if crate::store::is_project(&repo) && confirmed.assets.is_empty() {
+            return Err("未找到适合这台电脑的安装包".into());
+        }
         platform::install(&repo, operation == Operation::Upgrade)
     })
     .await
@@ -144,7 +152,10 @@ pub async fn manage(
     {
         let store = lock(&app.db)?;
         store.installer.ensure_idle()?;
-        store.require(&repo)?;
+        store.require_directory(&repo)?;
+        if crate::store::is_project(&repo) && !platform::packages().contains_key(repo.as_str()) {
+            return Err("此项目暂无可用的包管理器映射".into());
+        }
     }
     let result = execute(&app, &repo, operation, version.as_deref()).await;
     lock(&app.db)?.record_action(&repo, operation, version.as_deref().unwrap_or(""), &result)?;

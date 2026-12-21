@@ -1,6 +1,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 use jithub::{
-    charts, download as downloads, monthly, platform, project, release as releases, software,
+    ai, charts, download as downloads, monthly, platform, project, release as releases,
+    setup_lists, software,
     store::{lock, Catalog, Result, Transfer},
     translation, update, Services, Shared, Startup,
 };
@@ -10,6 +11,10 @@ use tauri::{Emitter, Manager, State};
 #[tauri::command]
 fn startup(app: State<'_, Shared>) -> Result<Startup> {
     app.startup()
+}
+#[tauri::command]
+async fn ask_ai(request: ai::Request) -> Result<String> {
+    ai::ask(request).await
 }
 #[tauri::command]
 async fn check_update(app: State<'_, Shared>) -> Result<update::Check> {
@@ -33,6 +38,18 @@ async fn sync_catalog(app: State<'_, Shared>) -> Result<Catalog> {
 #[tauri::command]
 async fn refresh_monthly(app: State<'_, Shared>) -> Result<monthly::Monthly> {
     monthly::refresh(&app).await
+}
+#[tauri::command]
+async fn monthly_document(
+    number: u32,
+    repo: Option<String>,
+    app: State<'_, Shared>,
+) -> Result<project::Readme> {
+    monthly::document(&app, number, repo.as_deref()).await
+}
+#[tauri::command]
+async fn monthly_info(number: u32, repo: String, app: State<'_, Shared>) -> Result<monthly::Info> {
+    monthly::info(&app, number, &repo).await
 }
 #[tauri::command]
 async fn monthly_icons(
@@ -114,6 +131,30 @@ fn favorite(repo: String, saved: bool, app: State<'_, Shared>) -> Result<Vec<Str
     lock(&app.db)?.favorite(&repo, saved)
 }
 #[tauri::command]
+fn get_setup_lists(app: State<'_, Shared>) -> Result<Vec<setup_lists::SetupList>> {
+    setup_lists::load(&lock(&app.db)?.db, None)
+}
+#[tauri::command]
+fn save_setup_list(
+    id: Option<i64>,
+    name: String,
+    repos: Vec<String>,
+    app: State<'_, Shared>,
+) -> Result<setup_lists::SetupList> {
+    setup_lists::save(&lock(&app.db)?.db, id, &name, repos)
+}
+#[tauri::command]
+fn delete_setup_list(id: i64, app: State<'_, Shared>) -> Result<()> {
+    setup_lists::delete(&lock(&app.db)?.db, id)
+}
+#[tauri::command]
+fn export_setup_list(id: i64, app: State<'_, Shared>) -> Result<String> {
+    let list = setup_lists::load(&lock(&app.db)?.db, Some(id))?
+        .pop()
+        .ok_or("清单已不存在")?;
+    setup_lists::export(&list, &app.queue.directory)
+}
+#[tauri::command]
 async fn installed(app: State<'_, Shared>) -> Result<software::Inventory> {
     let app = app.inner().clone();
     tauri::async_runtime::spawn_blocking(move || software::inventory(app))
@@ -132,7 +173,7 @@ async fn manage(
 #[tauri::command]
 fn github(repo: String, releases: bool, app: State<'_, Shared>) -> Result<()> {
     if repo != "Setups-Works/getfoss" {
-        lock(&app.db)?.require(&repo)?;
+        lock(&app.db)?.require_directory(&repo)?;
     }
     let url = format!(
         "https://github.com/{repo}{}",
@@ -187,15 +228,22 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             startup,
+            ask_ai,
             check_update,
             download_update,
             install_update,
             sync_catalog,
             refresh_monthly,
+            monthly_document,
+            monthly_info,
             monthly_icons,
             open_monthly,
             refresh_charts,
             favorite,
+            get_setup_lists,
+            save_setup_list,
+            delete_setup_list,
+            export_setup_list,
             installed,
             manage,
             github,

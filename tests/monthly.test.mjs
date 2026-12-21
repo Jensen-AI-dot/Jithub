@@ -7,12 +7,76 @@ import catalogSources from '../data/icon-sources.json' with { type: 'json' }
 import catalog from '../data/catalog.json' with { type: 'json' }
 import extra from '../data/windows.json' with { type: 'json' }
 import icons from '../src/icons.json' with { type: 'json' }
-import { prepare } from '../src/model.ts'
+import { prepare, query, labels } from '../src/model.ts'
+import { directory } from '../src/directory.ts'
+import groups from '../data/projects.json' with { type: 'json' }
 import { localIcon, missingIcons } from '../src/artwork.ts'
 import { linkIssues, searchIssues } from '../src/issues.ts'
+import { highlights, similar } from '../src/product.ts'
+import { projectImages, tutorial } from '../src/translation.ts'
 
 const apps = prepare([...catalog.apps, ...extra.apps])
 const linked = linkIssues(issues, apps)
+
+test('the directory adds exactly the 914 missing repositories to both platforms', () => {
+  const original = [...catalog.apps, ...extra.apps]
+  const existing = new Set(['windows','macos'].flatMap(os=>prepare(original,os).map(a=>a.fullName.toLowerCase())))
+  const missing = issues.flatMap(i=>i.projects.map(p=>p.repo)).filter(repo=>!existing.has(repo.toLowerCase()))
+  assert.equal(missing.length,914)
+  assert.deepEqual(new Set(Object.keys(groups)),new Set(missing))
+  for (const platform of ['windows','macos']) {
+    const base = prepare(original,platform)
+    const all = directory(base)
+    assert.equal(all.length,base.length+914)
+    assert.equal(new Set(all.map(a=>a.fullName.toLowerCase())).size,all.length)
+    for (const app of all.filter(a=>a.projectIssue)) {
+      assert.ok(app.groups.length && app.groups.every(g=>Object.hasOwn(labels,g)))
+      assert.deepEqual(app.groups,groups[app.fullName])
+      assert.equal(app.downloads,undefined)
+      assert.ok(localIcon(app.fullName))
+    }
+    const snow = query(all,'mg-chao/snow-shot')
+    assert.equal(snow.length,1)
+    assert.equal(snow[0].projectIssue,128)
+    assert.ok(query(all.filter(a=>a.groups.includes('graphics')),'录屏').includes(snow[0]))
+    assert.ok(query(all,'第128期').includes(snow[0]))
+    assert.ok(query(all,'astroterm')[0].projectIssue)
+    assert.equal(searchIssues(linkIssues(issues,all),'snow-shot',snow).length,0)
+    const synced = {...base[0],fullName:'MG-CHAO/Snow-Shot'}
+    const next = directory([...base,synced])
+    assert.deepEqual(next.filter(a=>a.fullName.toLowerCase()==='mg-chao/snow-shot'),[synced])
+  }
+})
+
+test('monthly projects support highlights and similar catalog apps without becoming installable', () => {
+  const snow = linked.find(i=>i.number===128).projects.find(p=>p.repo==='mg-chao/snow-shot')
+  assert.equal(snow.item, undefined)
+  const item = {fullName:snow.repo,summary:snow.summary,topics:[]}
+  assert.deepEqual(highlights(item), ['屏幕截图','屏幕录制','文字识别'])
+  const matches = similar(item, apps)
+  assert.ok(matches.some(a=>a.fullName==='ShareX/ShareX'))
+  assert.ok(matches.every(a=>apps.includes(a)))
+})
+
+test('monthly project screenshots accept repository images, skip badges, code and untrusted URLs', () => {
+  const text = [
+    '<div><img src="docs/images/snow-shot-poster.svg" alt="主界面"></div>',
+    '![重复](./docs/images/snow-shot-poster.svg)',
+    '![界面](./docs/window.png)',
+    '![logo](icons/logo.svg)',
+    '![统计](https://example.org/test.png)',
+    '![无关仓库](https://raw.githubusercontent.com/someone/other/HEAD/test.png)',
+    '```md\n![示例](docs/ignored.png)\n```',
+  ].join('\n\n')
+  const root = 'https://raw.githubusercontent.com/mg-chao/snow-shot/HEAD/'
+  assert.deepEqual(projectImages(text,'mg-chao/snow-shot','README.zh-CN.md'), [
+    root+'docs/images/snow-shot-poster.svg',root+'docs/window.png',
+  ])
+})
+
+test('an emoji-prefixed Chinese quick start stops before the developer section', () => {
+  assert.equal(tutorial('## 🚀 开始使用\n\n1. 框选截图。\n\n## 🛠 开发\n\n代码'), '1. 框选截图。')
+})
 const projects = linked.flatMap(issue => issue.projects)
 
 test('all 24 bundled issues include full project lists and Chinese descriptions, even for catalog apps', () => {
