@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { ArrowRight, ArrowUpRight, BookOpen, ChevronDown, RefreshCw, SlidersHorizontal, Star, X } from 'lucide-react'
 import * as api from './bridge'
 import { missingIcons } from './artwork'
+import { openRepository } from './repository'
 import { linkIssues, type PickedProject } from './issues'
 import type { Issue, Item, Monthly, MonthlyInfo, MonthlyItem, Readme } from './model'
 import { Highlight, Icon, type Actions } from './ui'
@@ -111,7 +112,7 @@ function MonthlyProject({ issue, project, webp, items, open, close }: {
             <p className="muted">本期收录了 {issue.projects.length} 个开源项目。</p>
             <button className="primary" onClick={() => showArticle(true)}>阅读本期原文 <ArrowRight size={16}/></button>
           </div>
-          <p className="hint">该项目来自每月精选，暂未收录到本机应用目录。</p>
+          <button className="secondary" onClick={() => { close(); openRepository(repo) }}>查看本机安装包 <ArrowRight size={16}/></button>
           <p className="hint">月刊摘录按 CC BY-NC-ND 4.0 授权。</p>
         </div>
         <Suspense fallback={<section className="project-info muted" role="status">正在加载项目介绍…</section>}>

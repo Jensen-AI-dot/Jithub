@@ -1,6 +1,6 @@
 [package]
 name = "jithub"
-version = "0.5.1"
+version = "0.6.0"
 edition = "2021"
 license = "MIT"
 default-run = "Jithub"
@@ -19,7 +19,8 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 base64 = "0.22"
-image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "ico"] }
+resvg = { version = "0.45", default-features = false }
 dirs = "7"
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }

@@ -18,7 +18,7 @@ const NET_ERROR: &str = "连接失败，请检查网络后重试";
 pub type Releases = Mutex<HashMap<String, (Instant, Release)>>;
 pub(crate) const MIRROR: &str = "https://gh-proxy.com/";
 
-fn valid_digest(digest: &str) -> bool {
+pub(crate) fn valid_digest(digest: &str) -> bool {
     let Some((algo, hash)) = digest.split_once(':') else {
         return false;
     };
@@ -320,7 +320,7 @@ fn choose(
 fn missing_status(independent: bool) -> String {
     if independent { "unlisted" } else { "held" }.into()
 }
-async fn safety(client: &Client, repo: &str, independent: bool) -> String {
+pub(crate) async fn safety(client: &Client, repo: &str, independent: bool) -> String {
     let Ok(r) = client
         .get(format!("https://getfoss.space/api/v1/apps/{repo}"))
         .timeout(Duration::from_secs(7))
@@ -451,7 +451,7 @@ fn project_installer(name: &str, arch: &str, platform: Platform) -> bool {
     }
 }
 
-fn project_assets(
+pub(crate) fn project_assets(
     repo: &str,
     tag: &str,
     release: &Value,
@@ -469,7 +469,9 @@ fn project_assets(
     {
         return Err("未找到公开的正式版本".into());
     }
-    let prefix = format!("https://github.com/{repo}/releases/download/{tag}/");
+    // rank checks the repo ignoring case. Release tags are case-sensitive.
+    let prefix = format!("https://github.com/{repo}/releases/download/");
+    let tag_path = format!("{tag}/");
     let files = release["assets"]
         .as_array()
         .ok_or("发布文件格式无效")?
@@ -477,7 +479,9 @@ fn project_assets(
         .filter(|file| file["state"] == "uploaded")
         .filter_map(|file| serde_json::from_value::<Asset>(file.clone()).ok())
         .filter(|a| {
-            a.url.starts_with(&prefix)
+            a.url
+                .get(prefix.len()..)
+                .is_some_and(|s| s.starts_with(&tag_path))
                 && a.digest.as_deref().is_some_and(valid_digest)
                 && project_installer(&a.name, arch, platform)
         })
@@ -746,6 +750,13 @@ mod tests {
         let mut release = json!({"draft":false,"prerelease":false,"assets":[file]});
         let select = |tag: &str, r: &Value| project_assets("a/b", tag, r, "x64", Platform::Windows);
         assert_eq!(select("v1", &release).unwrap().len(), 1);
+        assert_eq!(
+            project_assets("A/B", "v1", &release, "x64", Platform::Windows)
+                .unwrap()
+                .len(),
+            1
+        );
+        assert!(select("V1", &release).unwrap().is_empty());
         assert!(select("v2", &release).unwrap().is_empty());
         for tag in ["", " ", "..", "v1/extra", "v1%2f"] {
             assert!(select(tag, &release).is_err());

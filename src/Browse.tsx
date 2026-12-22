@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react'
-import { ArrowUpRight, ChevronRight, ChevronDown, SlidersHorizontal } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { ArrowUpRight, ChevronRight, ChevronDown, LoaderCircle, SlidersHorizontal } from 'lucide-react'
 import { CATEGORY_ORDER, type CategoryId } from './upstream/categories'
 import { labels, platformLabel, query, type Item, type SortMode } from './model'
 import { Empty, Grid, Section, Showcase, type Actions } from './ui'
 import {ChartStatus,type ChartState} from './Charts'
 import * as api from './bridge'
+import { RepositoryCard } from './RepositoryResults'
+import { githubKeywords, mergeRepositories } from './repository'
 import { Projects, type MonthlyState } from './Monthly'
 import { searchIssues, type PickedProject } from './issues'
 
@@ -39,9 +41,29 @@ export function Explore({ items, index, actions, go, monthly, listings, shelf, s
   </>
 }
 
+function useGithubSearch(term: string) {
+  const [response, setResponse] = useState<{ term: string; rows: api.Repository[]; error?: string }>()
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    setResponse(undefined)
+    if (!term) return
+    let active = true
+    const timer = setTimeout(() => {
+      api.findRepositories(term).then(rows => {
+        if (active) setResponse({ term, rows })
+      }).catch(e => {
+        if (active) setResponse({ term, rows: [], error: String(e) })
+      })
+    }, 450)
+    return () => { active = false; clearTimeout(timer) }
+  }, [term, attempt])
+  const current = response?.term === term ? response : undefined
+  return { pending: !!term && !current, rows: current?.rows, error: current?.error, retry: () => setAttempt(n => n + 1) }
+}
+
 const titles = { apps: '全部应用', charts: '热门排行', ...collections, search: '搜索结果' }
-export function Browse({ page, assist, compare, items, listings, searchFilter, actions, text, notice, chart, monthly }: CatalogProps & {
-  assist?: () => void
+export function Browse({ page, catalog, compare, items, listings, searchFilter, actions, text, notice, chart, monthly }: CatalogProps & {
+  catalog: Item[]
   compare: (topic: Topic) => void
   searchFilter: [CategoryId | '', (group: CategoryId | '') => void]
   chart: ChartState; page: Exclude<BrowsePage, 'explore'>; text: string; notice: (s: string) => void
@@ -52,24 +74,30 @@ export function Browse({ page, assist, compare, items, listings, searchFilter, a
   const [sort, setSort] = useState<SortMode>('stars')
   const [limit, setLimit] = useState(36)
   const search = page === 'search', ranked = page === 'charts'
+  const remote = useGithubSearch(search ? githubKeywords(text) : '')
+  const { local, github } = useMemo(() => mergeRepositories(items, catalog, remote.rows ?? []), [items, catalog, remote.rows])
   const view = useMemo(() => {
-    const filtered = source ? items.filter(a => (a.projectIssue ? 'projects' : a.practical ? 'practical' : a.community ? 'community' : a.github ? 'github' : 'apps') === source) : items
-    if (search) return sort === 'stars' ? filtered : query(filtered, '', sort)
+    const filtered = source ? local.filter(a => (a.projectIssue ? 'projects' : a.practical ? 'practical' : a.community ? 'community' : a.github ? 'github' : 'apps') === source) : local
     const base = group ? filtered.filter(app => app.groups.includes(group)) : filtered
+    if (search) return sort === 'stars' ? base : query(base, '', sort)
     if (page === 'apps' || page === 'charts') return query(base, '', sort)
     return collection(page,base,actions.platform,listings)
-  }, [items, page, search, source, group, sort, actions.platform, listings])
+  }, [local, page, search, source, group, sort, actions.platform, listings])
   const projects = useMemo(() => search && !group && !source ? searchIssues(monthly.issues, text, view) : [], [search, source, group, monthly.issues, text, view])
-  const githubSearch = () => api.searchGithub(text).catch(e => notice(String(e)))
+  const extra = github.filter(item => !projects.some(p => p.repo.toLowerCase() === item.fullName.toLowerCase()))
+  const count = view.length + projects.length + extra.length
+  const showCatalog = !search || !!(local.length || group || source)
   return <>
-    <div className="page-title"><h1>{titles[page]} <small>{view.length + projects.length}</small></h1>
-      {search && <div className="inline">{assist && <button className="link" onClick={assist}>用助手查找</button>}<button className="link" onClick={githubSearch}>在 GitHub 搜索 <ArrowUpRight size={16}/></button></div>}
+    <div className="page-title"><h1>{titles[page]} {(count > 0 || (!remote.pending && !remote.error)) && <small>{count}</small>}</h1>
+      {remote.pending && <small className="inline" role="status"><LoaderCircle size={15} className="spin"/>正在搜索 GitHub…</small>}
+      {remote.error && <div className="chart-update" role="alert">{remote.error}<button className="link" onClick={remote.retry}>重试</button></div>}
       {page === 'apps' && <span className="muted">{platformLabel[actions.platform]}</span>}
       {ranked && <ChartStatus chart={chart} items={items}/>}
     </div>
     {ranked && <p className="chart-caption">按 GitHub 星标数排序，在前台每 5 分钟自动刷新。</p>}
     {page === 'arrivals' && <p className="chart-caption">{arrivalLabel}</p>}
-    {page !== 'picks' && page !== 'essentials' && <div className="filters">
+    {showCatalog && page !== 'picks' && page !== 'essentials' && <div className="filters">
+      {search && <h2>本地目录</h2>}
       <label className="selection"><SlidersHorizontal size={16}/>
         <select aria-label="应用分类" value={group} onChange={e => { setGroup(e.target.value as CategoryId | ''); setLimit(36) }}>
           <option value="">全部分类</option>
@@ -97,10 +125,19 @@ export function Browse({ page, assist, compare, items, listings, searchFilter, a
     {source === 'community' && <p className="chart-caption">选自知乎、HelloGitHub、OpenGithubs 和 GitHub 趋势榜，不限星标数。</p>}
     {source === 'projects' && <p className="chart-caption">项目来自 HelloGitHub。打开详情后会检查适合本机的安装包。</p>}
     {search && <AlternativeHint text={text} items={view} compare={compare}/>}
-    {view.length > 0 ? <Grid text={text} group={group} ranked={ranked} items={view.slice(0, limit)} actions={actions}/> :
-      !projects.length && <Empty search title="没有找到匹配的应用" detail={group ? '试试其他分类或选择全部分类。' : '可以换个关键词，或在 GitHub 上继续搜索。'}/>}
+    {view.length > 0 && <Grid text={text} group={group} ranked={ranked} items={view.slice(0, limit)} actions={actions}/>}
+    {search && showCatalog && !view.length && <p className="hint">当前筛选条件下没有匹配的本地应用。</p>}
+    {!search && !count && <Empty search title="没有找到匹配的应用" detail="试试其他分类或选择全部分类。"/>}
+    {search && !count && !showCatalog && !remote.pending &&
+      <Empty search title={remote.error ? '本地目录没有匹配的项目' : '没有找到匹配的项目'}
+        detail={remote.error ? '换个关键词搜索本地目录，或在网络恢复后重试。' : '试试其他关键词或粘贴 GitHub 仓库链接。'}/>}
     {view.length > limit && <button className="secondary more" onClick={() => setLimit(n => n + 36)}>加载更多 <ChevronDown size={16}/></button>}
     {projects.length > 0 && <ProjectResults text={text} key={text} projects={projects} actions={actions} monthly={monthly}/>}
+    {extra.length > 0 && <section className={view.length || projects.length ? 'shelf' : undefined}>
+      <h2>GitHub 公开仓库</h2>
+      <div className="ai-results">{extra.map(item => <RepositoryCard key={item.fullName} item={item}/>)}</div>
+      {remote.rows?.length === 8 && <button className="link repo-more" onClick={() => api.searchGithub(text).catch(e => notice(String(e)))}>在 GitHub 网页查看更多 <ArrowUpRight size={15}/></button>}
+    </section>}
   </>
 }
 

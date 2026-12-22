@@ -1,6 +1,6 @@
 //! Local Vite child only. Newline-delimited JSON travels over inherited pipes.
 use jithub::{
-    download, project, release,
+    download, project, release, repository,
     store::{lock, Result},
     Services, Shared,
 };
@@ -13,6 +13,10 @@ use std::io::{self, BufRead, Write};
 enum Command {
     Startup {},
     FindRepositories { query: String },
+    PublicIcon { repo: String, cached: bool },
+    PublicRepository { repo: String },
+    PublicReadme { repo: String },
+    PublicRelease { repo: String },
     SyncCatalog {},
     RefreshMonthly {},
     MonthlyDocument {
@@ -81,6 +85,12 @@ async fn dispatch(app: Shared, cmd: Command) -> Result<Value> {
         Command::FindRepositories { query } => {
             json!(jithub::repository_search::search(&app.client, &query).await?)
         }
+        Command::PublicIcon { repo, cached } => {
+            json!(jithub::monthly::public_icon(&app, repo, cached).await?)
+        }
+        Command::PublicRepository { repo } => json!(repository::metadata(&app, &repo).await?),
+        Command::PublicReadme { repo } => json!(repository::readme(&app, &repo).await?),
+        Command::PublicRelease { repo } => json!(repository::latest(&app, &repo).await?),
         Command::CheckUpdate {} => json!(jithub::update::check().await?),
         Command::SyncCatalog {} => json!(app.sync_catalog().await?),
         Command::RefreshMonthly {} => json!(jithub::monthly::refresh(&app).await?),
@@ -182,6 +192,10 @@ mod tests {
             json!({"cmd":"install_update","id":1}),
             json!({"cmd":"download_update","sha256":"hash"}),
             json!({"cmd":"check_update","url":"https://other"}),
+            json!({"cmd":"public_repository","repo":"a/b","url":"https://other"}),
+            json!({"cmd":"public_icon","repo":"a/b","cached":false,"url":"https://other"}),
+            json!({"cmd":"public_readme","repo":"a/b","path":"../README.md"}),
+            json!({"cmd":"public_release","repo":"a/b","asset":"installer.exe"}),
             json!({"cmd":"download","repo":"a/b","name":"a.exe","url":"https://other"}),
             json!({"cmd":"download","repo":"a/b","name":"a.exe","source":"https://other"}),
             json!({"cmd":"download","repo":"a/b","name":"a.exe","source":"mirror","mirror":"https://other"}),

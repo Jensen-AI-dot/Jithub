@@ -46,7 +46,9 @@ pub(crate) fn cached(store: &Storage, repo: &str, rev: &str) -> Translations {
 }
 
 fn current(store: &Storage, repo: &str, rev: &str) -> Result<String> {
-    store.require_directory(repo)?;
+    if !crate::repository::is_document_key(repo) {
+        store.require_directory(repo)?;
+    }
     let (text, path): (String, String) = store
         .db
         .query_row("SELECT body,path FROM readmes WHERE repo=?1", [repo], |r| {
@@ -246,7 +248,18 @@ async fn resolve(
         }
     }
     if !missing.is_empty() {
-        let values = request(client, &missing).await?;
+        let values = match request(client, &missing).await {
+            // Long lists can lose numbered entries. Retry in up to four smaller
+            // groups, keeping strict validation and never retrying HTTP errors.
+            Err(error) if error == INVALID && missing.len() > 1 => {
+                let mut values = Vec::with_capacity(missing.len());
+                for group in missing.chunks(missing.len().div_ceil(4)) {
+                    values.extend(request(client, group).await?);
+                }
+                values
+            }
+            result => result?,
+        };
         result.extend(missing.into_iter().map(|(key, _)| key).zip(values));
     }
     Ok(result)
@@ -319,6 +332,33 @@ mod tests {
             )
             .unwrap();
         app
+    }
+
+    #[tokio::test]
+    async fn public_translation_is_bound_to_the_document_kind_and_revision() {
+        let app = with_readme("Other");
+        let keys = ["public:outside/demo", "public-release:outside/demo"];
+        let rev = revision("First", "README.md");
+        let translated = Translations::from([("0:5".into(), "第一".into())]);
+        for key in keys {
+            crate::project::save_document(&app, key, "First".into(), "README.md".into()).unwrap();
+            {
+                let store = lock(&app.db).unwrap();
+                assert!(cached(&store, key, &rev).is_empty());
+                save(&store, key, &rev, &translated).unwrap();
+            }
+            assert_eq!(
+                translate(&app, key, &rev, &[[0, 5]]).await.unwrap(),
+                translated
+            );
+            assert!(translate(&app, key, "obsolete", &[[0, 5]]).await.is_err());
+            assert!(translate(&app, key, &rev, &[[0, 6]]).await.is_err());
+            assert!(translate_notes(&app, key, &rev, &[[0, 5]]).await.is_err());
+            crate::project::save_document(&app, key, "Changed".into(), "README.md".into()).unwrap();
+            assert!(translate(&app, key, &rev, &[[0, 5]]).await.is_err());
+        }
+        assert!(!crate::repository::is_document_key("public:../demo"));
+        assert!(!crate::repository::is_document_key("release:outside/demo"));
     }
 
     #[tokio::test]

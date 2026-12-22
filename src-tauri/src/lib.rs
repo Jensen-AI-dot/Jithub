@@ -1,4 +1,5 @@
 pub mod ai;
+pub mod repository;
 pub mod repository_search;
 #[cfg(windows)]
 pub mod ai_settings;

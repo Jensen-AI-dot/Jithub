@@ -4,16 +4,8 @@ import type {Item,Platform} from './model.ts'
 import type {CategoryId} from './upstream/categories.ts'
 import {labels,hot} from './model.ts'
 import {searchPreview} from './search'
-import {imageAllowed} from './product'
-import {localIcon} from './artwork.ts'
-
-const colors=['#3e66cf','#167c78','#8156b2','#406489','#926034','#af416b']
-export function Icon({item,webp}:{item:Pick<Item,'fullName'|'title'|'icon'>;webp?:string}){
-  const [failed,setFailed]=useState<string>()
-  const src=localIcon(item.fullName) ?? (webp ? `data:image/webp;base64,${webp}` : imageAllowed(item.icon??'') ? item.icon : undefined)
-  return <span className="app-icon">{src && failed!==src?<img src={src} loading="lazy" draggable={false} onError={()=>setFailed(src)} alt=""/>:
-    <span style={{background:colors[item.title.charCodeAt(0)%colors.length]}}>{item.title.slice(0,1).toUpperCase()}</span>}</span>
-}
+import {Icon} from './RepositoryIcon'
+export {Icon}
 
 const features=[
   {id:'lively-community/lively',image:'/lively.webp',text:'把喜欢的视频、动图或网页变成动态桌面。'},

@@ -12,12 +12,16 @@ pub const PRACTICAL: &str = include_str!("../../data/practical.json");
 pub const ADDITIONS: &str = include_str!("../../data/windows.json");
 
 // Only this bundled index can add projects. A monthly refresh cannot grant access.
-pub(crate) fn is_project(repo: &str) -> bool {
+fn projects() -> &'static BTreeMap<String, Vec<String>> {
     static PROJECTS: std::sync::LazyLock<BTreeMap<String, Vec<String>>> =
         std::sync::LazyLock::new(|| {
             serde_json::from_str(include_str!("../../data/projects.json")).expect("project index")
         });
-    PROJECTS.contains_key(repo)
+    &PROJECTS
+}
+
+pub(crate) fn is_project(repo: &str) -> bool {
+    projects().contains_key(repo)
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -245,7 +249,9 @@ impl Storage {
           CREATE TABLE IF NOT EXISTS saved(repo TEXT PRIMARY KEY, added INTEGER NOT NULL DEFAULT (unixepoch()));
           CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
           CREATE TABLE IF NOT EXISTS cache(id INTEGER PRIMARY KEY, payload TEXT NOT NULL);
-          CREATE TABLE IF NOT EXISTS monthly_icons(repo TEXT PRIMARY KEY COLLATE NOCASE, webp BLOB NOT NULL);
+          -- Old thumbnails can contain owner avatars and have no provenance.
+          CREATE TABLE IF NOT EXISTS project_icons(repo TEXT PRIMARY KEY COLLATE NOCASE, webp BLOB NOT NULL, checked INTEGER NOT NULL DEFAULT (unixepoch()));
+          DROP TABLE IF EXISTS monthly_icons;
           CREATE TABLE IF NOT EXISTS readmes(repo TEXT PRIMARY KEY,body TEXT NOT NULL,path TEXT NOT NULL,clipped INTEGER NOT NULL,stamp INTEGER NOT NULL);
           CREATE TABLE IF NOT EXISTS readme_zh(repo TEXT PRIMARY KEY,revision TEXT NOT NULL,translations TEXT NOT NULL);
           CREATE TABLE IF NOT EXISTS software_history(
@@ -314,6 +320,19 @@ impl Storage {
             return Ok(());
         }
         self.require(repo)
+    }
+
+    pub(crate) fn require_external(&self, repo: &str) -> Result<()> {
+        crate::repository::validate(repo)?;
+        if self.catalog.apps.iter().any(|a| {
+            a["fullName"]
+                .as_str()
+                .is_some_and(|id| id.eq_ignore_ascii_case(repo))
+        }) || projects().keys().any(|id| id.eq_ignore_ascii_case(repo))
+        {
+            return Err("该项目已收录，请从应用目录打开详情".into());
+        }
+        Ok(())
     }
 
     pub fn saved(&self) -> Result<Vec<String>> {
@@ -413,11 +432,28 @@ impl Storage {
             .map_err(|e| e.to_string())
     }
     pub fn add(&self, repo: &str, name: &str, size: u64) -> Result<Transfer> {
+        self.add_download(repo, name, size, None)
+    }
+
+    fn require_download(&self, repo: &str, digest: Option<&str>) -> Result<()> {
+        if digest.is_some_and(crate::release::valid_digest) && self.require_external(repo).is_ok() {
+            return Ok(());
+        }
+        self.require_directory(repo)
+    }
+
+    pub(crate) fn add_download(
+        &self,
+        repo: &str,
+        name: &str,
+        size: u64,
+        digest: Option<&str>,
+    ) -> Result<Transfer> {
         self.installer.ensure_idle()?;
         if repo != crate::update::ID {
-            self.require_directory(repo)?;
+            self.require_download(repo, digest)?;
         }
-        if self.db.query_row("SELECT EXISTS(SELECT 1 FROM transfers WHERE repo=?1 AND status IN ('downloading','queued','paused'))", [repo],|r|r.get::<_,bool>(0)).map_err(|e|e.to_string())? { return Err("已在下载队列中".into()); }
+        if self.db.query_row("SELECT EXISTS(SELECT 1 FROM transfers WHERE repo=?1 COLLATE NOCASE AND status IN ('downloading','queued','paused'))", [repo],|r|r.get::<_,bool>(0)).map_err(|e|e.to_string())? { return Err("已在下载队列中".into()); }
         self.db
             .execute(
                 "INSERT INTO transfers(repo,name,size,status,directory)
@@ -454,12 +490,12 @@ impl Storage {
 
     pub fn requeue(&self, task: &mut Transfer, mirror: bool) -> Result<()> {
         self.installer.ensure_idle()?;
-        self.require_directory(&task.repo)?;
+        self.require_download(&task.repo, task.expected.as_deref())?;
         let tx = self.db.unchecked_transaction().map_err(|e| e.to_string())?;
         let changed = tx.execute(
             "UPDATE transfers SET status='queued',message='',digest='' WHERE id=?1 AND status=?2
              AND status IN ('paused','failed','cancelled')
-             AND NOT EXISTS (SELECT 1 FROM transfers WHERE repo=?3 AND id!=?1 AND status IN ('downloading','queued','paused'))",
+             AND NOT EXISTS (SELECT 1 FROM transfers WHERE repo=?3 COLLATE NOCASE AND id!=?1 AND status IN ('downloading','queued','paused'))",
             params![task.id,task.status,task.repo]
         ).map_err(|e|e.to_string())?;
         if changed != 1 || tx.execute(

@@ -73,6 +73,9 @@ pub(crate) async fn fetch(app: &Services, repo: &str) -> Result<(String, String)
             .await
             .map_err(|_| "暂时无法连接 GitHub")?;
     }
+    if r.status() == 404 {
+        return Err("未找到可公开阅读的 README".into());
+    }
     if !r.status().is_success() {
         return Err(format!(
             "暂时无法读取项目说明（HTTP {}）",
@@ -99,7 +102,7 @@ pub async fn readme(app: &Services, repo: &str) -> Result<Readme> {
     cached_document(app, repo, fetch(app, repo)).await
 }
 
-// The caller checks catalog or issue membership even on cache hits.
+// Callers validate the repository or issue before accessing the cache.
 pub(crate) async fn cached_document(
     app: &Services,
     repo: &str,

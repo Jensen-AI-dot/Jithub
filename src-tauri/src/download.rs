@@ -476,6 +476,7 @@ fn select_source(asset: &mut Asset, mirror: bool) -> Result<()> {
 }
 
 pub fn start(app: Shared, repo: String, name: String, source: Source) -> Result<Transfer> {
+    let store = lock(&app.db)?;
     let rel = approved(&app.releases, &repo)?;
     let mut asset = rel
         .assets
@@ -485,16 +486,16 @@ pub fn start(app: Shared, repo: String, name: String, source: Source) -> Result<
     let mirror = matches!(source, Source::Mirror);
     select_source(&mut asset, mirror)?;
     let t = {
-        let store = lock(&app.db)?;
         let tx = store
             .db
             .unchecked_transaction()
             .map_err(|e| e.to_string())?;
-        let mut t = store.add(&repo, &asset.name, asset.size)?;
+        let mut t = store.add_download(&repo, &asset.name, asset.size, asset.digest.as_deref())?;
         store.pin(&mut t, rel.tag, asset.digest.clone(), mirror)?;
         tx.commit().map_err(|e| e.to_string())?;
         t
     };
+    drop(store);
     schedule(app, t, asset)
 }
 
@@ -506,7 +507,19 @@ pub async fn resume(app: Shared, id: i64, source: Option<Source>) -> Result<Tran
     {
         return Err("此任务无法继续，请重新选择文件".into());
     }
-    crate::release::release(t.repo.clone(), &app.client, &app.db, &app.releases).await?;
+    let external = lock(&app.db)?.require_external(&t.repo).is_ok();
+    if external {
+        let fresh = lock(&app.releases)?
+            .get(&t.repo)
+            .is_some_and(|(at, _)| at.elapsed() < Duration::from_secs(300));
+        if !fresh {
+            crate::repository::latest(&app, &t.repo)
+                .await?
+                .ok_or("未找到原任务的正式发行版")?;
+        }
+    } else {
+        crate::release::release(t.repo.clone(), &app.client, &app.db, &app.releases).await?;
+    }
     let mirror = source.map_or(t.mirror, |s| matches!(s, Source::Mirror));
     let asset = {
         let store = lock(&app.db)?;

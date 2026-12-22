@@ -7,6 +7,98 @@ use std::{
 
 const REPO: &str = "rustdesk/rustdesk";
 
+#[tokio::test]
+async fn public_installers_are_pinned_and_resume_only_while_matching() {
+    let dir = tempfile::tempdir().unwrap();
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    let app = Services::open(":memory:".into(), dir.path().into(), move |t| {
+        tx.send(t.clone()).unwrap();
+    })
+    .unwrap();
+    let _slots = app.queue.slots.acquire_many(2).await.unwrap();
+    let repo = "outside/demo";
+    let mut asset = sample();
+    asset.name = "demo-setup.exe".into();
+    asset.url = format!(
+        "https://github.com/{repo}/releases/download/v1/{}",
+        asset.name
+    );
+    let begin = |name: &str| start(app.clone(), repo.into(), name.into(), Source::Github);
+    assert!(begin(&asset.name).is_err());
+    let cache = |tag: &str, held: bool| {
+        lock(&app.releases).unwrap().insert(
+            repo.into(),
+            (
+                Instant::now(),
+                Release {
+                    tag: tag.into(),
+                    notes: String::new(),
+                    published: String::new(),
+                    assets: vec![asset.clone()],
+                    held,
+                    fallback: false,
+                    status: "unlisted".into(),
+                },
+            ),
+        );
+    };
+    cache("v1", true);
+    assert!(begin(&asset.name).is_err());
+    cache("v1", false);
+    assert!(begin("other-setup.exe").is_err());
+    let task = begin(&asset.name).unwrap();
+    assert_eq!(task.expected, asset.digest);
+    assert!(begin(&asset.name).is_err());
+    assert!(lock(&app.db).unwrap().favorite(repo, true).is_err());
+    pause(task.id, &app).unwrap();
+    assert_eq!(rx.recv().await.unwrap().status, "paused");
+    cache("v2", false);
+    assert!(resume(app.clone(), task.id, None).await.is_err());
+    cache("v1", false);
+    assert_eq!(resume(app.clone(), task.id, None).await.unwrap().attempt, 2);
+    cancel(task.id, &app).unwrap();
+    assert_eq!(rx.recv().await.unwrap().status, "cancelled");
+}
+
+#[cfg(windows)]
+#[tokio::test]
+#[ignore = "downloads a public Windows release into an isolated temporary folder, never runs it"]
+async fn live_public_installer_download() {
+    let dir = tempfile::tempdir().unwrap();
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    let app = Services::open(":memory:".into(), dir.path().into(), move |t| {
+        let _ = tx.send(t.clone());
+    })
+    .unwrap();
+    let repo = "Jensen-AI-dot/Jithub";
+    assert!(lock(&app.db).unwrap().require_directory(repo).is_err());
+    let version = crate::repository::latest(&app, repo)
+        .await
+        .unwrap()
+        .unwrap();
+    let payload = serde_json::to_value(version).unwrap();
+    let name = payload["assets"][0]["name"]
+        .as_str()
+        .expect("matching installer");
+    assert!(name.ends_with("-Setup.exe"));
+    let task = start(app.clone(), repo.into(), name.into(), Source::Github).unwrap();
+    while let Ok(Some(event)) = tokio::time::timeout(Duration::from_secs(60), rx.recv()).await {
+        if event.status == "downloading" {
+            continue;
+        }
+        assert_eq!(event.status, "complete", "{}", event.message);
+        let file = fs::read(dir.path().join(name)).await.unwrap();
+        assert_eq!(file.len() as u64, task.size);
+        assert_eq!(
+            task.expected.unwrap(),
+            format!("sha256:{:x}", Sha256::digest(file))
+        );
+        println!("{} {} {}", name, event.size, event.message);
+        return;
+    }
+    panic!("download did not complete")
+}
+
 fn sample() -> Asset {
     Asset {
         name: "sample.zip".into(),

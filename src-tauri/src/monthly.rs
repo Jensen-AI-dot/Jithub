@@ -10,7 +10,7 @@ use serde_json::Value;
 use std::{collections::HashSet, sync::LazyLock};
 
 mod icons;
-pub use icons::monthly_icons;
+pub use icons::{monthly_icons, public_icon};
 
 const SOURCE: &str = "https://raw.githubusercontent.com/521xueweihan/HelloGitHub/master";
 const SNAPSHOT: &str = include_str!("../../data/hellogithub.json");

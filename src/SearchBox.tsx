@@ -3,6 +3,7 @@ import { Search, X } from 'lucide-react'
 import type { Item } from './model'
 import { searchPreview } from './search'
 import { Highlight, Icon } from './ui'
+import { openRepository, repositoryName } from './repository'
 
 const historyKey = 'jithub.searchHistory'
 const popular = {
@@ -35,7 +36,7 @@ export function SearchBox({ input, mac, matches, text, change }: Props) {
   const apps = matches.slice(0,5)
   const common = popular[mac ? 'macos' : 'windows']
   const options = searching ? apps.map(a => a.title) : [...history, ...common]
-  const visible = open && draft === undefined && options.length > 0
+  const visible = open && draft === undefined && options.length > 0 && (!searching || active >= 0)
 
   function save(next: string[]) {
     setHistory(next)
@@ -50,12 +51,14 @@ export function SearchBox({ input, mac, matches, text, change }: Props) {
     change(value)
   }
   function confirm(value: string) {
-    const term = value.trim()
+    const repo = repositoryName(value)
+    const term = repo ?? value.trim()
     if (term) save([term, ...history.filter(s => s.toLowerCase() !== term.toLowerCase())].slice(0,6))
     change(term)
     setOpen(false)
     setActive(-1)
     input.current?.blur()
+    if (repo) openRepository(repo)
   }
   function keydown(e: KeyboardEvent<HTMLInputElement>) {
     if (draft !== undefined || e.nativeEvent.isComposing || e.keyCode === 229) {
@@ -64,7 +67,8 @@ export function SearchBox({ input, mac, matches, text, change }: Props) {
     }
     if (e.key === 'Enter') {
       e.preventDefault()
-      confirm(visible ? options[active] ?? text : text)
+      const option = visible ? options[active] : undefined
+      confirm(option ?? text)
     } else if (e.key === 'Escape' && visible) {
       e.stopPropagation()
       setOpen(false)
@@ -86,7 +90,7 @@ export function SearchBox({ input, mac, matches, text, change }: Props) {
     if (!e.currentTarget.contains(e.relatedTarget)) { setOpen(false); setActive(-1) }
   }}>
     <Search size={19}/>
-    <input ref={input} aria-label="搜索应用" placeholder="搜索应用、月刊项目或 GitHub 仓库" maxLength={180}
+    <input ref={input} aria-label="搜索应用" placeholder="搜索本地目录和 GitHub，或粘贴仓库链接" maxLength={512}
       role="combobox" aria-autocomplete="list" aria-expanded={visible} aria-controls={visible ? 'suggestions' : undefined}
       aria-activedescendant={visible && options[active] ? 'suggestion-'+active : undefined}
       autoComplete="off" spellCheck={false} value={draft ?? text} onKeyDown={keydown}

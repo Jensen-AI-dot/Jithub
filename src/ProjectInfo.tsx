@@ -30,8 +30,8 @@ export const Text = memo(function Text({text,repo,path,mapText,gallery}:{text:st
   return <div className="prose"><Markdown skipHtml remarkPlugins={[gfm,[projectMarkdown,{mapText}]]} components={components}>{text}</Markdown></div>
 })
 
-function DocumentView({repo,doc,visible,toolbar,notes,brief,gallery,usage}:{repo:string;doc:Readme;visible:boolean;toolbar:HTMLDivElement|null;notes?:string;brief?:(text?:string)=>React.ReactNode;gallery?:string[];usage?:ReturnType<typeof tutorialSection>}){
-  const [expand,setExpand]=useState(!!gallery)
+export function DocumentView({repo,doc,visible,toolbar,notes,brief,gallery,usage}:{repo:string;doc:Readme & {translationKey?:string};visible:boolean;toolbar:HTMLDivElement|null;notes?:string;brief?:(text?:string)=>React.ReactNode;gallery?:string[];usage?:ReturnType<typeof tutorialSection>}){
+  const [expand,setExpand]=useState(!!gallery||!!doc.translationKey)
   const [translations,setTranslations]=useState(doc.translations)
   const [translated,setTranslated]=useState(Object.keys(doc.translations).length>0),[busy,setBusy]=useState(false)
   const [translationError,setTranslationError]=useState('')
@@ -60,7 +60,8 @@ function DocumentView({repo,doc,visible,toolbar,notes,brief,gallery,usage}:{repo
     setTranslated(true)
     try{
       for(const batch of batches){
-        const result=await (notes?translateNotes:translateReadme)(repo,doc.revision,batch)
+        const request=notes&&!doc.translationKey?translateNotes:translateReadme
+        const result=await request(doc.translationKey??repo,doc.revision,batch)
         if(job.signal.aborted)return
         setTranslations(prev=>({...prev,...result}))
       }

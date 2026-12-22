@@ -1,7 +1,7 @@
 import {setupJson, type SetupList} from './setupLists.ts'
 import {invoke, isTauri} from '@tauri-apps/api/core'
 import {listen} from '@tauri-apps/api/event'
-import type {Charts,Catalog,DownloadSource,Monthly,MonthlyInfo,Startup,Transfer,Release,Readme,TextRange,Translations} from './model.ts'
+import type {Asset,Charts,Catalog,DownloadSource,Monthly,MonthlyInfo,Startup,Transfer,Release,Readme,TextRange,Translations} from './model.ts'
 import type {Inventory,Operation} from './software.ts'
 
 export const desktop=isTauri()
@@ -86,6 +86,13 @@ export async function transfers(callback:(entry:Transfer,replay?:boolean)=>void)
   return ()=>stream.close()
 }
 type GithubRow = {full_name:string;description:string|null;stargazers_count:number;language:string|null;topics:string[];pushed_at:string|null;archived:boolean}
+type PublicRepository = GithubRow & {forks_count:number;license:{spdx_id:string|null}|null}
+type PublicDocument = Readme & {translationKey:string}
+type PublicRelease = {tag_name:string;published_at:string;document:PublicDocument|null;assets:Asset[];held:boolean}
+export const publicIcon=(repo:string,cached:boolean)=>call<string|null>('public_icon',{repo,cached})
+export const publicRepository=(repo:string)=>call<PublicRepository>('public_repository',{repo})
+export const publicReadme=(repo:string)=>call<PublicDocument>('public_readme',{repo})
+export const publicRelease=(repo:string)=>call<PublicRelease|null>('public_release',{repo})
 export async function findRepositories(query:string){
   const rows=await call<GithubRow[]>('find_repositories',{query})
   return rows.map(({full_name,description,stargazers_count,...meta})=>({

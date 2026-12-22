@@ -1,24 +1,31 @@
 import {useEffect, useState} from 'react'
-import {Copy, LoaderCircle, Star} from 'lucide-react'
+import {ArrowRight, Copy, LoaderCircle, Star} from 'lucide-react'
+import {openRepository} from './repository'
+import {RepositoryIcon} from './RepositoryIcon'
 import {askAI, findRepositories, type Repository} from './bridge'
 import {rankedMatches, searchInput, type Config} from './assistant'
 
-type Hit = {item:Repository;reason:string}
+type Hit = {item:Repository;reason?:string}
 
-function RepositoryCard({item,reason}:Hit) {
+export function RepositoryCard({item,reason}:Hit) {
   const [copy,setCopy]=useState('复制仓库地址')
   const url='https://github.com/'+item.fullName
   return <article>
-    <strong>{item.fullName}</strong>
-    <small className="inline"><Star size={14}/>{item.stars.toLocaleString()}</small>
+    <button className="ai-open" onClick={()=>openRepository(item.fullName)} aria-label={'查看 '+item.fullName+' 详情'}>
+      <RepositoryIcon repo={item.fullName}/><strong>{item.fullName}</strong>
+    </button>
+    <small className="inline repo-stars"><Star size={14}/>{item.stars.toLocaleString()}</small>
     {reason&&<p className="repo-reason">{reason}</p>}
     <p>{item.summary||'该项目暂无简介'}</p>
     <small className="repo-info">{[item.language,item.pushed_at?.slice(0,10),item.archived?'已归档':''].filter(Boolean).join(' · ')}</small>
     {item.topics.length>0&&<small className="repo-info">{item.topics.slice(0,5).join(' · ')}</small>}
-    <button className="link" onClick={async()=>{
-      try {await navigator.clipboard.writeText(url);setCopy('已复制')}
-      catch {setCopy(url)}
-    }}><Copy size={14}/>{copy}</button>
+    <div className="inline repo-info">
+      <button className="link" onClick={()=>openRepository(item.fullName)}>查看详情 <ArrowRight size={14}/></button>
+      <button className="link" onClick={async()=>{
+        try {await navigator.clipboard.writeText(url);setCopy('已复制')}
+        catch {setCopy(url)}
+      }}><Copy size={14}/>{copy}</button>
+    </div>
   </article>
 }
 

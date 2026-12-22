@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpCircle, Bell, BellOff, Search, CheckCircle2, CircleAlert, FileDown, FolderOpen, LoaderCircle, RefreshCw, RotateCw, Trash2, X, Pause, Play, ArrowLeftRight, ArrowDownToLine } from 'lucide-react'
+import { ArrowUpCircle, Bell, BellOff, Search, CheckCircle2, CircleAlert, FolderOpen, LoaderCircle, RefreshCw, RotateCw, Trash2, X, Pause, Play, ArrowLeftRight, ArrowDownToLine } from 'lucide-react'
 import { batchItems, type Inventory, type Operation } from './software'
 import { active, manager, bytes, compareVersions, query, type Item, type Transfer } from './model'
 import { Empty, Icon, type Actions } from './ui'
 import { timing, remaining, retrySource } from './transfers'
+import { openRepository } from './repository'
+import { RepositoryIcon } from './RepositoryIcon'
 import * as api from './bridge'
 import { InstallUpdateButton, type UpdateState } from './Update'
 
@@ -192,7 +194,8 @@ export function Downloads({history, index, actions, notice, browse, showUpdate, 
       const title = t.repo === '@jithub' ? 'Jithub' : item?.title ?? t.repo
       return <article className={'transfer ' + t.status} key={t.id} aria-label={title}>
         <div className="transfer-icon">
-          {t.repo === '@jithub' ? <button onClick={showUpdate} aria-label="查看 Jithub 更新"><img width={40} height={40} src="/jithub.svg" alt=""/></button> : item ? <button aria-label={`查看 ${item.title}`} onClick={() => actions.open(item)}><Icon item={item}/></button> : <FileDown/>}
+          {t.repo === '@jithub' ? <button onClick={showUpdate} aria-label="查看 Jithub 更新"><img width={40} height={40} src="/jithub.svg" alt=""/></button> : item ? <button aria-label={`查看 ${item.title}`} onClick={() => actions.open(item)}><Icon item={item}/></button> :
+            <button aria-label={`查看 ${t.repo}`} onClick={() => openRepository(t.repo)}><RepositoryIcon repo={t.repo}/></button>}
         </div>
         <div className="transfer-name">
           <strong>{title}</strong>{t.tag && <small>{t.tag}</small>}

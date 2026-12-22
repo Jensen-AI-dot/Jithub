@@ -693,6 +693,7 @@ summary { color: var(--blue); width: max-content; font-size: var(--sm) }
 .ai-results { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; margin-top: 12px }
 .ai-results article { background: var(--panel); padding: 18px; border: 1px solid var(--line); border-radius: 15px; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px 8px; align-items: start; grid-template-rows: auto 1fr auto; overflow-wrap: anywhere }
 .ai-results .app-icon { width: 44px; height: 44px }
+.repo-stars { align-self: center }
 .ai-open { text-align: left; justify-content: start; gap: 12px; white-space: normal }
 .ai-open strong { display: block; font-size: 17px }
 .ai-open:hover { color: var(--blue) }
@@ -700,6 +701,21 @@ summary { color: var(--blue); width: max-content; font-size: var(--sm) }
 .ai-results p, .ai-results strong, .repo-info, .repo-terms { user-select: text; overflow-wrap: anywhere }
 .ai-results .repo-reason { color: var(--ink) }
 .repo-info { grid-column: 1/-1 }
+.repo-info.inline { flex-wrap: wrap; gap: 8px 18px }
+.repo-more { margin-top: 20px }
+.public-repo .package-panel > :not(:first-child) { margin-top: 12px }
+.public-repo .package-panel .section-top { flex-wrap: wrap; gap: 4px 10px }
+.public-repo .package-panel .file-choice { margin-bottom: 0 }
+.public-repo .package-panel p { font-size: var(--sm) }
+.repo-info.inline button { white-space: normal; overflow-wrap: anywhere }
+.repo-entry { padding: 20px; gap: 16px; border-radius: 15px; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shade) }
+.repo-entry > div { flex: 1; min-width: 0; overflow-wrap: anywhere }
+.repo-entry strong { font-size: 18px }
+.repo-entry .hint { margin-top: 4px }
+.public-repo .detail-sidebar > :is(.app-specs,.actions,.status-row,[role=status]) { margin-top: 22px }
+.public-repo .detail-sidebar > [role=alert] { margin-top: 14px; color: var(--danger); font-size: var(--sm) }
+.public-repo .app-icon > span { font-size: 32px; border-radius: 18px }
+.public-repo .doc-source { margin-top: 6px }
 .ai-compose .hint { margin-top: 12px; line-height: 1.6 }
 .ai-modal { border: 1px solid var(--line); color: var(--ink); background: var(--panel); padding: 23px; width: min(470px,92vw); border-radius: 18px; max-height: 92dvh; overflow-wrap: anywhere }
 .ai-modal::backdrop { background: #0a122763 }

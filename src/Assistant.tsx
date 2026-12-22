@@ -3,6 +3,7 @@ import {ArrowRight, FileText, Heart, LoaderCircle, Monitor, Search, Sparkles, X}
 import {highlights} from './product'
 import {askAI} from './bridge'
 import {RepositoryResults} from './RepositoryResults'
+import {openRepository, repositoryName} from './repository'
 import {Icon, type Actions} from './ui'
 import {platformLabel, type Item, type MonthlyItem, type Readme, type Release} from './model'
 import {localMatches, localBrief} from './assistantLocal'
@@ -67,15 +68,17 @@ function Recommendations({query,items,actions}:{query:string;items:Item[];action
   </>
 }
 
-export function Assistant({initial,items,actions}:{initial:string;items:Item[];actions:Actions}) {
+export function Assistant({items,actions}:{items:Item[];actions:Actions}) {
   const {config,revision}=useAssistant()
-  const [draft,setDraft]=useState(initial)
-  const [query,setQuery]=useState(initial)
+  const [draft,setDraft]=useState('')
+  const [query,setQuery]=useState('')
   const offline=config.provider==='offline'
   const [online,setOnline]=useState<{id:number;revision:number}>()
   function change(value:string) {setOnline(undefined);setDraft(value);setQuery('')}
   function search() {
     if (!draft.trim()) return
+    const repo=repositoryName(draft)
+    if (repo) return openRepository(repo)
     setQuery('')
     setOnline(previous=>({id:(previous?.id??0)+1,revision}))
   }

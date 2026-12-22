@@ -33,7 +33,7 @@ test('the directory adds exactly the 914 missing repositories to both platforms'
       assert.ok(app.groups.length && app.groups.every(g=>Object.hasOwn(labels,g)))
       assert.deepEqual(app.groups,groups[app.fullName])
       assert.equal(app.downloads,undefined)
-      assert.ok(localIcon(app.fullName))
+      assert.ok(localIcon(app.fullName) || sources[app.fullName]?.startsWith('https://avatars.githubusercontent.com/'))
     }
     const snow = query(all,'mg-chao/snow-shot')
     assert.equal(snow.length,1)
@@ -96,37 +96,43 @@ test('all 24 bundled issues include full project lists and Chinese descriptions,
   assert.equal(searchIssues(linked, 'QuickLook 第126期', [])[0].item.title, 'QuickLook')
 })
 
-test('each project resolves to an offline WebP with the correct filename, provenance and case', () => {
+test('bundled project assets resolve by provenance and case while owner avatars are never displayed', () => {
   const used = new Set(), referenced = new Set()
   const catalogFiles = new Set(icons)
   const shared = new Map(Object.entries(catalogSources).map(([repo, src]) => [repo.toLowerCase(), src]))
-  const avatars = new Map()
+  for (const [repo, url] of Object.entries({...catalogSources, ...sources})) {
+    if (new URL(url).hostname === 'avatars.githubusercontent.com') {
+      assert.equal(localIcon(repo), undefined, repo)
+      assert.equal(localIcon(repo.toUpperCase()), undefined, repo)
+    }
+  }
   for (const app of apps) {
     const name = app.fullName.replace('/', '__')
-    if (catalogFiles.has(name)) assert.equal(localIcon(app.fullName.toLowerCase()), `/icons/${name}.webp`)
+    if (catalogFiles.has(name) && shared.get(app.fullName.toLowerCase()).startsWith('https://raw.githubusercontent.com/')) {
+      assert.equal(localIcon(app.fullName.toLowerCase()), `/icons/${name}.webp`)
+    }
   }
   for (const {repo} of projects) {
     const path = localIcon(repo)
-    assert.ok(path, repo)
     assert.equal(localIcon(repo.toUpperCase()), path)
     const src = sources[repo] ?? shared.get(repo.toLowerCase())
     assert.ok(src, repo)
+    if (src.startsWith('https://avatars.githubusercontent.com/')) {
+      assert.equal(path, undefined, repo)
+      if (sources[repo]) {
+        used.add(repo.split('/')[0] + '.webp')
+        referenced.add(repo)
+      }
+      continue
+    }
+    assert.ok(path, repo)
     const assetPath = new URL(src).pathname.split('/').slice(4).join('/')
     assert.doesNotMatch(assetPath, /paypal|donate|donation|buymeacoffee|sponsor|architecture|boilerplate|screenshot/i, repo)
     const file = readFileSync(`public${path}`)
     if (path.startsWith('/monthly-icons/')) {
-      const owner = repo.split('/')[0]
-      const avatar = src === `https://avatars.githubusercontent.com/${owner}?size=96` ||
-        /^https:\/\/avatars\.githubusercontent\.com\/u\/\d+\?s=96&v=\d+$/.test(src)
-      if (avatar) {
-        // A successful response can still contain the same generic avatar for unrelated owners.
-        const key = file.toString('base64')
-        if (avatars.has(key)) assert.equal(avatars.get(key), owner, repo)
-        avatars.set(key, owner)
-      }
-      assert.ok(avatar || src.startsWith(`https://raw.githubusercontent.com/${repo}/`) ||
+      assert.ok(src.startsWith(`https://raw.githubusercontent.com/${repo}/`) ||
         src.startsWith('https://raw.githubusercontent.com/microsoft/fluentui-emoji/'), repo)
-      const name = (avatar ? owner : repo.replace('/', '__')) + '.webp'
+      const name = repo.replace('/', '__') + '.webp'
       assert.equal(path, `/monthly-icons/${name}`)
       used.add(name)
       referenced.add(repo)

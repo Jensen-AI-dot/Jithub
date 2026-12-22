@@ -11,7 +11,6 @@ use rusqlite::OptionalExtension;
 use std::{
     collections::{BTreeMap, HashSet},
     io::Cursor,
-    sync::LazyLock,
     time::Duration,
 };
 use tokio::task::JoinSet;
@@ -19,7 +18,138 @@ use tokio::task::JoinSet;
 const RAW: &str = "https://raw.githubusercontent.com";
 const MAX_BATCH: usize = 8;
 
-// Accept a named bitmap from this repository only. Never use an arbitrary README URL.
+// Only use project-owned paths. Avoid dependency trees, sponsors, example apps and UI glyphs.
+fn icon_rank(repo: &str, path: &str) -> Option<u16> {
+    if path.len() > 240
+        || !path.split('/').all(|s| {
+            !s.is_empty()
+                && !matches!(s, "." | "..")
+                && s.bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || b"-_.@".contains(&c))
+        })
+    {
+        return None;
+    }
+    let lower = path.to_ascii_lowercase();
+    let file = lower.rsplit('/').next()?;
+    let (stem, ext) = file.rsplit_once('.')?;
+    let format = match ext {
+        "png" | "webp" => 4,
+        "svg" => 3,
+        "ico" => 2,
+        "jpg" | "jpeg" => 1,
+        _ => return None,
+    };
+    if [
+        "sponsor",
+        "badge",
+        "banner",
+        "screenshot",
+        "partner",
+        "paypal",
+        "donate",
+        "donation",
+        "buymeacoffee",
+        "architecture",
+        "boilerplate",
+        "avatar",
+        "profile",
+        "node_modules",
+        "third_party",
+        "third-party",
+        "vendor/",
+        "fixtures/",
+        "examples/",
+        "templates/",
+        "__tests__/",
+        "social-preview",
+        "wordmark",
+        "header",
+        "splash",
+        "lockup",
+    ]
+    .iter()
+    .any(|token| lower.contains(token))
+    {
+        return None;
+    }
+    let project = repo.split_once('/')?.1.to_ascii_lowercase();
+    let parts: Vec<_> = stem.split(['-', '_', '.', '@']).collect();
+    let primary = parts[0];
+    let score = if stem.starts_with("favicon") {
+        30
+    } else if stem.starts_with("apple-touch-icon")
+        || stem.starts_with("android-chrome")
+        || stem.starts_with("ic_launcher")
+        || lower.contains(".appiconset/")
+    {
+        60
+    } else if matches!(
+        primary,
+        "logo" | "icon" | "appicon" | "app" | "mark" | "brand"
+    ) || stem == project
+        || stem.starts_with(&format!("{project}-logo"))
+        || stem.starts_with(&format!("{project}-icon"))
+        || matches!(stem, "logo192" | "logo512" | "appicon1024")
+        || (stem.starts_with("square") && stem.contains("logo"))
+    {
+        if !parts.iter().skip(1).all(|s| {
+            matches!(
+                *s,
+                "icon"
+                    | "app"
+                    | "logo"
+                    | "mark"
+                    | "color"
+                    | "dark"
+                    | "light"
+                    | "round"
+                    | "mac"
+                    | "win"
+                    | "scale"
+                    | "maskable"
+                    | "any"
+                    | ""
+            ) || s.bytes().all(|b| b.is_ascii_digit() || b == b'x')
+        }) && !stem.starts_with(&project)
+        {
+            return None;
+        }
+        80
+    } else {
+        return None;
+    };
+    let size = if ["512", "256", "192", "128", "1024"]
+        .iter()
+        .any(|s| stem.contains(s))
+    {
+        7
+    } else if parts
+        .iter()
+        .any(|s| matches!(*s, "16" | "32" | "16x16" | "32x32"))
+    {
+        0
+    } else {
+        5
+    };
+    let brand = if lower.contains("brand/") || lower.contains("src-tauri/icons/") {
+        6
+    } else {
+        0
+    };
+    Some(
+        score
+            + size
+            + format
+            + brand
+            + if stem.contains("dark") || stem.contains("light") {
+                0
+            } else {
+                2
+            },
+    )
+}
+
 fn logo_path<'a>(repo: &str, readme: &'a str) -> Option<&'a str> {
     let raw_prefix = format!("{RAW}/{repo}/");
     let github_prefix = format!("https://github.com/{repo}/");
@@ -40,49 +170,42 @@ fn logo_path<'a>(repo: &str, readme: &'a str) -> Option<&'a str> {
                     .or_else(|| src.strip_prefix('/'))
                     .unwrap_or(src)
             };
-            if path.len() > 200 {
-                return None;
-            }
-            let lower = path.to_ascii_lowercase();
-            let (stem, ext) = lower.rsplit('/').next()?.rsplit_once('.')?;
-            (matches!(ext, "png" | "webp" | "jpg" | "jpeg")
-                && stem
-                    .split(['-', '_', '.'])
-                    .any(|s| matches!(s, "logo" | "icon" | "appicon" | "favicon"))
-                && ![
-                    "sponsor",
-                    "badge",
-                    "banner",
-                    "screenshot",
-                    "partner",
-                    "paypal",
-                    "donate",
-                    "donation",
-                    "buymeacoffee",
-                    "architecture",
-                    "boilerplate",
-                ]
-                .iter()
-                .any(|s| lower.contains(s))
-                && path.split('/').all(|s| {
-                    !s.is_empty()
-                        && s != "."
-                        && s != ".."
-                        && s.bytes()
-                            .all(|c| c.is_ascii_alphanumeric() || b"-_.".contains(&c))
-                }))
-            .then_some(path)
+            icon_rank(repo, path).map(|_| path)
         })
         .next()
 }
 
 async fn fetch(client: &Client, url: &str, limit: usize, prefix: bool) -> Option<Vec<u8>> {
+    // Leave API quota for opening repositories and their releases.
+    use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+    static RETRY_AT: AtomicU64 = AtomicU64::new(0);
+    let tree = url.starts_with("https://api.github.com/");
+    let now = std::time::UNIX_EPOCH.elapsed().ok()?.as_secs();
+    if tree && now < RETRY_AT.load(Relaxed) {
+        return None;
+    }
     let mut response = client
         .get(url)
         .timeout(Duration::from_secs(6))
         .send()
         .await
         .ok()?;
+    if tree {
+        let number = |key: &str| {
+            response
+                .headers()
+                .get(key)?
+                .to_str()
+                .ok()?
+                .parse::<u64>()
+                .ok()
+        };
+        if matches!(response.status().as_u16(), 403 | 429)
+            || number("x-ratelimit-remaining").is_some_and(|left| left <= 10)
+        {
+            RETRY_AT.store(number("x-ratelimit-reset").unwrap_or(now + 60), Relaxed);
+        }
+    }
     if !response.status().is_success() || response.url().as_str() != url {
         return None;
     }
@@ -100,22 +223,65 @@ async fn fetch(client: &Client, url: &str, limit: usize, prefix: bool) -> Option
     Some(data)
 }
 
-// Store a small, decoded and re-encoded raster, never the original external payload.
-fn thumbnail(bytes: &[u8]) -> Option<Vec<u8>> {
-    let mut reader = ImageReader::new(Cursor::new(bytes))
-        .with_guessed_format()
-        .ok()?;
-    let mut limits = Limits::default();
-    limits.max_image_width = Some(2048);
-    limits.max_image_height = Some(2048);
-    limits.max_alloc = Some(32 << 20);
-    reader.limits(limits);
-    let image = reader.decode().ok()?;
-    let (w, h) = (image.width(), image.height());
-    if w.min(h) < 32 || w.max(h) * 2 > w.min(h) * 3 {
+// Only render self-contained vector artwork. Never resolve embedded images or files.
+fn svg_icon(bytes: &[u8]) -> Option<image::RgbaImage> {
+    use resvg::{tiny_skia, usvg};
+    if bytes.len() > 256 * 1024 {
         return None;
     }
-    let icon = image.resize(96, 96, FilterType::Triangle).into_rgba8();
+    let xml = std::str::from_utf8(bytes).ok()?;
+    if xml.contains("<!ENTITY")
+        || xml.contains("<filter")
+        || xml.contains("<script")
+        || xml.contains("<image")
+        || xml.contains("<foreignObject")
+    {
+        return None;
+    }
+    let options = usvg::Options {
+        image_href_resolver: usvg::ImageHrefResolver {
+            resolve_data: Box::new(|_, _, _| None),
+            resolve_string: Box::new(|_, _| None),
+        },
+        ..Default::default()
+    };
+    let tree = usvg::Tree::from_str(xml, &options).ok()?;
+    let size = tree.size();
+    let (w, h) = (size.width(), size.height());
+    if w.max(h) > w.min(h) * 1.5 {
+        return None;
+    }
+    let scale = 96. / w.max(h);
+    let mut pixmap = tiny_skia::Pixmap::new(96, 96)?;
+    let transform = tiny_skia::Transform::from_scale(scale, scale)
+        .post_translate((96. - w * scale) / 2., (96. - h * scale) / 2.);
+    resvg::render(&tree, transform, &mut pixmap.as_mut());
+    Some(image::RgbaImage::from_fn(96, 96, |x, y| {
+        let p = pixmap.pixels()[(y * 96 + x) as usize].demultiply();
+        image::Rgba([p.red(), p.green(), p.blue(), p.alpha()])
+    }))
+}
+
+// Store a small raster thumbnail, never the original external payload.
+fn thumbnail(bytes: &[u8]) -> Option<Vec<u8>> {
+    let icon = if bytes.iter().copied().find(|c| !c.is_ascii_whitespace()) == Some(b'<') {
+        svg_icon(bytes)?
+    } else {
+        let mut reader = ImageReader::new(Cursor::new(bytes))
+            .with_guessed_format()
+            .ok()?;
+        let mut limits = Limits::default();
+        limits.max_image_width = Some(2048);
+        limits.max_image_height = Some(2048);
+        limits.max_alloc = Some(32 << 20);
+        reader.limits(limits);
+        let image = reader.decode().ok()?;
+        let (w, h) = (image.width(), image.height());
+        if w.min(h) < 16 || w.max(h) * 2 > w.min(h) * 3 {
+            return None;
+        }
+        image.resize(96, 96, FilterType::Triangle).into_rgba8()
+    };
     let first = icon.get_pixel(0, 0);
     if !icon.pixels().any(|p| p != first && p[3].max(first[3]) > 16) {
         return None;
@@ -125,71 +291,103 @@ fn thumbnail(bytes: &[u8]) -> Option<Vec<u8>> {
     Some(output.into_inner())
 }
 
-// Looking up an organization by login on the avatar CDN can return GitHub's generic
-// placeholder with HTTP 200. Resolve the public profile picture to its numeric owner ID.
-fn avatar_url(location: &str) -> Option<String> {
-    let id = location
-        .strip_prefix("https://avatars.githubusercontent.com/u/")?
-        .split('?')
-        .next()?;
-    if id.is_empty() || !id.bytes().all(|c| c.is_ascii_digit()) {
-        return None;
-    }
-    Some(format!(
-        "https://avatars.githubusercontent.com/u/{id}?s=96&v=4"
-    ))
+#[derive(serde::Deserialize)]
+struct Tree {
+    tree: Vec<Entry>,
+    truncated: bool,
 }
 
-async fn avatar(client: &Client, owner: &str) -> Option<Vec<u8>> {
-    // Inspect the single image redirect without changing the download client's allowlist.
-    static PROFILE: LazyLock<reqwest::Result<Client>> = LazyLock::new(|| {
-        Client::builder()
-            .https_only(true)
-            .user_agent(concat!("Jithub/", env!("CARGO_PKG_VERSION")))
-            .redirect(reqwest::redirect::Policy::none())
-            .timeout(Duration::from_secs(6))
-            .build()
-    });
-    let response = PROFILE
-        .as_ref()
-        .ok()?
-        .get(format!("https://github.com/{owner}.png?size=96"))
-        .send()
-        .await
-        .ok()?;
-    if !response.status().is_redirection() {
-        return None;
-    }
-    let location = response
-        .headers()
-        .get(reqwest::header::LOCATION)?
-        .to_str()
-        .ok()?;
-    thumbnail(&fetch(client, &avatar_url(location)?, 128 << 10, false).await?)
+#[derive(serde::Deserialize)]
+struct Entry {
+    path: String,
+    mode: String,
+    size: Option<u64>,
 }
 
-async fn download(client: &Client, repo: &str) -> Option<Vec<u8>> {
-    let (owner, _) = repo.split_once('/')?;
-    let root = format!("{RAW}/{repo}/HEAD");
-    if let Some(bytes) = fetch(client, &format!("{root}/README.md"), 8192, true).await {
-        if let Some(path) = logo_path(repo, &String::from_utf8_lossy(&bytes)) {
-            if let Some(icon) = fetch(client, &format!("{root}/{path}"), 2 << 20, false)
-                .await
-                .and_then(|data| thumbnail(&data))
+fn candidates(repo: &str, tree: Tree) -> Vec<String> {
+    let mut files: Vec<_> = tree
+        .tree
+        .into_iter()
+        .filter_map(|entry| {
+            if !matches!(entry.mode.as_str(), "100644" | "100755")
+                || !matches!(entry.size, Some(1..=2_097_152))
             {
+                return None;
+            }
+            Some((
+                std::cmp::Reverse(icon_rank(repo, &entry.path)?),
+                entry.path.len(),
+                entry.path,
+            ))
+        })
+        .collect();
+    files.sort_unstable();
+    files.into_iter().map(|(_, _, p)| p).collect()
+}
+
+async fn from_path(client: &Client, root: &str, path: &str) -> Option<Vec<u8>> {
+    let bytes = fetch(client, &format!("{root}/{path}"), 2 << 20, false).await?;
+    tokio::task::spawn_blocking(move || thumbnail(&bytes))
+        .await
+        .ok()?
+}
+
+// An empty result is cacheable only if a complete tree had no matching files.
+async fn download(client: &Client, repo: &str) -> Option<Vec<u8>> {
+    static SLOTS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(4);
+    let _slot = SLOTS.acquire().await.ok()?;
+    let root = format!("{RAW}/{repo}/HEAD");
+    if let Some(bytes) = fetch(client, &format!("{root}/README.md"), 16384, true).await {
+        if let Some(path) = logo_path(repo, &String::from_utf8_lossy(&bytes)) {
+            if let Some(icon) = from_path(client, &root, path).await {
                 return Some(icon);
             }
         }
     }
-    avatar(client, owner).await
+    let url = format!("https://api.github.com/repos/{repo}/git/trees/HEAD?recursive=1");
+    let tree = fetch(client, &url, 5 << 20, false)
+        .await
+        .and_then(|data| serde_json::from_slice::<Tree>(&data).ok());
+    if let Some(tree) = tree {
+        let complete = !tree.truncated;
+        let paths = candidates(repo, tree);
+        if complete && paths.is_empty() {
+            return Some(Vec::new());
+        }
+        for path in paths.iter().take(4) {
+            if let Some(icon) = from_path(client, &root, path).await {
+                return Some(icon);
+            }
+        }
+        if complete || !paths.is_empty() {
+            return None;
+        }
+    }
+    // Large or rate-limited trees can still have icons on the raw content host.
+    tokio::time::timeout(Duration::from_secs(10), async {
+        for path in [
+            "src-tauri/icons/icon.png",
+            "docs/brand/mark-512.png",
+            "logo.png",
+            "public/favicon.ico",
+            "favicon.ico",
+            "client/public/favicon.ico",
+        ] {
+            if let Some(icon) = from_path(client, &root, path).await {
+                return Some(icon);
+            }
+        }
+        None
+    })
+    .await
+    .ok()
+    .flatten()
 }
 
 pub async fn monthly_icons(app: &Shared, repos: Vec<String>) -> Result<BTreeMap<String, String>> {
     if repos.len() > MAX_BATCH || !repos.iter().all(|repo| valid_repo(repo)) {
         return Err("月刊图标请求无效".into());
     }
-    let mut icons = BTreeMap::new();
-    let mut pending = JoinSet::new();
     {
         let store = lock(&app.db)?;
         let monthly = Monthly::cached(&store);
@@ -202,19 +400,40 @@ pub async fn monthly_icons(app: &Shared, repos: Vec<String>) -> Result<BTreeMap<
         if !repos.iter().all(|r| allowed.contains(r)) {
             return Err("月刊未收录该仓库".into());
         }
+    }
+    load_icons(app, repos, false).await
+}
+
+pub async fn public_icon(app: &Shared, repo: String, cached: bool) -> Result<Option<String>> {
+    crate::repository::validate(&repo)?;
+    let mut icons = load_icons(app, vec![repo.clone()], cached).await?;
+    Ok(icons.remove(&repo))
+}
+
+async fn load_icons(
+    app: &Shared,
+    repos: Vec<String>,
+    cached_only: bool,
+) -> Result<BTreeMap<String, String>> {
+    let mut icons = BTreeMap::new();
+    let mut pending = JoinSet::new();
+    {
+        let store = lock(&app.db)?;
         for repo in repos.into_iter().collect::<HashSet<_>>() {
             let cached: Option<Vec<u8>> = store
                 .db
                 .query_row(
-                    "SELECT webp FROM monthly_icons WHERE repo=?1",
+                    "SELECT webp FROM project_icons WHERE repo=?1 AND (length(webp)>0 OR checked>unixepoch()-86400)",
                     [&repo],
                     |row| row.get(0),
                 )
                 .optional()
                 .map_err(|e| e.to_string())?;
             if let Some(bytes) = cached {
-                icons.insert(repo, STANDARD.encode(bytes));
-            } else {
+                if !bytes.is_empty() {
+                    icons.insert(repo, STANDARD.encode(bytes));
+                }
+            } else if !cached_only {
                 let client = app.client.clone();
                 pending.spawn(
                     async move { download(&client, &repo).await.map(|bytes| (repo, bytes)) },
@@ -228,11 +447,13 @@ pub async fn monthly_icons(app: &Shared, repos: Vec<String>) -> Result<BTreeMap<
             lock(&app.db)?
                 .db
                 .execute(
-                    "INSERT OR REPLACE INTO monthly_icons(repo,webp) VALUES(?1,?2)",
+                    "INSERT OR REPLACE INTO project_icons(repo,webp) VALUES(?1,?2)",
                     (&repo, &bytes),
                 )
                 .map_err(|e| e.to_string())?;
-            icons.insert(repo, STANDARD.encode(bytes));
+            if !bytes.is_empty() {
+                icons.insert(repo, STANDARD.encode(bytes));
+            }
         }
     }
     Ok(icons)
@@ -271,7 +492,7 @@ mod tests {
             "buymeacoffee-logo.png",
             "docs/architecture-logo.png",
             "extension-boilerplate/assets/icon.png",
-            "icons/logo.svg",
+            "icons/avatar-logo.png",
             "docs/preview.webp",
             "docs/%2e%2e/icon.jpg",
         ] {
@@ -283,25 +504,78 @@ mod tests {
     }
 
     #[test]
-    fn profile_pictures_only_use_github_numeric_avatar_ids() {
-        let url = "https://avatars.githubusercontent.com/u/1728152?s=96&v=4";
-        assert_eq!(avatar_url(url).as_deref(), Some(url));
-        for path in [
-            "https://avatars.githubusercontent.com/NVIDIA?size=96",
-            "https://avatars.githubusercontent.com/u/",
-            "https://avatars.githubusercontent.com/u/123/other",
-            "https://avatars.githubusercontent.com.evil/u/123",
-            "https://github.com/u/123",
-            "http://avatars.githubusercontent.com/u/123",
-        ] {
-            assert_eq!(avatar_url(path), None, "{path}");
+    fn prefers_project_marks_and_app_icons_over_favicons_and_skips_user_images() {
+        let repo = "owner/cinetic";
+        let mut files = [
+            "docs/brand/avatar.png",
+            "docs/brand/mark-512.png",
+            "src/assets/icons/user.svg",
+            "public/favicon.ico",
+            "client/public/logo192.png",
+            "app/AppIcon.appiconset/icon-256.png",
+            "src-tauri/icons/icon.png",
+            "assets/vendor/logo.png",
+            "public/logos/apple.svg",
+            "../icon.png",
+            "docs/brand/mark-16.png",
+            "user-icon.png",
+            "a/avatars/logo.png",
+            "docs/brand/mark-512-dark.png",
+        ]
+        .into_iter()
+        .map(|path| Entry {
+            path: path.into(),
+            mode: "100644".into(),
+            size: Some(1024),
+        })
+        .collect::<Vec<_>>();
+        files.push(Entry {
+            path: "icon.png".into(),
+            mode: "120000".into(),
+            size: Some(12),
+        });
+        files.push(Entry {
+            path: "too-big/logo.png".into(),
+            mode: "100644".into(),
+            size: Some(3 << 20),
+        });
+        let paths = candidates(
+            repo,
+            Tree {
+                tree: files,
+                truncated: false,
+            },
+        );
+        assert_eq!(paths.len(), 7, "{paths:?}");
+        assert_eq!(paths.first().unwrap(), "docs/brand/mark-512.png");
+        assert_eq!(paths.last().unwrap(), "public/favicon.ico");
+        assert_eq!(
+            logo_path(repo, "![logo](./assets/logo.svg)"),
+            Some("assets/logo.svg")
+        );
+    }
+
+    #[test]
+    fn small_favicons_and_self_contained_svg_are_rasterized() {
+        let mut icon = image::RgbaImage::new(16, 16);
+        icon.put_pixel(4, 4, image::Rgba([0, 50, 155, 255]));
+        let mut ico = Cursor::new(Vec::new());
+        icon.write_to(&mut ico, ImageFormat::Ico).unwrap();
+        let svg=br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" fill="blue"/></svg>"#;
+        for bytes in [ico.get_ref().as_slice(), svg.as_slice()] {
+            let webp = thumbnail(bytes).unwrap();
+            assert_eq!(&webp[8..12], b"WEBP");
         }
+        assert!(thumbnail(
+            br#"<svg xmlns="http://www.w3.org/2000/svg"><image href="file:///a.png"/></svg>"#
+        )
+        .is_none());
     }
 
     #[test]
     fn thumbnails_reject_empty_or_oversized_images_and_banners() {
         assert!(thumbnail(b"<svg></svg>").is_none());
-        for (w, h) in [(64, 64), (16, 16), (300, 80), (2050, 2050)] {
+        for (w, h) in [(64, 64), (8, 8), (300, 80), (2050, 2050)] {
             let mut image = image::RgbaImage::new(w, h);
             if w != 64 {
                 image.put_pixel(0, 0, image::Rgba([0, 30, 155, 255]));
@@ -313,7 +587,45 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn only_monthly_projects_can_read_cached_icons() {
+    async fn upgrading_discards_legacy_avatars_but_keeps_new_thumbnails_and_favorites() {
+        let db = rusqlite::Connection::open_in_memory().unwrap();
+        db.execute_batch(
+            "CREATE TABLE monthly_icons(repo TEXT PRIMARY KEY,webp BLOB);
+            INSERT INTO monthly_icons VALUES('a/b',x'01');",
+        )
+        .unwrap();
+        let store = crate::store::Storage::new(db).unwrap();
+        assert!(!store.db.table_exists(None, "monthly_icons").unwrap());
+        store
+            .db
+            .execute_batch(
+                "INSERT INTO saved(repo) VALUES('a/b');
+            INSERT INTO project_icons(repo,webp) VALUES('a/b',x'02')",
+            )
+            .unwrap();
+        let store = crate::store::Storage::new(store.db).unwrap();
+        assert_eq!(
+            store
+                .db
+                .query_row(
+                    "SELECT webp FROM project_icons WHERE repo='a/b'",
+                    [],
+                    |row| row.get::<_, Vec<u8>>(0)
+                )
+                .unwrap(),
+            vec![2]
+        );
+        assert_eq!(
+            store
+                .db
+                .query_row("SELECT count(*) FROM saved", [], |row| row.get::<_, i64>(0))
+                .unwrap(),
+            1
+        );
+    }
+
+    #[tokio::test]
+    async fn monthly_icon_batches_require_monthly_projects() {
         let app = crate::Services::open(":memory:".into(), std::env::temp_dir(), |_| {}).unwrap();
         let repo = "MoFeng2223/BrimDeck";
         let bytes = include_bytes!("../../../public/monthly-icons/MoFeng2223__BrimDeck.webp");
@@ -321,7 +633,7 @@ mod tests {
             .unwrap()
             .db
             .execute(
-                "INSERT INTO monthly_icons VALUES(?1, ?2)",
+                "INSERT INTO project_icons(repo,webp) VALUES(?1, ?2)",
                 (repo, bytes.as_slice()),
             )
             .unwrap();
@@ -340,41 +652,50 @@ mod tests {
     }
 
     #[tokio::test]
-    #[ignore = "checks repository logos, personal and organization avatars and offline caching"]
-    async fn live_monthly_icons() {
+    async fn public_icon_cache_is_case_insensitive_and_accepts_only_repository_names() {
         let app = crate::Services::open(":memory:".into(), std::env::temp_dir(), |_| {}).unwrap();
-        let repos = vec![
-            "MoFeng2223/BrimDeck".to_owned(),
-            "da-luce/astroterm".to_owned(),
-            "NVIDIA/auto-ontology".to_owned(),
-        ];
-        let icons = monthly_icons(&app, repos.clone()).await.unwrap();
-        assert_eq!(icons.len(), repos.len());
-        for data in icons.values() {
-            let image = image::load_from_memory(&STANDARD.decode(data).unwrap()).unwrap();
-            assert_eq!((image.width(), image.height()), (96, 96));
+        assert!(public_icon(&app, "a/b".into(), true)
+            .await
+            .unwrap()
+            .is_none());
+        for bad in ["a/../b", "https://example.org", "a/b?size=90", "a/%2e"] {
+            assert!(public_icon(&app, bad.into(), false).await.is_err());
         }
-        let logo = fetch(
-            &app.client,
-            &format!("{RAW}/MoFeng2223/BrimDeck/HEAD/docs/icon.png"),
-            2 << 20,
-            false,
-        )
-        .await
-        .unwrap();
-        assert_eq!(icons[&repos[0]], STANDARD.encode(thumbnail(&logo).unwrap()));
-        let organization = fetch(
-            &app.client,
-            "https://avatars.githubusercontent.com/u/1728152?s=96&v=4",
-            128 << 10,
-            false,
-        )
-        .await
-        .unwrap();
+        let bytes = include_bytes!("../../../public/monthly-icons/MoFeng2223__BrimDeck.webp");
+        lock(&app.db)
+            .unwrap()
+            .db
+            .execute(
+                "INSERT INTO project_icons(repo,webp) VALUES('A/B', ?1)",
+                [bytes.as_slice()],
+            )
+            .unwrap();
         assert_eq!(
-            icons[&repos[2]],
-            STANDARD.encode(thumbnail(&organization).unwrap())
+            public_icon(&app, "a/b".into(), true).await.unwrap(),
+            Some(STANDARD.encode(bytes))
         );
-        assert_eq!(icons, monthly_icons(&app, repos).await.unwrap());
+    }
+
+    #[tokio::test]
+    #[ignore = "loads real icons from the repository tree and checks the offline cache"]
+    async fn live_project_icons() {
+        let app = crate::Services::open(":memory:".into(), std::env::temp_dir(), |_| {}).unwrap();
+        let repo = "Leonxlnx/cinetic";
+        let found = public_icon(&app, repo.into(), false)
+            .await
+            .unwrap()
+            .unwrap();
+        let logo = from_path(
+            &app.client,
+            &format!("{RAW}/{repo}/HEAD"),
+            "docs/brand/mark-512.png",
+        )
+        .await
+        .unwrap();
+        assert_eq!(found, STANDARD.encode(logo));
+        assert_eq!(
+            public_icon(&app, repo.to_lowercase(), true).await.unwrap(),
+            Some(found)
+        );
     }
 }

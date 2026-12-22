@@ -1,7 +1,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 use jithub::{
     ai, charts, download as downloads, monthly, platform, project, release as releases,
-    setup_lists, software,
+    repository, setup_lists, software,
     store::{lock, Catalog, Result, Transfer},
     translation, update, Services, Shared, Startup,
 };
@@ -204,15 +204,24 @@ async fn manage(
     software::manage(app.inner().clone(), repo, operation, version).await
 }
 #[tauri::command]
-fn github(repo: String, releases: bool, app: State<'_, Shared>) -> Result<()> {
-    if repo != "Setups-Works/getfoss" {
-        lock(&app.db)?.require_directory(&repo)?;
-    }
-    let url = format!(
-        "https://github.com/{repo}{}",
-        if releases { "/releases" } else { "" }
-    );
-    platform::open_github(&url)
+fn github(repo: String, releases: bool) -> Result<()> {
+    platform::open_github(&repository::github_url(&repo, releases)?)
+}
+#[tauri::command]
+async fn public_icon(repo: String, cached: bool, app: State<'_, Shared>) -> Result<Option<String>> {
+    monthly::public_icon(&app, repo, cached).await
+}
+#[tauri::command]
+async fn public_repository(repo: String, app: State<'_, Shared>) -> Result<repository::Metadata> {
+    repository::metadata(&app, &repo).await
+}
+#[tauri::command]
+async fn public_readme(repo: String, app: State<'_, Shared>) -> Result<repository::Document> {
+    repository::readme(&app, &repo).await
+}
+#[tauri::command]
+async fn public_release(repo: String, app: State<'_, Shared>) -> Result<Option<repository::Published>> {
+    repository::latest(&app, &repo).await
 }
 
 #[tauri::command]
@@ -290,6 +299,10 @@ fn main() {
             github,
             search_github,
             find_repositories,
+            public_icon,
+            public_repository,
+            public_readme,
+            public_release,
             release,
             readme,
             translate_readme,
