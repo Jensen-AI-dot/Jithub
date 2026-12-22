@@ -8,7 +8,7 @@
 
 [最新正式版](https://github.com/Jensen-AI-dot/Jithub/releases/latest) · [让 Agent 帮你安装](#让-agent-帮你安装) · [命令行安装](#命令行安装) · [如何更新](#如何更新) · [更新日志](CHANGELOG.md)
 
-**桌面版 v0.5.1**　新增 301 款实用软件和 100 个 GitHub 项目。现在可以在 AI 助手中搜索 GitHub 公开仓库，也可以在设置中更改下载位置。
+**桌面版 v0.6.0**　顶部搜索框自动搜索 GitHub 公开仓库，本地结果优先。点击项目可查看独立详情页、翻译 README 和发行说明，匹配到适合本机的安装包后，可直接加入下载中心。
 
 **[Android v0.1.0 Beta 1](https://github.com/Jensen-AI-dot/Jithub/releases/tag/android-v0.1.0-beta.1)**　适用于 Android 8.0 及以上的 ARM64 手机。可离线浏览 826 款应用，按用途搜索并选择下载来源。查看[安卓构建与测试说明](mobile/README.md)。
 
@@ -18,15 +18,15 @@
 
 | 适用平台 | GitHub 直连 | 第三方镜像 | 大小 | 如何选择 |
 | --- | --- | --- | ---: | --- |
-| Mac · Apple Silicon | [下载 DMG](https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.5.1/Jithub-0.5.1-macos-arm64.dmg) | [镜像下载](https://gh-proxy.com/https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.5.1/Jithub-0.5.1-macos-arm64.dmg) | 12.1 MB | 适用于 M 系列芯片 |
-| Mac · Intel | [下载 DMG](https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.5.1/Jithub-0.5.1-macos-x64.dmg) | [镜像下载](https://gh-proxy.com/https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.5.1/Jithub-0.5.1-macos-x64.dmg) | 12.5 MB | 适用于 Intel 处理器 |
-| Windows x64 · 安装版 | [下载 EXE](https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.5.1/Jithub-0.5.1-windows-x64-Setup.exe) | [镜像下载](https://gh-proxy.com/https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.5.1/Jithub-0.5.1-windows-x64-Setup.exe) | 13.4 MB | 首次安装或升级已有安装版 |
-| Windows x64 · 便携版 | [下载 ZIP](https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.5.1/Jithub-0.5.1-windows-x64.zip) | [镜像下载](https://gh-proxy.com/https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.5.1/Jithub-0.5.1-windows-x64.zip) | 16.1 MB | 完整解压到新文件夹，双击 `Jithub.exe` 启动 |
+| Mac · Apple Silicon | [下载 DMG](https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.6.0/Jithub-0.6.0-macos-arm64.dmg) | [镜像下载](https://gh-proxy.com/https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.6.0/Jithub-0.6.0-macos-arm64.dmg) | 12.7 MB | 适用于 M 系列芯片 |
+| Mac · Intel | [下载 DMG](https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.6.0/Jithub-0.6.0-macos-x64.dmg) | [镜像下载](https://gh-proxy.com/https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.6.0/Jithub-0.6.0-macos-x64.dmg) | 13.2 MB | 适用于 Intel 处理器 |
+| Windows x64 · 安装版 | [下载 EXE](https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.6.0/Jithub-0.6.0-windows-x64-Setup.exe) | [镜像下载](https://gh-proxy.com/https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.6.0/Jithub-0.6.0-windows-x64-Setup.exe) | 14.0 MB | 首次安装或升级已有安装版 |
+| Windows x64 · 便携版 | [下载 ZIP](https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.6.0/Jithub-0.6.0-windows-x64.zip) | [镜像下载](https://gh-proxy.com/https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.6.0/Jithub-0.6.0-windows-x64.zip) | 16.9 MB | 完整解压到新文件夹，双击 `Jithub.exe` 启动 |
 | Android · Beta 1 | [下载 APK](https://github.com/Jensen-AI-dot/Jithub/releases/download/android-v0.1.0-beta.1/Jithub-0.1.0-beta.1-android-arm64.apk) | — | 20.8 MB | Android 8.0 及以上 · ARM64 |
 
 **Mac 首次安装**　打开 DMG，把 Jithub 拖入“应用程序”。本版使用临时签名，未经过 Apple 公证。如果首次启动提示无法验证开发者，请先核对下载来源和 SHA-256。确认可信后，可按 [Apple 的说明](https://support.apple.com/zh-cn/102445) 前往“系统设置 → 隐私与安全性”，选择“仍要打开”。若提示文件损坏或含有恶意软件，请停止安装。
 
-Windows 版未做代码签名。使用第三方镜像 gh-proxy.com 下载时也请对照 [GitHub 发布页](https://github.com/Jensen-AI-dot/Jithub/releases/tag/v0.5.1) 核对 SHA-256。
+Windows 版未做代码签名。使用第三方镜像 gh-proxy.com 下载时也请对照 [GitHub 发布页](https://github.com/Jensen-AI-dot/Jithub/releases/tag/v0.6.0) 核对 SHA-256。
 
 ### 让 Agent 帮你安装
 
@@ -47,7 +47,7 @@ macOS 13.3 及以上，Apple Silicon 选 macos-arm64.dmg，Intel 选 macos-x64.d
 
 ### 命令行安装
 
-下面的命令从 GitHub 下载 **v0.5.1**，核对 SHA-256 后打开安装向导或 DMG。若已安装更新版本，请保留现有版本。
+下面的命令从 GitHub 下载 **v0.6.0**，核对 SHA-256 后打开安装向导或 DMG。若已安装更新版本，请保留现有版本。
 
 <details>
 <summary><strong>Windows x64 · PowerShell</strong>　打开安装向导</summary>
@@ -55,9 +55,9 @@ macOS 13.3 及以上，Apple Silicon 选 macos-arm64.dmg，Intel 选 macos-x64.d
 ```powershell
 & {
     $ErrorActionPreference = 'Stop'
-    $base = 'https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.5.1'
-    $name = 'Jithub-0.5.1-windows-x64-Setup.exe'
-    $sha = '1088e28fee783297ebd43e0f340cb83e7025ab03e1d26a0a0b293f31e5d334e8'
+    $base = 'https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.6.0'
+    $name = 'Jithub-0.6.0-windows-x64-Setup.exe'
+    $sha = 'ab2a341eb0f412c339316ed99d31d794186065ffeeda80c120a0e3f1fe0a4986'
     $dir = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid()))
     $file = Join-Path $dir.FullName $name
     Invoke-WebRequest -UseBasicParsing -Uri "$base/$name" -OutFile $file
@@ -78,13 +78,13 @@ macOS 13.3 及以上，Apple Silicon 选 macos-arm64.dmg，Intel 选 macos-x64.d
 ```sh
 (
     set -e
-    base=https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.5.1
+    base=https://github.com/Jensen-AI-dot/Jithub/releases/download/v0.6.0
     if [ "$(uname -m)" = arm64 ] || [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ]; then
-        name=Jithub-0.5.1-macos-arm64.dmg
-        sha=351988b5777c301c8d486b8f505a89089a604b597cf67d5d62b3edd5d717e97f
+        name=Jithub-0.6.0-macos-arm64.dmg
+        sha=067e6ff8be1ad0698a3033de596e1eb8813c20c8774327c2b7a4e57cce7f5dfa
     elif [ "$(uname -m)" = x86_64 ]; then
-        name=Jithub-0.5.1-macos-x64.dmg
-        sha=b08be69bfcf6b2399e2fd6f1d90c6b0bc7e0def53aeb42958e5c4ce47c4b24b9
+        name=Jithub-0.6.0-macos-x64.dmg
+        sha=e7ad808ada809d9c14fca2089c656598b694837a184c2a09f783a37257ab3a08
     else
         echo '无法识别芯片，请在“关于本机”中确认。' >&2
         exit 1
@@ -184,7 +184,7 @@ npm run package:mac
 
 Windows 版优先从 GitHub Releases 检查正式版，GitHub 不可用时会尝试[魔搭社区](https://www.modelscope.cn/studios/Jensen1994/Jithub)。不同渠道的版本可能不同，请以 [GitHub 最新正式版](https://github.com/Jensen-AI-dot/Jithub/releases/latest) 为准。
 
-**使用 v0.2.2 及更早版本或下载失败时**　请从 [GitHub Releases](https://github.com/Jensen-AI-dot/Jithub/releases/tag/v0.5.1) 下载安装版 EXE，退出 Jithub 后安装。
+**使用 v0.2.2 及更早版本或下载失败时**　请从 [GitHub Releases](https://github.com/Jensen-AI-dot/Jithub/releases/tag/v0.6.0) 下载安装版 EXE，退出 Jithub 后安装。
 
 **便携版用户**　点击「安装并重启」会切换到 Windows x64 安装版，原便携版文件夹会保留。想继续免安装使用，请从 GitHub Releases 下载新版便携 ZIP，完整解压到新文件夹后启动。
 
