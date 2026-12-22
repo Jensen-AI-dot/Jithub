@@ -1,0 +1,28 @@
+localsend|LocalSend|4|org.localsend.localsend_app|localsend/localsend|跨平台文件传输|手机和电脑连上同一网络，就能互传照片、视频和文件。无需注册，也不用上传到云端。|局域网 互传 传文件 分享 手机电脑 隔空投送 微信 文件传输助手 发送
+readest|Readest|3|com.bilingify.readest|readest/readest|随时随地，沉浸阅读|阅读电子书，调整字体、行距与配色，标注值得重读的段落。|小说 epub 电子书 阅读器 读书
+rustdesk|RustDesk|5|com.carriez.flutter_hbb|rustdesk/rustdesk|用手机远程控制电脑|在另一台设备上打开 RustDesk，输入对方的设备 ID，经授权后即可远程操作。|远程桌面 控制 远程协助
+vlc|VLC|0|org.videolan.vlc||播放多种格式的影音文件|播放手机里的视频、音乐及网络串流，支持切换音轨和载入字幕。|电影 视频 本地播放器 媒体 音乐
+kde|KDE Connect|5|org.kde.kdeconnect_tp||连接手机与电脑|在同一网络中配对设备，同步通知、共享剪贴板、传输文件和遥控媒体播放。|文件传输 手机 电脑 互传
+nextcloud|Nextcloud|4|com.nextcloud.client||同步文件与照片|连接自己的 Nextcloud 服务器，管理文件、同步照片和分享链接。|云盘 网盘 文件传输
+jellyfin|Jellyfin|0|org.jellyfin.mobile||随时访问家庭影音库|连接自己的 Jellyfin 服务器，播放收藏的影片和音乐。|视频 电影 音乐
+antenna|AntennaPod|0|de.danoeh.antennapod||订阅和管理播客|提前下载节目，地铁上也能离线收听。|播客 音频 电台
+gram|Gramophone|0|org.akanework.gramophone|FoedusProgramme/Gramophone|简洁的本地音乐播放器|界面简洁，打开就能播放本地歌曲。|听歌 播放 音乐
+mpv|mpv-android|0|is.xyz.mpv||轻量视频播放器|在手机上播放本地视频，支持外挂字幕与手势控制。|视频 播放器 电影
+auxio|Auxio|0|org.oxycblt.auxio||按专辑和艺人整理音乐|按专辑和艺人整理手机里的音乐，专心听本地歌曲。|音乐 mp3 听歌
+material|Material Files|4|me.zhanghai.android.files||浏览和管理远程文件|管理本地文件，也可以连接局域网里的共享目录。|文件管理 文件传输 压缩
+syncthing|Syncthing-Fork|4|com.github.catfriend1.syncthingfork||跨设备同步文件夹|选择设备与目录，在设备之间自动同步文件。|文件传输 备份
+joplin|Joplin|1|net.cozic.joplin|laurent22/joplin-android|记录笔记和待办事项|按笔记本整理文字、待办事项和附件，支持 Markdown。|笔记 备忘录 记事本
+tasks|Tasks.org|1|org.tasks||待办事项与提醒|给任务设置截止日期和提醒，按清单整理每天的安排。|提醒 清单 效率
+notes|Markor|1|net.gsantner.markor||用纯文本记录灵感|直接在本地文件夹编写 Markdown 笔记和待办事项。|笔记 文本 写作
+image|Image Toolbox|2|ru.tech.imageresizershrinker||图片编辑与批量转换|调整尺寸、裁剪、压缩图片或批量转换格式。|修图 压缩 批量 照片
+camera|Open Camera|2|net.sourceforge.opencamera||手动控制手机相机|按拍摄需要调整曝光、白平衡等参数，具体功能由相机硬件决定。|拍照 摄影 相机
+feeds|Feeder|3|com.nononsenseapps.feeder||订阅文章与资讯|集中阅读订阅的 RSS 和 Atom 内容。|新闻 文章 RSS 订阅
+termux|Termux|6|com.termux||安卓终端与命令行|在手机上使用命令行，编写脚本并管理软件包。|终端 Linux 编程
+appmanager|App Manager|6|io.github.muntashirakon.AppManager||查看应用和权限|检查本机应用的信息，查看权限和组件。|权限 分析 包名
+aegis|Aegis|7|com.beemdevelopment.aegis||管理双重验证口令|集中管理线上服务使用的一次性验证码。|验证器 二次验证 密码
+keepass|KeePassDX|7|com.kunzisoft.keepass.libre||管理本地密码库|打开和编辑兼容 KeePass 的数据库文件。|密码管理器
+kvaesitso|Kvaesitso|8|de.mm20.launcher2.release||以搜索为中心的桌面|从主屏幕查找应用、联系人和文件，按习惯设置小组件。|启动器 桌面美化
+kiss|KISS Launcher|8|fr.neamar.kiss||轻量桌面启动器|用搜索和启动历史快速打开常用应用。|壁纸 桌面美化
+element|Element|9|im.vector.app||基于 Matrix 的即时通讯|连接 Matrix 服务，和好友聊天并参与群组。|聊天 消息
+tusky|Tusky|9|com.keylesspalace.tusky||浏览 Mastodon 动态|登录已有的 Mastodon 账号，查看时间线和发布动态。|社交 微博
+firefox|Fennec|5|org.mozilla.fennec_fdroid||浏览网页与管理标签页|基于 Firefox 的网页浏览器，提供标签页、书签和扩展管理。|上网 浏览器

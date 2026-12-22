@@ -1,0 +1,14 @@
+{
+  "name": "jithub-mobile",
+  "private": true,
+  "version": "0.1.0-beta.1",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 1430 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "test": "node --test tests/*.test.mjs",
+    "tauri": "tauri",
+    "apk:release": "node android/prepare.mjs && tauri android build --ci --apk -t aarch64",
+    "apk": "node android/prepare.mjs && tauri android build --ci --apk -t aarch64 --debug"
+  }
+}
