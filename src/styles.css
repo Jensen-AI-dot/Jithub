@@ -533,7 +533,8 @@ progress { width: 100%; accent-color: var(--fill); height: 12px }
 summary { color: var(--blue); width: max-content; font-size: var(--sm) }
 .setting { min-height: 97px; padding: 20px 0; justify-content: space-between; border-bottom: 1px solid var(--line); flex-wrap: wrap }
 .setting > div:first-child { min-width: 0; overflow-wrap: anywhere }
-.app-update > div:first-child { flex: 1 1 280px }
+.app-update > div:first-child, .download-location > div:first-child { flex: 1 1 280px }
+.download-location .inline { flex-wrap: wrap }
 .update-notes { flex-basis: 100%; overflow-wrap: anywhere; min-width: 0 }
 .update-notes p:first-child { color: var(--ink); white-space: pre-line }
 .update-notes .inline { margin-top: 12px; flex-wrap: wrap }
@@ -696,7 +697,10 @@ summary { color: var(--blue); width: max-content; font-size: var(--sm) }
 .ai-open strong { display: block; font-size: 17px }
 .ai-open:hover { color: var(--blue) }
 .ai-results p, .ai-results .link { grid-column: 1/-1; margin: 0; justify-self: start }
-.ai-results p { user-select: text }
+.ai-results p, .ai-results strong, .repo-info, .repo-terms { user-select: text; overflow-wrap: anywhere }
+.ai-results .repo-reason { color: var(--ink) }
+.repo-info { grid-column: 1/-1 }
+.ai-compose .hint { margin-top: 12px; line-height: 1.6 }
 .ai-modal { border: 1px solid var(--line); color: var(--ink); background: var(--panel); padding: 23px; width: min(470px,92vw); border-radius: 18px; max-height: 92dvh; overflow-wrap: anywhere }
 .ai-modal::backdrop { background: #0a122763 }
 .ai-modal fieldset { padding: 0; border: 0; min-width: 0; margin: 0; display: grid; gap: 12px }

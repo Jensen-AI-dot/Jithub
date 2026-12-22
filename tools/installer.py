@@ -17,6 +17,7 @@ import struct
 import subprocess
 import zipfile
 
+import portable
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,7 +42,7 @@ def wizard_art(dest):
     bg.save(dest)
 
 
-def prepare(out, stage):
+def prepare(out, stage, thumbprint=None):
     manifest = json.loads((out / 'portable.json').read_bytes())
     version = json.loads((ROOT / 'package.json').read_bytes())['version']
     stem = f'Jithub-{version}-windows-x64'
@@ -64,6 +65,10 @@ def prepare(out, stage):
                     if data[:2] != b'MZ' or data[pe:pe+6] != b'PE\0\0d\x86':
                         raise ValueError(f'{name} must be Windows x64')
                 (stage / name).write_bytes(data)
+    if thumbprint:
+        portable.authenticode(stage / 'Jithub.exe', thumbprint, verify=True)
+        portable.authenticode(stage / 'WebView2Loader.dll', verify=True)
+    signature = '请核对安装程序的数字签名。' if thumbprint else '此版本未做代码签名。'
     instructions = (
         f'Jithub {version} · Windows x64 安装版\n\n'
         '从开始菜单打开 Jithub。在详情页选择 Windows 安装包，下载中心会显示进度和保存位置。\n'
@@ -74,29 +79,33 @@ def prepare(out, stage):
         '下载安装包并通过校验后，在设置或下载中心点击「安装并重启」。安装前会再次校验，只重启 Jithub。\n'
         '下载中心可删除已完成、失败和已取消的记录，已下载的文件会保留。\n'
         '在 Windows 的「设置 → 应用」中可卸载 Jithub，收藏、下载记录和已下载文件会保留。\n'
-        '程序需要 Microsoft Edge WebView2 运行时。此版本未做代码签名。\n\n'
+        f'程序需要 Microsoft Edge WebView2 运行时。{signature}\n\n'
         f"{manifest['notes']}\n"
     )
     (stage / '使用说明.txt').write_text(instructions, encoding='utf-8-sig')
     return version, stem, manifest
 
 
-def build(out, compiler, temp_root):
+def build(out, compiler, temp_root, thumbprint=None):
     with TemporaryDirectory(prefix='jithub-setup-', dir=temp_root) as tmp:
         stage = Path(tmp).resolve()
-        version, stem, portable = prepare(out, stage)
+        version, stem, manifest = prepare(out, stage, thumbprint)
         setup = stage / f'{stem}-Setup.exe'
         art = stage / 'wizard.bmp'
         wizard_art(art)
         subprocess.run([
             str(compiler), '/V3', '/WX', '/INPUTCHARSET', 'UTF8', f'/DVERSION={version}',
             f'/DICON={ROOT / "src-tauri/icons/icon.ico"}', f'/DART={art}',
+            *([f'/DSIGN_SCRIPT={ROOT / "tools/sign-windows.ps1"}', f'/DTHUMBPRINT={thumbprint}'] if thumbprint else []),
             f'/DPAYLOAD={stage}', f'/DOUTPUT={setup}', str(ROOT / 'tools/windows.nsi')
         ], check=True)
+        if thumbprint:
+            portable.authenticode(stage / 'Uninstall.exe', thumbprint, verify=True)
+            portable.authenticode(setup, thumbprint)
         data = setup.read_bytes()
         if not data.startswith(b'MZ') or not 1024 <= len(data) <= 256 * 1024 * 1024:
             raise RuntimeError('Invalid Windows installer')
-        installer = dict(portable, file=setup.name, size=len(data), sha256=hashlib.sha256(data).hexdigest())
+        installer = dict(manifest, file=setup.name, size=len(data), sha256=hashlib.sha256(data).hexdigest())
         text = json.dumps(installer, ensure_ascii=False, indent=2) + '\n'
         if len(text.encode('utf-8')) > 16384:
             raise ValueError('Installer manifest exceeds the client limit')
@@ -108,7 +117,7 @@ def build(out, compiler, temp_root):
             raise ValueError('Unexpected files in the ModelScope upload directory')
         shutil.copyfile(setup, channel / setup.name)
         (channel / 'latest-installer.json').write_text(text, encoding='utf-8', newline='\n')
-        checksums = ''.join(f"{m['sha256']}  {m['file']}\n" for m in (portable, installer))
+        checksums = ''.join(f"{m['sha256']}  {m['file']}\n" for m in (manifest, installer))
         (out / 'SHA256SUMS.txt').write_text(checksums, encoding='ascii')
         print(checksums)
 
@@ -120,14 +129,29 @@ if __name__ == '__main__':
     parser.add_argument('--bin-dir', type=Path, help='Path containing Jithub.exe and WebView2Loader.dll')
     parser.add_argument('--makensis', default=shutil.which('makensis.exe'))
     parser.add_argument('--temp-root', type=Path)
+    parser.add_argument('--sign-thumbprint', help='Sign with a CurrentUser/My code signing certificate')
     args = parser.parse_args()
     if not args.makensis:
         parser.error('Provide the NSIS compiler via --makensis')
-    if args.notes is not None:
-        import portable
-        target = Path(os.environ.get('CARGO_TARGET_DIR', ROOT / 'src-tauri/target'))
-        binary = args.bin_dir or target / portable.TARGET / 'release'
-        portable.build(binary.resolve(), args.notes.strip(), args.out.resolve())
-    elif args.bin_dir:
+    out = args.out.resolve()
+    target = Path(os.environ.get('CARGO_TARGET_DIR', ROOT / 'src-tauri/target'))
+    binary = args.bin_dir or target / portable.TARGET / 'release'
+    compiler = Path(args.makensis).resolve()
+    if args.sign_thumbprint is not None:
+        if not re.fullmatch('[a-fA-F0-9]{40}', args.sign_thumbprint):
+            parser.error('Expected a certificate thumbprint of 40 hex characters')
+        if not args.notes or out == ROOT / 'release' or out.exists():
+            parser.error('Signing requires --notes and a new output directory via --out')
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(dir=out.parent) as tmp:
+            staged = Path(tmp) / 'packages'
+            staged.mkdir()
+            portable.build(binary.resolve(), args.notes.strip(), staged, args.sign_thumbprint)
+            build(staged, compiler, args.temp_root, args.sign_thumbprint)
+            staged.rename(out)
+    elif args.notes is None and args.bin_dir:
         parser.error('--bin-dir requires --notes')
-    build(args.out.resolve(), Path(args.makensis).resolve(), args.temp_root)
+    else:
+        if args.notes is not None:
+            portable.build(binary.resolve(), args.notes.strip(), out)
+        build(out, compiler, args.temp_root)

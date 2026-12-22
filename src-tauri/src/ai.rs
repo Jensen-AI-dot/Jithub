@@ -72,6 +72,9 @@ fn prepare(req: &Request) -> Result<RequestBuilder> {
         return Err(INPUT.into());
     }
     let instruction = match req.task.as_str() {
+        "keywords" if present("query") => {
+            "把 query 的核心用途转换为 GitHub 仓库搜索词。只输出一行 1 至 4 个简短英文关键词，空格分隔，保留必要的专有名词，删除客套话和次要限制。例如录制教程输出 screen recorder，远程协助输出 remote desktop。禁止解释、引号、网址、搜索限定符或个人信息。"
+        }
         "search"
             if present("query")
                 && data["candidates"]
@@ -135,6 +138,12 @@ fn decode(req: &Request, bytes: &[u8]) -> Result<String> {
         || text.contains("<think>")
         || (!key.is_empty() && text.contains(key))
         || text.contains("://")
+    {
+        return Err(INVALID.into());
+    }
+    if req.task == "keywords"
+        && (text.len() > 120 || text.split_whitespace().count() > 6
+            || !text.chars().all(|c| c.is_alphanumeric() || " +#.-_".contains(c)))
     {
         return Err(INVALID.into());
     }
@@ -226,6 +235,18 @@ mod tests {
             task: "search".into(),
             input: json!({"task":"search","query":"录屏","candidates":[{"id":"a/b","title":"软件","summary":"录屏"}]}).to_string(),
         }
+    }
+
+    #[test]
+    fn keywords_are_plain_search_terms() {
+        let mut req = request();
+        req.task = "keywords".into();
+        req.input = json!({"task":"keywords","query":"录屏"}).to_string();
+        assert!(prepare(&req).is_ok());
+        let answer = |text: &str| json!({"choices":[{"message":{"content":text}}]}).to_string();
+        assert_eq!(decode(&req, answer("screen recorder").as_bytes()).unwrap(), "screen recorder");
+        assert!(decode(&req, answer("user:someone").as_bytes()).is_err());
+        assert!(decode(&req, answer("test-secret").as_bytes()).is_err());
     }
 
     #[test]

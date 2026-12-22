@@ -4,6 +4,9 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { prepare, query, labels, newer, putTransfer, active, bytes, withCharts, updateTransfer } from '../src/model.ts'
 import extra from '../data/windows.json' with { type: 'json' }
 import seed from '../data/catalog.json' with { type: 'json' }
+import practical from '../data/practical.json' with { type: 'json' }
+import github from '../data/github.json' with { type: 'json' }
+import { directory } from '../src/directory.ts'
 import icons from '../src/icons.json' with { type: 'json' }
 import config from '../src-tauri/tauri.conf.json' with { type: 'json' }
 import pkg from '../package.json' with { type: 'json' }
@@ -45,8 +48,70 @@ test('bundled Windows additions merge without case collisions or stray icons', (
   assert.equal(new Set(all.map(x => x.fullName.toLowerCase())).size, all.length)
   assert.ok(additions.every(a => a.manifest && a.title && a.summary && a.groups.length && a.groups.every(g => labels[g])))
   for (const name of ['LocalSend', 'ShareX', 'OBS Studio', 'QuickLook']) assert.equal(query(all, name)[0].title, name)
-  const keys = new Set(all.map(a => a.fullName.replace('/', '__')))
+  const keys = new Set([...all, ...github, ...practical].map(a => a.fullName.replace('/', '__')))
   for (const key of icons) assert.ok(keys.has(key), key)
+})
+
+test('practical software adds distinct searchable installers with release checksums', () => {
+  const original = [...seed.apps, ...extra.apps, ...github]
+  const repos = new Set([...original, ...directory([])].map(a => a.fullName.toLowerCase()))
+  assert.ok(practical.length > 200)
+  for (const a of practical) {
+    const key = a.fullName.toLowerCase()
+    assert.ok(!repos.has(key) && a.practical && !a.access && labels[a.localCategory], key)
+    repos.add(key)
+    assert.match(a.summary, /\p{Script=Han}/u)
+    assert.ok(icons.includes(a.fullName.replace('/', '__')), key)
+    assert.ok(a.downloads.windows || a.downloads.macos)
+    for (const [os, file] of Object.entries(a.downloads)) {
+      assert.match(file.name, os === 'windows' ? /\.(exe|msi)$/i : /\.(dmg|pkg)$/i)
+      assert.doesNotMatch(file.name, /portable|unsigned|updater|uninstall/i)
+      assert.ok(file.file && file.size > 0)
+      assert.equal(decodeURIComponent(file.url), 'https://github.com/'+a.fullName+'/releases/download/'+a.version+'/'+file.name)
+      assert.match(file.digest, /^sha256:[a-f0-9]{64}$/)
+    }
+  }
+  for (const os of ['windows','macos']) {
+    const items = prepare(practical, os)
+    assert.equal(items.length, practical.filter(a => a.downloads[os]).length)
+    assert.ok(query(items, 'calibre').some(a => a.fullName === 'kovidgoyal/calibre'))
+    assert.ok(items.some(a => a.stars < 5000))
+  }
+})
+
+test('GitHub picks add distinct searchable projects and separate guides from desktop packages', () => {
+  assert.equal(github.filter(a => !a.community).length, 60)
+  assert.equal(github.filter(a => a.community).length, 40)
+  assert.equal(github.filter(a => !a.access).length, 30)
+  assert.ok(github.some(a => a.community && a.stars < 5000))
+  for (const a of github) {
+    assert.ok(a.github && labels[a.localCategory], a.fullName)
+    if (a.community) {
+      assert.ok(['github.com','zhuanlan.zhihu.com','hellogithub.com'].includes(new URL(a.reference).hostname))
+    } else assert.ok(a.stars >= 5000, a.fullName)
+    assert.match(a.summary, /\p{Script=Han}/u)
+    assert.ok(icons.includes(a.fullName.replace('/', '__')), a.fullName)
+    if (a.access) {
+      assert.equal(a.downloads, undefined)
+      continue
+    }
+    for (const os of ['windows', 'macos']) {
+      const file = a.downloads[os]
+      assert.ok(file.file && file.size > 0)
+      assert.equal(file.url, 'https://github.com/'+a.fullName+'/releases/download/'+a.version+'/'+file.name)
+      assert.match(file.digest, /^sha256:[a-f0-9]{64}$/)
+    }
+  }
+  for (const os of ['windows', 'macos']) {
+    const original = [...seed.apps, ...extra.apps]
+    const all = directory(prepare([...original, ...github], os))
+    assert.equal(all.length, directory(prepare(original, os)).length + github.length)
+    assert.equal(new Set(all.map(a => a.fullName.toLowerCase())).size, all.length)
+    for (const [term, repo] of [['draw.io','jgraph/drawio-desktop'],['家庭相册','immich-app/immich'],
+      ['EcoPaste','ayangweb/EcoPaste'],['番茄钟','Splode/pomotroid'],['FastAPI','fastapi/fastapi'],['Dagu','dagucloud/dagu'],['BookStack','BookStackApp/BookStack']]) {
+      assert.ok(query(all,term).slice(0,5).some(a=>a.fullName===repo), term)
+    }
+  }
 })
 
 test('chart refresh can lower stars, keeps newer seed values and does not reorder or mutate the directory', () => {

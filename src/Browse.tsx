@@ -53,7 +53,7 @@ export function Browse({ page, assist, compare, items, listings, searchFilter, a
   const [limit, setLimit] = useState(36)
   const search = page === 'search', ranked = page === 'charts'
   const view = useMemo(() => {
-    const filtered = source ? items.filter(a => !!a.projectIssue === (source === 'projects')) : items
+    const filtered = source ? items.filter(a => (a.projectIssue ? 'projects' : a.practical ? 'practical' : a.community ? 'community' : a.github ? 'github' : 'apps') === source) : items
     if (search) return sort === 'stars' ? filtered : query(filtered, '', sort)
     const base = group ? filtered.filter(app => app.groups.includes(group)) : filtered
     if (page === 'apps' || page === 'charts') return query(base, '', sort)
@@ -80,15 +80,21 @@ export function Browse({ page, assist, compare, items, listings, searchFilter, a
         <select aria-label="目录来源" value={source} onChange={e => { setSource(e.target.value); if (e.target.value === 'projects' && sort === 'recent') setSort('stars'); setLimit(36) }}>
           <option value="">全部来源</option>
           <option value="apps">{actions.platform === 'windows' ? 'GetFoss / Scoop' : 'GetFoss'}</option>
+          <option value="practical">实用软件</option>
+          <option value="github">GitHub 高星</option>
+          <option value="community">社区推荐</option>
           <option value="projects">月刊收录</option>
         </select><ChevronDown size={15}/>
       </label>}
       {(page === 'apps' || search) && <label className="selection">
         <select aria-label="排序" value={sort} onChange={e => { setSort(e.target.value as SortMode); setLimit(36) }}>
-          <option value="stars">{search ? '相关度优先' : source === 'projects' ? '收录顺序' : source === 'apps' ? '最受欢迎' : '默认排序'}</option>{source !== 'projects' && <option value="recent">最近活跃</option>}<option value="name">名称排序</option>
+          <option value="stars">{search ? '相关度优先' : source === 'projects' ? '收录顺序' : source ? '最受欢迎' : '默认排序'}</option>{source !== 'projects' && <option value="recent">最近活跃</option>}<option value="name">名称排序</option>
         </select><ChevronDown size={15}/>
       </label>}
     </div>}
+    {source === 'practical' && <p className="chart-caption">从软件推荐清单和安装榜中精选。点「获取」查看适合本机的安装包。</p>}
+    {source === 'github' && <p className="chart-caption">收录时至少有 5,000 个 GitHub 星标。点「获取」查看安装包，点「详情」了解使用或部署方式。</p>}
+    {source === 'community' && <p className="chart-caption">选自知乎、HelloGitHub、OpenGithubs 和 GitHub 趋势榜，不限星标数。</p>}
     {source === 'projects' && <p className="chart-caption">项目来自 HelloGitHub。打开详情后会检查适合本机的安装包。</p>}
     {search && <AlternativeHint text={text} items={view} compare={compare}/>}
     {view.length > 0 ? <Grid text={text} group={group} ranked={ranked} items={view.slice(0, limit)} actions={actions}/> :

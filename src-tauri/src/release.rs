@@ -343,12 +343,17 @@ async fn safety(client: &Client, repo: &str, independent: bool) -> String {
         .unwrap_or_else(|| "unknown".into())
 }
 
-// Only entries merged from the bundled, validated Scoop list carry `manifest`.
-fn catalog_package(entry: &Value, arch: &str) -> Option<(String, Asset)> {
-    if !entry["manifest"].is_string() || arch == "x86" {
+// Only bundled entries can carry a Scoop manifest or a practical software source.
+fn catalog_package(entry: &Value, arch: &str, platform: Platform) -> Option<(String, Asset)> {
+    if arch == "x86" || !(entry["manifest"].is_string() || entry["practical"].is_string()) {
         return None;
     }
-    let file = &entry["downloads"]["windows"];
+    let files = &entry["downloads"];
+    let file = match platform {
+        Platform::Windows => &files["windows"],
+        Platform::Macos if arch == "x64" && files["macosIntel"].is_object() => &files["macosIntel"],
+        Platform::Macos => &files["macos"],
+    };
     let digest = file["digest"].as_str()?;
     if !valid_digest(digest) {
         return None;
@@ -359,13 +364,7 @@ fn catalog_package(entry: &Value, arch: &str) -> Option<(String, Asset)> {
         url: file["url"].as_str()?.into(),
         digest: Some(digest.to_string()),
     };
-    rank(
-        &asset,
-        entry["fullName"].as_str()?,
-        arch,
-        true,
-        Platform::Windows,
-    )?;
+    rank(&asset, entry["fullName"].as_str()?, arch, true, platform)?;
     Some((entry["version"].as_str()?.into(), asset))
 }
 
@@ -373,6 +372,7 @@ fn catalog_package(entry: &Value, arch: &str) -> Option<(String, Asset)> {
 enum Origin {
     Catalog,
     Scoop,
+    Practical,
     Project,
 }
 
@@ -383,9 +383,15 @@ fn release_origin(repo: &str, apps: &[Value]) -> Result<(Origin, Option<(String,
             .is_some_and(|id| id.eq_ignore_ascii_case(repo))
     }) {
         Some(entry) if entry["fullName"] != repo => Err("目录中没有该项目".into()),
-        Some(entry) if entry["manifest"].is_string() => {
-            Ok((Origin::Scoop, catalog_package(entry, architecture())))
-        }
+        Some(entry) if entry["access"].is_string() => Err("请按项目说明获取或部署".into()),
+        Some(entry) if entry["practical"].is_string() => Ok((
+            Origin::Practical,
+            catalog_package(entry, architecture(), PLATFORM),
+        )),
+        Some(entry) if entry["manifest"].is_string() => Ok((
+            Origin::Scoop,
+            catalog_package(entry, architecture(), PLATFORM),
+        )),
         Some(_) => Ok((Origin::Catalog, None)),
         None if crate::store::is_project(repo) => Ok((Origin::Project, None)),
         None => Err("目录中没有该项目".into()),
@@ -527,7 +533,15 @@ fn parse_release(
 ) -> Result<Release> {
     let v: Value = serde_json::from_str(&github?).map_err(|_| "无法读取 GitHub 发布信息")?;
     let tag = v["tag_name"].as_str().ok_or("未找到版本号")?.to_string();
-    let assets = if origin == Origin::Project {
+    let assets = if let Some(file) = known.filter(|file| {
+        origin == Origin::Practical
+            && v["assets"]
+                .as_array()
+                .is_some_and(|assets| assets.iter().any(|a| a["browser_download_url"] == file.url))
+    }) {
+        // Prefer the reviewed package over portable builds and unrelated tools.
+        vec![file.clone()]
+    } else if matches!(origin, Origin::Project | Origin::Practical) {
         project_assets(repo, &tag, &v, architecture(), PLATFORM)?
     } else {
         let list: Vec<Asset> =
@@ -609,6 +623,56 @@ pub fn approved(cache: &Releases, repo: &str) -> Result<Release> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn github_picks_separate_guides_from_ranked_desktop_installers() {
+        let apps: Vec<Value> =
+            serde_json::from_str(include_str!("../../data/github.json")).unwrap();
+        for entry in &apps {
+            let repo = entry["fullName"].as_str().unwrap();
+            if entry["access"].is_string() {
+                assert!(release_origin(repo, &apps).is_err());
+                continue;
+            }
+            assert!(release_origin(repo, &apps).unwrap().0 == Origin::Catalog);
+            for (os, key, arch) in [
+                (Platform::Windows, "windows", "x64"),
+                (Platform::Macos, "macos", "ARM64"),
+            ] {
+                let mut file = entry["downloads"][key].clone();
+                file["browser_download_url"] = file["url"].clone();
+                let asset: Asset = serde_json::from_value(file).unwrap();
+                assert!(
+                    rank(&asset, repo, arch, false, os).is_some(),
+                    "{repo} {key}"
+                );
+                assert!(asset.mirror_url().is_some());
+            }
+        }
+    }
+
+    #[test]
+    fn practical_installers_match_their_platform_and_have_verified_digests() {
+        let apps: Vec<Value> = serde_json::from_str(crate::store::PRACTICAL).unwrap();
+        for entry in &apps {
+            let repo = entry["fullName"].as_str().unwrap();
+            assert!(release_origin(repo, &apps).unwrap().0 == Origin::Practical);
+            for (key, platform, arch) in [
+                ("windows", Platform::Windows, "x64"),
+                ("macos", Platform::Macos, "ARM64"),
+                ("macosIntel", Platform::Macos, "x64"),
+            ] {
+                let file = &entry["downloads"][key];
+                if file.is_null() {
+                    continue;
+                }
+                let (_, asset) = catalog_package(entry, arch, platform)
+                    .unwrap_or_else(|| panic!("{repo} {key}"));
+                assert_eq!(file["url"], asset.url);
+                assert!(asset.mirror_url().is_some());
+            }
+        }
+    }
 
     #[test]
     fn only_bundled_projects_can_supplement_the_active_catalog() {
@@ -823,11 +887,11 @@ mod tests {
             .apps
         {
             assert!(
-                catalog_package(&entry, "x64").is_some(),
+                catalog_package(&entry, "x64", Platform::Windows).is_some(),
                 "{}",
                 entry["fullName"]
             );
-            assert!(catalog_package(&entry, "x86").is_none());
+            assert!(catalog_package(&entry, "x86", Platform::Windows).is_none());
         }
         let app = asset("QuickLook-4.6.0.zip");
         assert!(choose("a/b", vec![app.clone()], "x64", None, Platform::Windows).is_empty());

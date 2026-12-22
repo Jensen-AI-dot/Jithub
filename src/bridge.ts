@@ -75,6 +75,7 @@ export const removeTransfer=(id:number)=>call<void>('remove_transfer',{id})
 export const pause=(id:number)=>call<void>('pause',{id})
 export const resumeDownload=(id:number,source?:DownloadSource)=>call<Transfer>('resume_download',{id,source})
 export const cancel=(id:number)=>call<void>('cancel',{id})
+export const changeDownloadDirectory=(reset:boolean)=>invoke<string|null>('change_download_directory',{reset})
 export const reveal=(id?:number)=>call<void>('reveal',{id:id??null})
 export async function transfers(callback:(entry:Transfer,replay?:boolean)=>void){
   if(desktop)return listen<Transfer>('transfer',e=>callback(e.payload))
@@ -84,6 +85,14 @@ export async function transfers(callback:(entry:Transfer,replay?:boolean)=>void)
   stream.onopen=()=>void call<Transfer[]>('history').then(entries=>entries.forEach(t=>callback(t,true))).catch(()=>{})
   return ()=>stream.close()
 }
+type GithubRow = {full_name:string;description:string|null;stargazers_count:number;language:string|null;topics:string[];pushed_at:string|null;archived:boolean}
+export async function findRepositories(query:string){
+  const rows=await call<GithubRow[]>('find_repositories',{query})
+  return rows.map(({full_name,description,stargazers_count,...meta})=>({
+    fullName:full_name,title:full_name.split('/')[1],summary:description??'',stars:stargazers_count,...meta,
+  }))
+}
+export type Repository = Awaited<ReturnType<typeof findRepositories>>[number]
 export function searchGithub(query:string):Promise<void>{
   if(desktop)return invoke('search_github',{query})
   window.open(`https://github.com/search?type=repositories&q=${encodeURIComponent(query)}`,'_blank','noopener,noreferrer')
@@ -94,6 +103,12 @@ export function github(repo:string,releases=false):Promise<void>{
   window.open(`https://github.com/${repo}${releases?'/releases':''}`,'_blank','noopener,noreferrer');return Promise.resolve()
 }
 
+export function loadAISettings(){
+  return invoke<import('./assistant').Config|null>('load_ai_settings')
+}
+export function saveAISettings(settings:import('./assistant').Config){
+  return invoke<void>('save_ai_settings',{settings})
+}
 export function askAI(request:import('./assistant').Config & {task:import('./assistant').Task;input:string}){
   if(!desktop)throw Error('请通过 Jithub 桌面程序调用模型')
   return invoke<string>('ask_ai',{request})

@@ -3,10 +3,12 @@ use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, HashMap};
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 pub type Result<T> = std::result::Result<T, String>;
 pub const SEED: &str = include_str!("../../data/catalog.json");
+pub const PRACTICAL: &str = include_str!("../../data/practical.json");
 pub const ADDITIONS: &str = include_str!("../../data/windows.json");
 
 // Only this bundled index can add projects. A monthly refresh cannot grant access.
@@ -112,7 +114,7 @@ pub(crate) fn parse_for(data: &str, platform: Platform) -> Result<Catalog> {
     Ok(catalog)
 }
 
-// Only the bundled list may identify an independent Scoop entry. Remote fields cannot grant that status.
+// Only bundled data can assign Scoop manifests or GitHub selection metadata.
 fn merged(mut catalog: Catalog, platform: Platform) -> Result<Catalog> {
     let mut index = HashMap::new();
     for (i, a) in catalog.apps.iter_mut().enumerate() {
@@ -123,6 +125,11 @@ fn merged(mut catalog: Catalog, platform: Platform) -> Result<Catalog> {
                 "summary",
                 "localCategory",
                 "projectIssue",
+                "github",
+                "community",
+                "reference",
+                "practical",
+                "access",
             ] {
                 fields.remove(field);
             }
@@ -154,6 +161,45 @@ fn merged(mut catalog: Catalog, platform: Platform) -> Result<Catalog> {
             catalog.apps.push(app);
         }
     }
+    let picks: Vec<Value> =
+        serde_json::from_str(include_str!("../../data/github.json")).map_err(|e| e.to_string())?;
+    let practical: Vec<Value> = serde_json::from_str(PRACTICAL).map_err(|e| e.to_string())?;
+    for app in picks.into_iter().chain(practical) {
+        let repo = app["fullName"].as_str().ok_or("缺少 GitHub 仓库名")?;
+        let id = repo.to_ascii_lowercase();
+        let name = names.get(&id).cloned().unwrap_or_else(|| repo.to_owned());
+        let supported = catalog.platforms.entry(name).or_default();
+        // Guides have no installer on either platform. Never infer support from stars.
+        for (os, key) in [(Platform::Windows, "windows"), (Platform::Macos, "macos")] {
+            if app["downloads"][key]["file"] == true && !supported.contains(&os) {
+                supported.push(os);
+            }
+        }
+        if let Some(&i) = index.get(&id) {
+            if app["practical"].is_string() {
+                // Keep the upstream safety policy and package when it joins GetFoss.
+                for field in ["title", "summary", "localCategory"] {
+                    catalog.apps[i][field] = app[field].clone();
+                }
+                continue;
+            }
+            for field in [
+                "title",
+                "summary",
+                "localCategory",
+                "github",
+                "community",
+                "reference",
+            ] {
+                catalog.apps[i][field] = app[field].clone();
+            }
+            if catalog.apps[i]["downloads"].is_null() {
+                catalog.apps[i]["access"] = app["access"].clone();
+            }
+        } else if app["access"].is_string() || supported.contains(&platform) {
+            catalog.apps.push(app);
+        }
+    }
     Ok(catalog)
 }
 
@@ -175,6 +221,14 @@ pub struct Transfer {
     pub attempt: u32,
     #[serde(skip)]
     pub(crate) token: String,
+    #[serde(skip)]
+    directory: Option<PathBuf>,
+}
+
+impl Transfer {
+    pub(crate) fn directory<'a>(&'a self, default: &'a Path) -> &'a Path {
+        self.directory.as_deref().unwrap_or(default)
+    }
 }
 
 pub struct Storage {
@@ -189,6 +243,7 @@ impl Storage {
         db.execute_batch("PRAGMA busy_timeout=3000;
           PRAGMA foreign_keys=ON;
           CREATE TABLE IF NOT EXISTS saved(repo TEXT PRIMARY KEY, added INTEGER NOT NULL DEFAULT (unixepoch()));
+          CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
           CREATE TABLE IF NOT EXISTS cache(id INTEGER PRIMARY KEY, payload TEXT NOT NULL);
           CREATE TABLE IF NOT EXISTS monthly_icons(repo TEXT PRIMARY KEY COLLATE NOCASE, webp BLOB NOT NULL);
           CREATE TABLE IF NOT EXISTS readmes(repo TEXT PRIMARY KEY,body TEXT NOT NULL,path TEXT NOT NULL,clipped INTEGER NOT NULL,stamp INTEGER NOT NULL);
@@ -207,6 +262,14 @@ impl Storage {
             WHERE status IN ('queued','downloading') AND id IN (SELECT id FROM transfer_files);
           UPDATE transfers SET status='failed',message='上次下载已中断，请重试' WHERE status IN ('queued','downloading');")
             .map_err(|e|e.to_string())?;
+        // Older transfers always used the system Downloads/Jithub folder.
+        if !db
+            .column_exists(None, "transfers", "directory")
+            .map_err(|e| e.to_string())?
+        {
+            db.execute("ALTER TABLE transfers ADD COLUMN directory TEXT", [])
+                .map_err(|e| e.to_string())?;
+        }
         let seed = parse(SEED)?;
         let stored = db
             .query_row("SELECT payload FROM cache WHERE id=1", [], |row| {
@@ -290,8 +353,36 @@ impl Storage {
         }
         Ok(())
     }
+    pub(crate) fn download_directory(&self, default: &Path) -> Result<PathBuf> {
+        let custom: Option<String> = self
+            .db
+            .query_row(
+                "SELECT (SELECT value FROM settings WHERE key='download_directory')",
+                [],
+                |row| row.get(0),
+            )
+            .map_err(|e| e.to_string())?;
+        Ok(custom
+            .map(PathBuf::from)
+            .unwrap_or_else(|| default.to_owned()))
+    }
+
+    pub(crate) fn set_download_directory(&self, directory: Option<&str>) -> Result<()> {
+        if let Some(path) = directory {
+            self.db.execute(
+                "INSERT OR REPLACE INTO settings(key,value) VALUES('download_directory',?1)",
+                [path],
+            )
+        } else {
+            self.db
+                .execute("DELETE FROM settings WHERE key='download_directory'", [])
+        }
+        .map_err(|_| "无法保存下载位置")?;
+        Ok(())
+    }
+
     const TRANSFERS: &'static str = "SELECT id,repo,name,size,done,status,message,created,digest,
-                 coalesce(tag,''),expected,coalesce(mirror,0),coalesce(attempt,0),coalesce(token,'')
+                 coalesce(tag,''),expected,coalesce(mirror,0),coalesce(attempt,0),coalesce(token,''),directory
                  FROM transfers LEFT JOIN transfer_files USING(id)";
     fn read_transfer(r: &rusqlite::Row<'_>) -> rusqlite::Result<Transfer> {
         Ok(Transfer {
@@ -309,6 +400,7 @@ impl Storage {
             mirror: r.get(11)?,
             attempt: r.get(12)?,
             token: r.get(13)?,
+            directory: r.get::<_, Option<String>>(14)?.map(PathBuf::from),
         })
     }
     pub fn history(&self) -> Result<Vec<Transfer>> {
@@ -328,7 +420,8 @@ impl Storage {
         if self.db.query_row("SELECT EXISTS(SELECT 1 FROM transfers WHERE repo=?1 AND status IN ('downloading','queued','paused'))", [repo],|r|r.get::<_,bool>(0)).map_err(|e|e.to_string())? { return Err("已在下载队列中".into()); }
         self.db
             .execute(
-                "INSERT INTO transfers(repo,name,size,status) VALUES(?1,?2,?3,'queued')",
+                "INSERT INTO transfers(repo,name,size,status,directory)
+                 VALUES(?1,?2,?3,'queued',(SELECT value FROM settings WHERE key='download_directory'))",
                 params![repo, name, size],
             )
             .map_err(|e| e.to_string())?;
@@ -467,7 +560,7 @@ mod tests {
             Platform::Macos,
         )
         .unwrap();
-        assert_eq!(mac.apps.len(), 1);
+        assert_eq!(mac.apps.iter().filter(|a| a["github"] != true).count(), 1);
         assert!(mac.platforms["LocalSend/LocalSend"] == [Platform::Windows, Platform::Macos]);
         assert!(!mac.platforms.contains_key("localsend/localsend"));
     }
@@ -488,6 +581,9 @@ mod tests {
             ("windows", "macos")
         };
         entry["downloads"][other]["url"] = "https://invalid.example/file".into();
+        entry["github"] = true.into();
+        entry["practical"] = "fake".into();
+        entry["access"] = "fake".into();
         let data = serde_json::json!({
             "generatedAt": s.catalog.generated_at,
             "apps": [entry],
@@ -500,10 +596,30 @@ mod tests {
             serde_json::json!([current])
         );
         assert!(map["fake/app"].is_null());
+        assert!(next.apps[0]["practical"].is_null());
+        assert!(next.apps[0]["github"].is_null() && next.apps[0]["access"].is_null());
+        assert_eq!(
+            map["jgraph/drawio-desktop"],
+            serde_json::json!(["windows", "macos"])
+        );
+        assert_eq!(map["immich-app/immich"], serde_json::json!([]));
         assert!(map["iina/iina"].is_null());
         let restored = Storage::new(s.db).unwrap();
         assert!(restored.catalog.platforms == next.platforms);
         assert!(restored.require("fake/app").is_err());
+    }
+
+    fn practical_count(platform: Platform) -> usize {
+        let key = if platform == Platform::Macos {
+            "macos"
+        } else {
+            "windows"
+        };
+        serde_json::from_str::<Vec<Value>>(PRACTICAL)
+            .unwrap()
+            .iter()
+            .filter(|a| a["downloads"][key]["file"] == true)
+            .count()
     }
 
     #[test]
@@ -511,11 +627,9 @@ mod tests {
         let mut seed = parse_for(SEED, Platform::Macos).unwrap();
         seed.apps[0]["manifest"] = "fake".into();
         let mac = merged(seed, Platform::Macos).unwrap();
-        assert_eq!(mac.apps.len(), 225);
-        assert!(mac
-            .apps
-            .iter()
-            .all(|app| app["manifest"].is_null() && app["downloads"]["macos"]["file"] == true));
+        assert_eq!(mac.apps.len(), 225 + 100 + practical_count(Platform::Macos));
+        assert!(mac.apps.iter().all(|app| app["manifest"].is_null()
+            && (app["access"].is_string() || app["downloads"]["macos"]["file"] == true)));
         assert!(mac.apps.iter().any(|app| app["fullName"] == "iina/iina"));
         assert!(parse_for(ADDITIONS, Platform::Macos).is_err());
         let mut db = Storage::new(Connection::open_in_memory().unwrap()).unwrap();
@@ -523,7 +637,8 @@ mod tests {
             225
         } else {
             404
-        };
+        } + 100
+            + practical_count(PLATFORM);
         assert_eq!(db.catalog.apps.len(), expected);
         assert_eq!(db.save_catalog(SEED).unwrap().apps.len(), expected);
     }
@@ -532,7 +647,7 @@ mod tests {
     fn curated_directory_and_rollback() {
         let mut s = Storage::new(Connection::open_in_memory().unwrap()).unwrap();
         assert_eq!(parse(SEED).unwrap().apps.len(), 253);
-        let total = 253 + parse(ADDITIONS).unwrap().apps.len();
+        let total = 253 + parse(ADDITIONS).unwrap().apps.len() + 100 + practical_count(PLATFORM);
         assert_eq!(s.catalog.apps.len(), total);
         assert!(s.require("localsend/localsend").is_ok());
         assert_eq!(s.save_catalog(SEED).unwrap().apps.len(), total);

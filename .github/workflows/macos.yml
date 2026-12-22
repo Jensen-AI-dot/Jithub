@@ -2,6 +2,11 @@ name: Build Jithub for macOS
 
 on:
   workflow_dispatch:
+    inputs:
+      notarize:
+        description: Sign and notarize both architectures with Developer ID
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -10,7 +15,7 @@ jobs:
   macos:
     strategy:
       fail-fast: false
-      matrix:
+      matrix: &macs
         include:
           - runner: macos-26
             arch: arm64
@@ -20,6 +25,9 @@ jobs:
             cpu: x86_64
     runs-on: ${{ matrix.runner }}
     steps:
+      - name: Check signing ref
+        if: inputs.notarize
+        run: test "$GITHUB_REF" = refs/heads/main
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -58,6 +66,37 @@ jobs:
           shasum -a 256 "$file" > "$file.sha256"
       - uses: actions/upload-artifact@v7
         with:
-          name: Jithub-macos-${{ matrix.arch }}
+          name: Jithub-macos-${{ matrix.arch }}${{ inputs.notarize && '-input' || '' }}
           path: Jithub-*-macos-${{ matrix.arch }}.dmg*
+          if-no-files-found: error
+
+  notarize:
+    if: inputs.notarize
+    needs: macos
+    environment: macos-signing
+    strategy:
+      fail-fast: false
+      matrix: *macs
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Jithub-macos-${{ matrix.arch }}-input
+          path: input
+      - name: Sign, notarize, staple and check Gatekeeper
+        env:
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_API_KEY_BASE64: ${{ secrets.APPLE_API_KEY_BASE64 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: bash tools/sign-macos.sh "${{ matrix.arch }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Jithub-macos-${{ matrix.arch }}-notarized
+          path: signed/
           if-no-files-found: error

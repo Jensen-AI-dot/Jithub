@@ -12,6 +12,7 @@ use std::io::{self, BufRead, Write};
 #[serde(tag = "cmd", rename_all = "snake_case", deny_unknown_fields)]
 enum Command {
     Startup {},
+    FindRepositories { query: String },
     SyncCatalog {},
     RefreshMonthly {},
     MonthlyDocument {
@@ -77,6 +78,9 @@ async fn dispatch(app: Shared, cmd: Command) -> Result<Value> {
             json!(state)
         }
         Command::RefreshCharts { manual } => json!(jithub::charts::refresh(&app, manual).await?),
+        Command::FindRepositories { query } => {
+            json!(jithub::repository_search::search(&app.client, &query).await?)
+        }
         Command::CheckUpdate {} => json!(jithub::update::check().await?),
         Command::SyncCatalog {} => json!(app.sync_catalog().await?),
         Command::RefreshMonthly {} => json!(jithub::monthly::refresh(&app).await?),

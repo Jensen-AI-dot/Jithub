@@ -12,6 +12,16 @@ use tauri::{Emitter, Manager, State};
 fn startup(app: State<'_, Shared>) -> Result<Startup> {
     app.startup()
 }
+#[cfg(windows)]
+#[tauri::command]
+fn load_ai_settings() -> Result<Option<jithub::ai_settings::Settings>> {
+    jithub::ai_settings::load()
+}
+#[cfg(windows)]
+#[tauri::command]
+fn save_ai_settings(settings: jithub::ai_settings::Settings) -> Result<()> {
+    jithub::ai_settings::save(settings)
+}
 #[tauri::command]
 async fn ask_ai(request: ai::Request) -> Result<String> {
     ai::ask(request).await
@@ -123,6 +133,29 @@ fn cancel(id: i64, app: State<'_, Shared>) -> Result<()> {
     downloads::cancel(id, &app)
 }
 #[tauri::command]
+async fn change_download_directory(
+    reset: bool,
+    window: tauri::WebviewWindow,
+    app: State<'_, Shared>,
+) -> Result<Option<String>> {
+    let directory = if reset {
+        app.queue.default_directory.clone()
+    } else {
+        let current = app.download_directory()?;
+        let mut dialog = rfd::AsyncFileDialog::new()
+            .set_parent(&window)
+            .set_title("选择下载文件夹");
+        if current.is_dir() {
+            dialog = dialog.set_directory(current);
+        }
+        let Some(folder) = dialog.pick_folder().await else {
+            return Ok(None);
+        };
+        folder.path().to_owned()
+    };
+    app.set_download_directory(&directory).await.map(Some)
+}
+#[tauri::command]
 fn reveal(id: Option<i64>, app: State<'_, Shared>) -> Result<()> {
     downloads::reveal(id, &app.db, &app.queue)
 }
@@ -152,7 +185,7 @@ fn export_setup_list(id: i64, app: State<'_, Shared>) -> Result<String> {
     let list = setup_lists::load(&lock(&app.db)?.db, Some(id))?
         .pop()
         .ok_or("清单已不存在")?;
-    setup_lists::export(&list, &app.queue.directory)
+    setup_lists::export(&list, &app.download_directory()?)
 }
 #[tauri::command]
 async fn installed(app: State<'_, Shared>) -> Result<software::Inventory> {
@@ -182,6 +215,10 @@ fn github(repo: String, releases: bool, app: State<'_, Shared>) -> Result<()> {
     platform::open_github(&url)
 }
 
+#[tauri::command]
+async fn find_repositories(query: String, app: State<'_, Shared>) -> Result<Vec<jithub::repository_search::Repository>> {
+    jithub::repository_search::search(&app.client, &query).await
+}
 #[tauri::command]
 fn search_github(query: String) -> Result<()> {
     platform::open_github(github_search_url(&query)?.as_str())
@@ -229,6 +266,10 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             startup,
             ask_ai,
+            #[cfg(windows)]
+            load_ai_settings,
+            #[cfg(windows)]
+            save_ai_settings,
             check_update,
             download_update,
             install_update,
@@ -248,6 +289,7 @@ fn main() {
             manage,
             github,
             search_github,
+            find_repositories,
             release,
             readme,
             translate_readme,
@@ -257,6 +299,7 @@ fn main() {
             pause,
             resume_download,
             cancel,
+            change_download_directory,
             reveal
         ])
         .run(tauri::generate_context!())

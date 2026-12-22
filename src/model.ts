@@ -4,12 +4,12 @@ import { searchIndex } from './search.ts'
 export { query } from './search.ts'
 import type { App } from './upstream/types.ts'
 
-type Entry = App & {title?:string;summary?:string;localCategory?:CategoryId;manifest?:string}
+type Entry = App & {github?:boolean;community?:string;practical?:string;access?:string;title?:string;summary?:string;localCategory?:CategoryId;manifest?:string}
 export type Catalog = { generatedAt: string; apps: Entry[]; platforms: Record<string, Platform[]> }
 export type Platform = 'windows' | 'macos'
 export const platformLabel = {windows:'Windows', macos:'macOS'}
 export const manager = {windows:'WinGet', macos:'Homebrew'}
-export type Machine = { platform: Platform; arch: string; directory: string; packages: Record<string, string> }
+export type Machine = { platform: Platform; arch: string; directory: string; defaultDirectory: string; packages: Record<string, string> }
 export type Transfer = {
   id: number; repo: string; name: string; size: number; done: number; created: number; digest: string
   tag: string; expected: string | null; mirror: boolean; attempt: number
@@ -96,7 +96,7 @@ export const catalogTitle = (repo: string) => byRepo.get(repo.toLowerCase())?.[0
 const descriptions: Record<string,string> = summaries
 
 export function prepare(apps:Entry[], platform:Platform = 'windows'):Item[]{
-  return apps.filter(a=>a.downloads?.[platform]?.file).map(a=>{
+  return apps.filter(a=>a.downloads?.[platform]?.file || (a.github && a.access)).map(a=>{
     const id=a.fullName.toLowerCase(), entry=byRepo.get(id)
     const title=entry?.[0] ?? a.title ?? a.name
     const summary=entry?.[1] ?? descriptions[id] ?? a.summary ?? a.description

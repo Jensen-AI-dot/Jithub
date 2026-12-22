@@ -35,6 +35,42 @@ fn approve(app: &Services, tag: &str, asset: Asset, held: bool) {
 }
 
 #[tokio::test]
+async fn download_directory_persists_and_rejects_invalid_choices() {
+    let root = tempfile::tempdir().unwrap();
+    let db = root.path().join("test.db");
+    let default = root.path().join("Jithub");
+    let custom = root.path().join("安装 包");
+    std::fs::create_dir(&custom).unwrap();
+    let open = || Services::open(db.clone(), default.clone(), |_| {}).unwrap();
+    let app = open();
+    assert_eq!(app.download_directory().unwrap(), default);
+    app.set_download_directory(&custom).await.unwrap();
+    assert!(std::fs::read_dir(&custom).unwrap().next().is_none());
+    assert!(app.set_download_directory(&db).await.is_err());
+    assert!(app
+        .set_download_directory(Path::new("relative"))
+        .await
+        .is_err());
+    drop(app);
+    let app = open();
+    assert_eq!(
+        app.startup().unwrap().machine.directory,
+        custom.to_str().unwrap()
+    );
+    let t = lock(&app.db).unwrap().add(REPO, "a.zip", 5).unwrap();
+    app.set_download_directory(&default).await.unwrap();
+    drop(app);
+    let app = open();
+    assert_eq!(app.download_directory().unwrap(), default);
+    let store = lock(&app.db).unwrap();
+    assert_eq!(store.transfer(t.id).unwrap().directory(&default), custom);
+    assert_eq!(
+        store.add(REPO, "b.zip", 5).unwrap().directory(&default),
+        default
+    );
+}
+
+#[tokio::test]
 async fn queued_pause_restart_pinned_switch_and_cancel() {
     let dir = tempfile::tempdir().unwrap();
     let db = dir.path().join("test.db");
@@ -59,6 +95,12 @@ async fn queued_pause_restart_pinned_switch_and_cancel() {
     fs::write(&path, b"1234").await.unwrap();
     t.status = "downloading".into();
     lock(&app.db).unwrap().update(&t, None).unwrap();
+    // Simulate the v0.5.0 schema with an interrupted download in the default folder.
+    lock(&app.db)
+        .unwrap()
+        .db
+        .execute_batch("ALTER TABLE transfers DROP COLUMN directory; DROP TABLE settings;")
+        .unwrap();
     drop(slots);
     drop(app);
 
@@ -68,6 +110,9 @@ async fn queued_pause_restart_pinned_switch_and_cancel() {
     })
     .unwrap();
     let _slots = app.queue.slots.acquire_many(2).await.unwrap();
+    let other = dir.path().join("other");
+    std::fs::create_dir(&other).unwrap();
+    app.set_download_directory(&other).await.unwrap();
     let old = app.startup().unwrap().history.pop().unwrap();
     assert_eq!((&*old.status, old.done), ("paused", 4));
     for (tag, other, held) in [
@@ -226,12 +271,16 @@ async fn interrupted_download_resumes_to_a_verified_non_overwriting_file() {
             assert!(req.contains("range: bytes=4-"));
             conn.write_all(b"HTTP/1.1 206 Partial Content\r\nContent-Range: bytes 4-8/9\r\nContent-Length: 5\r\nConnection: close\r\n\r\n56789").unwrap();
         });
-        fs::write(dir.path().join(&file.name), b"existing")
+        let location = dir.path().join("新下载");
+        std::fs::create_dir(&location).unwrap();
+        app.set_download_directory(&location).await.unwrap();
+        fs::write(location.join(&file.name), b"existing")
             .await
             .unwrap();
         let task = start(app.clone(), REPO.into(), file.name.clone(), Source::Github).unwrap();
         assert!(serde_json::to_value(&task).unwrap().get("token").is_none());
         let part = partial_path(&app.queue, &task).unwrap();
+        app.set_download_directory(dir.path()).await.unwrap();
         let saved = loop {
             let event = tokio::time::timeout(Duration::from_secs(5), rx.recv())
                 .await
@@ -268,11 +317,11 @@ async fn interrupted_download_resumes_to_a_verified_non_overwriting_file() {
         remove(task.id, &app).unwrap();
         assert!(app.startup().unwrap().history.is_empty());
         assert_eq!(
-            fs::read(dir.path().join(final_task.name)).await.unwrap(),
+            fs::read(location.join(final_task.name)).await.unwrap(),
             b"123456789"
         );
         assert_eq!(
-            fs::read(dir.path().join(file.name)).await.unwrap(),
+            fs::read(location.join(file.name)).await.unwrap(),
             b"existing"
         );
     }

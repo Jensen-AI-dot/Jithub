@@ -4,15 +4,30 @@ import { prepare, query } from '../src/model.ts'
 import { searchPreview } from '../src/search.ts'
 import seed from '../data/catalog.json' with { type: 'json' }
 import extra from '../data/windows.json' with { type: 'json' }
+import practical from '../data/practical.json' with { type: 'json' }
+import github from '../data/github.json' with { type: 'json' }
 import baseline from './search-baseline.json' with { type: 'json' }
 
-const apps = [...seed.apps, ...extra.apps]
+const apps = [...seed.apps, ...extra.apps, ...github, ...practical]
 const windows = prepare(apps)
 const macos = prepare(apps, 'macos')
 
+test('AI tools are discoverable by task with an installer for the selected system', () => {
+  for (const [os, items] of [['windows', windows], ['macos', macos]]) {
+    const ai = items.filter(a => a.practical && a.groups.includes('ai'))
+    for (const [term, repo] of [
+      ['知识库', 'Mintplex-Labs/anything-llm'], ['字幕翻译', 'buxuku/SmartSub'],
+      ['图片放大', 'juansebsol/re-pixel'], ['论文', 'WangQrkkk/PaperQuay'],
+    ]) {
+      const app = query(ai, term).find(a => a.fullName === repo)
+      assert.ok(app?.downloads[os].file, os + ' ' + term)
+    }
+  }
+})
+
 test('every bundled application has a Chinese summary, including after sync', () => {
   const unique = new Map([...windows,...macos].map(a => [a.fullName.toLowerCase(),a]))
-  assert.equal(unique.size, 479)
+  assert.equal(unique.size, 479 + github.length + practical.length)
   assert.deepEqual([...unique.values()].filter(a => !/\p{Script=Han}/u.test(a.summary)).map(a => a.fullName), [])
   const source = apps.find(a => a.fullName === 'wulkano/Kap')
   const [updated] = prepare([{...source, fullName:'Wulkano/kap', description:'Updated English description'}], 'macos')
@@ -54,7 +69,10 @@ test('compound uses and pinyin surface the matched text without unrelated abbrev
     const { terms, detail } = searchPreview(item,term)
     assert.ok(terms.some(t => t.includes(part) && (item.title + detail).includes(t)),term)
   }
-  assert.deepEqual(query(windows,'OBS').map(a=>a.title),['OBS Studio'])
+  assert.deepEqual(query(windows,'OBS').map(a=>a.title),['OBS Studio','Obsidian'])
+  for (const [term, title] of [['gpt','BingGPT'],['pdf','Stirling PDF'],['llm','AnythingLLM'],['lobster','有道 LobsterAI']]) {
+    assert.ok(query(windows,term).some(a => a.title === title), term)
+  }
   assert.equal(query(macos,'剪贴板管理器')[0]?.title,'Maccy')
   assert.equal(query(windows,'文件传输')[0]?.title,'LocalSend')
 })

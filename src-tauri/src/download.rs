@@ -32,17 +32,46 @@ enum Stop {
 }
 
 pub struct Queue {
-    pub directory: PathBuf,
+    pub default_directory: PathBuf,
     slots: Semaphore,
     tasks: Mutex<HashMap<i64, oneshot::Sender<Stop>>>,
 }
 impl Queue {
     pub fn new(directory: PathBuf) -> Self {
         Self {
-            directory,
+            default_directory: directory,
             slots: Semaphore::new(2),
             tasks: Mutex::new(HashMap::new()),
         }
+    }
+}
+
+impl Services {
+    pub fn download_directory(&self) -> Result<PathBuf> {
+        lock(&self.db)?.download_directory(&self.queue.default_directory)
+    }
+
+    pub async fn set_download_directory(&self, directory: &Path) -> Result<String> {
+        let path = directory.to_str().ok_or("下载路径包含无法识别的字符")?;
+        if !directory.is_absolute() {
+            return Err("请选择有效的文件夹".into());
+        }
+        let reset = directory == self.queue.default_directory;
+        if reset {
+            fs::create_dir_all(directory)
+                .await
+                .map_err(|_| "无法创建默认下载目录")?;
+        }
+        // Check the same hard-link and Windows zone requirements as a real download.
+        let probe =
+            tempfile::tempdir_in(directory).map_err(|_| "无法写入该文件夹，请选择其他位置")?;
+        let part = probe.path().join("test.part");
+        fs::write(&part, [])
+            .await
+            .map_err(|_| "无法写入该文件夹，请选择其他位置")?;
+        finish(probe.path(), &part, "test.zip").await?;
+        lock(&self.db)?.set_download_directory((!reset).then_some(path))?;
+        Ok(path.to_owned())
     }
 }
 
@@ -244,7 +273,8 @@ fn partial_path(q: &Queue, t: &Transfer) -> Result<PathBuf> {
     if t.token.len() != 32 || !t.token.bytes().all(|b| b.is_ascii_hexdigit()) {
         return Err("缺少续传记录，请重新选择文件".into());
     }
-    Ok(q.directory.join(format!(".jithub-{}.part", t.token)))
+    Ok(t.directory(&q.default_directory)
+        .join(format!(".jithub-{}.part", t.token)))
 }
 
 fn saved_bytes(q: &Queue, t: &Transfer) -> u64 {
@@ -351,13 +381,14 @@ async fn run(
         signal=&mut stop=>return Err(stopped(t,signal)),
         p=q.slots.acquire()=>p.map_err(|_|"队列已关闭")?,
     };
-    fs::create_dir_all(&q.directory)
+    let directory = t.directory(&q.default_directory).to_owned();
+    fs::create_dir_all(&directory)
         .await
         .map_err(|_| "无法创建下载目录")?;
     let part = if t.attempt > 0 {
         partial_path(q, t)?
     } else {
-        q.directory.join(format!(
+        directory.join(format!(
             ".jithub-{}-{}-{}.part",
             std::process::id(),
             t.id,
@@ -387,7 +418,7 @@ async fn run(
     let _ = file.flush().await;
     drop(file);
     let outcome = match result {
-        Ok(()) => finish(&q.directory, &part, &asset.name).await,
+        Ok(()) => finish(&directory, &part, &asset.name).await,
         Err(e) => Err(e),
     };
     if outcome.is_ok() || t.attempt == 0 || saved_bytes(q, t) == 0 {
@@ -589,8 +620,10 @@ pub fn cancel(id: i64, app: &Services) -> Result<()> {
 }
 pub fn reveal(id: Option<i64>, db: &crate::store::Store, q: &Queue) -> Result<()> {
     if let Some(id) = id {
+        let store = lock(db)?;
+        let task = store.transfer(id)?;
         let path = PathBuf::from(
-            lock(db)?
+            store
                 .db
                 .query_row(
                     "SELECT path FROM transfers WHERE id=?1 AND status='complete'",
@@ -599,13 +632,15 @@ pub fn reveal(id: Option<i64>, db: &crate::store::Store, q: &Queue) -> Result<()
                 )
                 .map_err(|_| "未找到下载记录")?,
         );
-        if path.parent() != Some(q.directory.as_path()) {
+        drop(store);
+        if !path.is_absolute() || path.parent() != Some(task.directory(&q.default_directory)) {
             return Err("下载目录已变更".into());
         }
         platform::reveal(&path, true)
     } else {
-        std::fs::create_dir_all(&q.directory).map_err(|_| "无法创建下载目录")?;
-        platform::reveal(&q.directory, false)
+        let directory = lock(db)?.download_directory(&q.default_directory)?;
+        std::fs::create_dir_all(&directory).map_err(|_| "无法创建下载目录")?;
+        platform::reveal(&directory, false)
     }
 }
 

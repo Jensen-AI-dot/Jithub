@@ -81,7 +81,7 @@ fn prepare(db: &mut Storage, directory: &Path, id: i64) -> Result<(PathBuf, Mani
         .map_err(|_| MISSING)?;
     let path = PathBuf::from(path);
     if !path.is_absolute()
-        || path.parent() != Some(directory)
+        || path.parent() != Some(db.transfer(id)?.directory(directory))
         || !matches_name(&path, &release.file)
     {
         return Err(MISSING.into());
@@ -121,7 +121,7 @@ fn verified_file(path: &Path, release: &Manifest) -> Result<File> {
 }
 
 pub async fn install_update(app: Shared, id: i64) -> Result<()> {
-    let (path, release) = prepare(&mut *lock(&app.db)?, &app.queue.directory, id)?;
+    let (path, release) = prepare(&mut *lock(&app.db)?, &app.queue.default_directory, id)?;
     let result = tauri::async_runtime::spawn_blocking(move || {
         let _file = verified_file(&path, &release)?;
         crate::platform::launch_update(&path)
@@ -174,10 +174,14 @@ mod tests {
         .validate("windows-x64")
         .unwrap();
         let name = m.file.replace(".exe", " (2).exe");
-        let path = root.join(&name);
+        let custom = root.join("custom");
+        std::fs::create_dir(&custom).unwrap();
+        app.set_download_directory(&custom).await.unwrap();
+        let path = custom.join(&name);
         let id = {
             let mut db = lock(&app.db).unwrap();
             let mut task = db.add(ID, &name, m.size).unwrap();
+            db.set_download_directory(None).unwrap();
             task.done = m.size;
             task.status = "complete".into();
             task.digest = m.sha256.clone();
@@ -192,9 +196,10 @@ mod tests {
                 .remember(&m.clone().check("0.2.3", Source::GitHub).unwrap())
                 .unwrap();
             for other in [
-                root.join("other.exe"),
-                root.join("sub").join(&name),
-                root.join(m.file.replace(".exe", " (0).exe")),
+                root.join(&name),
+                custom.join("other.exe"),
+                custom.join("sub").join(&name),
+                custom.join(m.file.replace(".exe", " (0).exe")),
             ] {
                 db.update(&task, other.to_str()).unwrap();
                 assert!(prepare(&mut db, root, id).is_err());

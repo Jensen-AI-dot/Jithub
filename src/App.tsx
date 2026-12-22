@@ -30,10 +30,11 @@ type Page = typeof navigation[number][0] | BrowsePage
 type Dialog = { item: Item; focusFile: boolean }
 
 export default function App({ initial }: { initial: Startup }) {
-  const {platform} = initial.machine
+  const [machine, setMachine] = useState(initial.machine)
+  const {platform} = machine
   const mac = platform === 'macos'
   const [catalog, setCatalog] = useState(initial.catalog)
-  const assistant = useAssistantSettings()
+  const assistant = useAssistantSettings(platform === 'windows' && api.desktop)
   const [request,setRequest] = useState('')
   const [topic, setTopic] = useState<Topic>()
   const [shelf, setShelf] = useState<Collection>('picks')
@@ -41,7 +42,7 @@ export default function App({ initial }: { initial: Startup }) {
   const [listings, setListings] = useState(() => {
     let prior: Listings = {}
     try { prior = JSON.parse(localStorage.getItem(listingKey) ?? '{}') } catch { /* First local snapshot. */ }
-    return recordListings(initial.catalog.apps.filter(a => a.downloads?.[platform]?.file),prior,Date.now())
+    return recordListings(initial.catalog.apps.filter(a => a.github || a.downloads?.[platform]?.file),prior,Date.now())
   })
   useEffect(() => {
     try { localStorage.setItem(listingKey,JSON.stringify(listings)) } catch { /* Keep session dates. */ }
@@ -165,7 +166,7 @@ export default function App({ initial }: { initial: Startup }) {
     try {
       const next = await api.sync()
       const now = Date.now()
-      setListings(prior => recordListings(next.apps.filter(a => a.downloads?.[platform]?.file),prior,now))
+      setListings(prior => recordListings(next.apps.filter(a => a.github || a.downloads?.[platform]?.file),prior,now))
       setCatalog(next)
       if (section !== 'library') notice(next.generatedAt === catalog.generatedAt ? '应用目录已是最新' : `已更新目录，共 ${directory(prepare(next.apps,platform)).length} 个项目`)
     } catch (e) {
@@ -237,18 +238,18 @@ export default function App({ initial }: { initial: Startup }) {
           section === 'monthly' ? <MonthlyPage monthly={monthly} actions={actions}/> :
           section === 'saved' ? <Favorites items={items} platforms={catalog.platforms} actions={actions} browse={browse} notice={notice}/> :
           section === 'library' ? <Library items={items} index={index} actions={actions} scanning={scanning || syncing} scan={sync} browse={browse} installing={installing}
-            inventory={inventory} checked={checked} date={date} manage={manage} packages={initial.machine.packages}
+            inventory={inventory} checked={checked} date={date} manage={manage} packages={machine.packages}
             remind={remind} toggleReminder={() => savePreferences({ ignored, remind: !remind })} ignore={ignore}/> :
           section === 'downloads' ? <Downloads receive={receive} update={update} removeTransfer={async id => {
             await api.removeTransfer(id)
             setHistory(old => old.filter(t => t.id !== id))
             notice('已删除下载记录')
           }} showUpdate={() => go('settings')} history={history} index={index} actions={actions} notice={notice} browse={browse}/> :
-          section === 'settings' ? <Settings update={update} machine={initial.machine} theme={theme} onTheme={setTheme} count={items.length} date={date} sync={sync} syncing={syncing || scanning || !!installing} notice={notice}/> :
+          section === 'settings' ? <Settings update={update} machine={machine} onDirectory={directory => setMachine({...machine, directory})} theme={theme} onTheme={setTheme} count={items.length} date={date} sync={sync} syncing={syncing || scanning || !!installing} notice={notice}/> :
           <Browse assist={assistant.disabled ? undefined : () => go('assistant', text.trim())} compare={t => { setTopic(t); go('alternatives') }} listings={listings} searchFilter={[searchGroup, setSearchGroup]} chart={chart} monthly={monthly} key={section} items={section === 'apps' || section === 'search' ? matches : apps} actions={actions} page={section} text={text.trim()} notice={notice}/>}
       </div></main>
     </div>
-    {dialog ? <Details items={apps} issue={monthly.issues.find(i => i.number === dialog.item.projectIssue)} key={dialog.item.fullName} catalog={catalog} item={index.get(dialog.item.fullName) ?? dialog.item} machine={initial.machine} actions={actions} focusFile={dialog.focusFile}
+    {dialog ? <Details items={apps} issue={monthly.issues.find(i => i.number === dialog.item.projectIssue)} key={dialog.item.fullName} catalog={catalog} item={index.get(dialog.item.fullName) ?? dialog.item} machine={machine} actions={actions} focusFile={dialog.focusFile}
       transfer={history.find(t => (active(t) || t.status === 'paused') && t.repo === dialog.item.fullName)} installing={installing} checking={scanning || syncing} managed={inventory.managed.includes(dialog.item.fullName)}
       install={item => manage([item], item.fullName in installed ? 'upgrade' : 'install')}
       close={() => setDialog(undefined)} downloads={() => go('downloads')} onDownload={receive} toast={toast} notice={notice}/> :

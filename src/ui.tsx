@@ -59,7 +59,7 @@ export function Grid({items,actions,ranked=false,group,text}:{text?:string;items
         </span>
       </button>
       <button className={'save-mini icon-btn'+(liked?' liked':'')} aria-label={(liked?'取消收藏 ':'收藏 ')+a.title} title={liked?'取消收藏':'收藏'} aria-pressed={liked} onClick={()=>actions.save(a)}><Heart size={17} fill={liked?'currentColor':'none'}/></button>
-      {a.projectIssue && !busy && !installed ? <button className="get" aria-label={`${a.title} 详情`} onClick={()=>actions.open(a)}>
+      {(a.projectIssue || a.access) && !busy && !installed ? <button className="get" aria-label={`${a.title} 详情`} onClick={()=>actions.open(a)}>
         <ArrowRight className="get-arrow" size={17}/><span>详情</span>
       </button> : <button className={'get'+(installed&&!update?' installed':'')} aria-label={`${a.title} ${busy?'下载中':update?'更新':installed?'已安装':'获取'}`} onClick={()=>actions.open(a,!installed||update)}>
         {busy?<LoaderCircle size={16} className="spin"/>:update?<><ArrowUpCircle size={14}/><span>更新</span></>:installed?<><Check size={14}/><span>已安装</span></>:<><ArrowDownToLine className="get-arrow" size={17}/><span>获取</span></>}

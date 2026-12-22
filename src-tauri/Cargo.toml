@@ -1,6 +1,6 @@
 [package]
 name = "jithub"
-version = "0.5.0"
+version = "0.5.1"
 edition = "2021"
 license = "MIT"
 default-run = "Jithub"
@@ -40,13 +40,14 @@ plist = "1"
 plist = "1"
 
 [target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+rfd = { version = "0.18", default-features = false }
 tauri-plugin-single-instance = "2"
 
 [target.'cfg(windows)'.dependencies]
 git2 = { version = "0.21", default-features = false, features = ["https", "vendored-libgit2"] }
 winreg = "0.55"
 windows-sys = { version = "0.61", features = [
-  "Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Registry",
+  "Win32_Foundation", "Win32_Security", "Win32_Security_Credentials", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Registry",
   "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"
 ] }
 

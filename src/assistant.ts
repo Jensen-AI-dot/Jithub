@@ -2,14 +2,14 @@ import type { Item, Translations } from './model.ts'
 import type { TranslationPlan } from './translation.ts'
 
 export const services = {
-  offline: ['仅用本地目录', ''],
+  offline: ['不使用模型', ''],
   ollama: ['Ollama 本机', 'qwen3:4b'],
   bigmodel: ['智谱 AI', 'glm-4.7-flash'],
   siliconflow: ['硅基流动', 'Qwen/Qwen3-8B'],
   custom: ['自定义接口', 'jithub-free'],
 }
 export type Provider = keyof typeof services
-export type Task = 'search' | 'project' | 'notes'
+export type Task = 'keywords' | 'search' | 'project' | 'notes'
 export type Config = ReturnType<typeof defaults>
 export type Match = {item: Item; reason: string}
 
@@ -64,7 +64,7 @@ function prefix(text:string, limit:number) {
   return text.slice(0,graphemes.segment(text).containing(limit)!.index)
 }
 
-export function searchInput(query: string, matches: Match[]) {
+export function searchInput(query: string, matches: {item:Pick<Item,'fullName'|'title'|'summary'>}[]) {
   const candidates = matches.slice(0,8).map(({item}) => ({
     id:item.fullName, title:prefix(item.title,160), summary:prefix(item.summary,200),
   }))
@@ -75,10 +75,10 @@ export function documentInput(task: 'project' | 'notes', item: Pick<Item,'fullNa
   return JSON.stringify({task,repo:item.fullName,title:prefix(item.title,160),text:prefix(text,6000)})
 }
 
-export function rankedMatches(answer: string, candidates: Match[]) {
+export function rankedMatches<T extends {fullName:string}>(answer: string, candidates: {item:T}[]) {
   let rows
   try { rows = JSON.parse(answer)?.matches } catch { /* Keep local results. */ }
-  const result: Match[] = []
+  const result: {item:T;reason:string}[] = []
   if (Array.isArray(rows)) for (const row of rows) {
     const match = candidates.find(({item})=> item.fullName === row?.id)
     if (!match || result.some(r=>r.item === match.item) || typeof row.reason !== 'string') continue
@@ -87,7 +87,7 @@ export function rankedMatches(answer: string, candidates: Match[]) {
     result.push({item:match.item, reason})
     if (result.length === 3) break
   }
-  if (!result.length) throw Error('没有可核对的推荐，已保留本地结果')
+  if (!result.length) throw Error('没有可核对的推荐，已保留原始结果')
   return result
 }
 

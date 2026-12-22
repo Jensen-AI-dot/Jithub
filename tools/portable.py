@@ -1,4 +1,4 @@
-"""Package a Tauri Windows x64 release. No network access or publishing.
+"""Package a Tauri Windows x64 release. No publishing.
 
 After npm run package -- --target x86_64-pc-windows-gnu, run
 python tools/portable.py --notes "本版更新说明"
@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 import re
 import subprocess
+from tempfile import TemporaryDirectory
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -74,7 +75,15 @@ def notices():
     return '\n'.join(lines) + '\n'
 
 
-def build(binary, notes, out):
+def authenticode(path, thumbprint=None, *, verify=False):
+    subprocess.run([
+        'powershell.exe', '-NoProfile', '-NonInteractive', '-File', str(ROOT / 'tools/sign-windows.ps1'),
+        '-Path', str(path), *(['-Thumbprint', thumbprint] if thumbprint else []),
+        *(['-VerifyOnly'] if verify else []),
+    ], check=True)
+
+
+def build(binary, notes, out, thumbprint=None):
     version = load('package.json')['version']
     if not re.fullmatch(r'(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}', version) or version != load('src-tauri/tauri.conf.json')['version']:
         raise ValueError('Expected matching stable release versions')
@@ -94,6 +103,16 @@ def build(binary, notes, out):
             raise ValueError(f'Expected a Windows x64 binary for {name}')
     files['LICENSE'] = (ROOT / 'LICENSE').read_bytes()
     files['THIRD-PARTY-NOTICES.txt'] = notices().encode('utf-8')
+    if thumbprint:
+        # Only sign the staged copy. The compiler output and vendor DLL stay intact.
+        with TemporaryDirectory(dir=out) as tmp:
+            stage = Path(tmp)
+            for name in ('WebView2Loader.dll', 'Jithub.exe'):
+                (stage / name).write_bytes(files[name])
+            authenticode(stage / 'WebView2Loader.dll', verify=True)
+            authenticode(stage / 'Jithub.exe', thumbprint)
+            files['Jithub.exe'] = (stage / 'Jithub.exe').read_bytes()
+    integrity = '请核对 Jithub.exe 的数字签名。' if thumbprint else '文件校验用于验证传输完整性，此便携版未做代码签名。'
     files['使用说明.txt'] = (f'Jithub {version} · Windows x64\n\n'
         '请完整解压，保留同目录的 WebView2Loader.dll，双击 Jithub.exe 启动。需要 Microsoft Edge WebView2 运行时。\n'
         '打开应用详情，选择适合的 Windows 文件并下载。下载中心可查看进度、取消任务和定位文件。安装前请核对发布者。\n'
@@ -104,7 +123,7 @@ def build(binary, notes, out):
         '启动时优先从 GitHub 检查正式版，连接失败时使用魔搭。也可在「设置 → Jithub 更新」中手动检查。\n'
         '应用内提供 Windows x64 安装包。点击「安装并重启」会切换到安装版，保留原便携版文件夹。\n'
         '如果希望继续免安装使用，请单独下载新版便携 ZIP，完整解压到新文件夹后再启动。\n'
-        '收藏和下载历史保存在本机用户目录。文件校验用于验证传输完整性，此便携版未做代码签名。\n\n'
+        f'收藏和下载历史保存在本机用户目录。{integrity}\n\n'
         f'{notes}\n').replace('\n', '\r\n').encode('utf-8-sig')
     folder = out / f'Jithub-{version}-windows-x64'
     folder.mkdir(parents=True, exist_ok=True)

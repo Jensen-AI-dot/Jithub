@@ -21,6 +21,9 @@ Name "Jithub"
 Caption "安装 Jithub ${VERSION}"
 UninstallCaption "卸载 Jithub"
 OutFile "${OUTPUT}"
+!ifdef THUMBPRINT
+  !uninstfinalize 'powershell.exe -NoProfile -NonInteractive -File "${SIGN_SCRIPT}" -Thumbprint "${THUMBPRINT}" -Path "${PAYLOAD}\Uninstall.exe" -NsisSource "%1"' = 0
+!endif
 InstallDir "$LOCALAPPDATA\Programs\Jithub"
 InstallDirRegKey HKCU "${APPREG}" "InstallLocation"
 BrandingText "Jithub ${VERSION}   ·   Windows x64"

@@ -47,6 +47,11 @@ function score(index: Index, term: string): number {
   if (phrases.some(p => p.value === term || phonetic(p,term))) return 8
   if (names[0].startsWith(term) || names[1].startsWith(term)) return 7
   if (/^[a-z]{1,2}$/.test(term) && !words.has(term)) return 0
+  // Ignore incidental three-letter matches inside a word (OBS in LobsterAI).
+  // Keep word edges and explicit acronyms such as GPT in BingGPT.
+  if (/^[a-z]{3}$/.test(term) && names.some(n => n.includes(term)) && !words.has(term)
+      && !phrases[0].text.includes(term.toUpperCase())
+      && !names.some(n => n.split(/[^a-z]/).some(w => w.startsWith(term) || w.endsWith(term)))) return 0
   if (names.some(n => n.includes(term))) return 6
   if (summary.includes(term)) return 5
   if (phrases.some(p => p.value.includes(term))) return 4

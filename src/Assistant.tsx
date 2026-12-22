@@ -2,6 +2,7 @@ import {useMemo, useState} from 'react'
 import {ArrowRight, FileText, Heart, LoaderCircle, Monitor, Search, Sparkles, X} from 'lucide-react'
 import {highlights} from './product'
 import {askAI} from './bridge'
+import {RepositoryResults} from './RepositoryResults'
 import {Icon, type Actions} from './ui'
 import {platformLabel, type Item, type MonthlyItem, type Readme, type Release} from './model'
 import {localMatches, localBrief} from './assistantLocal'
@@ -71,33 +72,42 @@ export function Assistant({initial,items,actions}:{initial:string;items:Item[];a
   const [draft,setDraft]=useState(initial)
   const [query,setQuery]=useState(initial)
   const offline=config.provider==='offline'
-  function run(value:string) {setDraft(value);setQuery(value.trim())}
+  const [online,setOnline]=useState<{id:number;revision:number}>()
+  function change(value:string) {setOnline(undefined);setDraft(value);setQuery('')}
+  function search() {
+    if (!draft.trim()) return
+    setQuery('')
+    setOnline(previous=>({id:(previous?.id??0)+1,revision}))
+  }
   const examples=[
-    ['替代 Notion','我想找 Notion 的开源替代品'],
-    ['录制教程','我想录制教学视频'],
-    ['下载文件','我需要一个能下载磁力链接的工具'],
-    ['远程协助','想远程控制家里的电脑'],
+    ['替代 Notion','我想找 Notion 的开源替代品','notion alternative'],
+    ['录制教程','我想录制教学视频','screen recorder'],
+    ['下载文件','我需要一个能下载磁力链接的工具','torrent client'],
+    ['远程协助','想远程控制家里的电脑','remote desktop'],
   ]
   return <div className="ai-page">
     <div className="page-title"><h1>AI 助手</h1><ModelButton/></div>
     <div className="ai-compose">
       <h2 className="inline"><Sparkles size={23}/>你想用软件做什么？</h2>
-      <form onSubmit={e=>{e.preventDefault();run(draft)}}>
+      <form onSubmit={e=>{e.preventDefault();search()}}>
         <textarea aria-label="描述需求" rows={2} maxLength={300} value={draft}
-          placeholder="例如，帮我找一款可以录制教学视频的软件"
-          onChange={e=>{setDraft(e.target.value);setQuery('')}}
-          onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();run(draft)}}}/>
+          placeholder={offline?"输入项目名或关键词，例如 screen recorder":"例如，帮我找一款可以录制教学视频的软件"}
+          onChange={e=>change(e.target.value)}
+          onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();search()}}}/>
         <div className="inline">
-          <small className="inline"><Monitor size={15}/>{offline?'离线模式':'先在本机查找'}</small>
-          {draft&&<button type="button" aria-label="清空需求" className="icon-btn" onClick={()=>run('')}><X size={16}/></button>}
-          <button className="primary" disabled={!draft.trim()}><Search size={16}/>查找应用</button>
+          <small className="inline"><Monitor size={15}/>GitHub 公开仓库</small>
+          {draft&&<button type="button" aria-label="清空需求" className="icon-btn" onClick={()=>change('')}><X size={16}/></button>}
+          <button type="button" className="link" disabled={!draft.trim()} onClick={()=>{setOnline(undefined);setQuery(draft.trim())}}>查找本地目录</button>
+          <button className="primary" disabled={!draft.trim()}><Search size={16}/>{offline?'搜索 GitHub':'联网搜索并推荐'}</button>
         </div>
       </form>
-      <div className="ai-examples">{examples.map(([label,q])=><button key={label} onClick={()=>run(q)}>{label}</button>)}</div>
+      <p className="hint">{offline?'联网搜索会将关键词发给 GitHub。可在模型设置中开启 AI 推荐。':
+        '联网搜索会将搜索词发给 GitHub，并将需求和候选简介发给 '+(config.provider==='custom'?new URL(config.endpoint).host:services[config.provider][0])+'，最多调用两次模型，可能消耗额度。'}</p>
+      <div className="ai-examples">{examples.map(([label,q,keywords])=><button key={label} onClick={()=>change(offline?keywords:q)}>{label}</button>)}</div>
     </div>
-    {query?<Recommendations key={revision+':'+query} query={query} items={items} actions={actions}/>:<>
+    {online?.revision===revision?<RepositoryResults key={online.id} query={draft.trim()} config={config}/>:query?<Recommendations key={revision+':'+query} query={query} items={items} actions={actions}/>:<>
       <div className="ai-help"><FileText size={20}/><div><strong>看懂项目与更新</strong><p>打开应用详情，选择「AI 解读」查看用途和上手建议，或在「更新日志」中查看摘要。</p></div></div>
-      <div className="ai-help"><Monitor size={20}/><div><strong>{offline?'无需密钥，离线可用':services[config.provider][0]+' · '+config.model}</strong><p>先用本机的 {items.length} 款应用资料匹配需求。{offline?'离线模式不调用模型，可在模型设置中接入 Ollama 或云端服务。':'每次调用前可预览并确认发送内容。'}</p></div></div>
+      <div className="ai-help"><Monitor size={20}/><div><strong>{offline?'按关键词搜索':services[config.provider][0]+' · '+config.model}</strong><p>{offline?'试试 screen recorder 或 stars:>1000 language:Rust。':'从 GitHub 返回的前 8 个项目中推荐最多 3 个，并说明理由。'}也可离线查找目录中的 {items.length} 款应用。</p></div></div>
     </>}
   </div>
 }

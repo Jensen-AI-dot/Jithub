@@ -1,4 +1,7 @@
 pub mod ai;
+pub mod repository_search;
+#[cfg(windows)]
+pub mod ai_settings;
 pub mod charts;
 pub mod download;
 #[cfg(any(target_os = "macos", test))]
@@ -45,6 +48,8 @@ pub struct Machine {
     pub arch: &'static str,
     pub packages: std::collections::BTreeMap<&'static str, &'static str>,
     pub directory: String,
+    #[serde(rename = "defaultDirectory")]
+    pub default_directory: String,
 }
 
 // Both frontends use these services. Each process has its own transfer journal.
@@ -103,7 +108,11 @@ impl Services {
                 platform: PLATFORM,
                 arch: platform::architecture(),
                 packages: platform::packages(),
-                directory: self.queue.directory.display().to_string(),
+                directory: s
+                    .download_directory(&self.queue.default_directory)?
+                    .display()
+                    .to_string(),
+                default_directory: self.queue.default_directory.display().to_string(),
             },
         })
     }
